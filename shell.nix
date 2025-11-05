@@ -1,5 +1,7 @@
 let
-  pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/tarball/nixos-24.05") { config = {}; overlays = []; };
+  pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/tarball/9ca440cd0acccda37e3e00120918e1165028ff36") { config = {}; overlays = []; };
+  # current pweave broken, use this one
+  pweavepkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/tarball/dd468156849bd7da0c93eec88d89cd5a7ea842b1") { config = {}; overlays = []; };
   
   papilo = pkgs.stdenv.mkDerivation {
     pname = "papilo";
@@ -25,12 +27,12 @@ let
   soplex = pkgs.stdenv.mkDerivation {
   # currently seems to not link papilo, why?
     pname = "soplex";
-    version = "7.0.0";
+    version = "7.1.6";
     src = pkgs.fetchFromGitHub {
       owner = "scipopt";
       repo = "soplex";
-      rev = "release-700";
-      hash = "sha256-biy69IjqVncvdPhYP83odiDb+1AO0NOMxe/dDEetuJE=";
+      rev = "release-716";
+      hash = "sha256-v2lDtnY3O1nP8RYALqpeO8q4b3bUAKZe4b3QhtnGiGg=";
     };
     # cmakeFlags = [ "-DPAPILO=on" ];
     nativeBuildInputs = with pkgs; [
@@ -49,15 +51,15 @@ let
   };
   scip = pkgs.stdenv.mkDerivation {
     pname = "scip";
-    version = "9.1.1";
+    version = "9.2.4";
     src = pkgs.fetchFromGitHub {
       owner = "scipopt";
       repo = "scip";
-      rev = "v911";
-      hash = "sha256-whBbY8Smuh63bd/luCa7vZPKvi11F1+KnMd0RzpTeDw=";
+      rev = "v924";
+      hash = "sha256-nwFRtP63/HPfk9JhcyLKApicgqE9IF+7s5MGGrVJrpM=";
     };
 
-    cmakeFlags = [ "-DAUTOBUILD=on" ];
+    cmakeFlags = [ "-DZIMPL=off" ];
     nativeBuildInputs = with pkgs; [
       cmake
       wget
@@ -82,28 +84,31 @@ let
       gsl
       cliquer
       metis
-      #hmetis
+      # hmetis
       ipopt
       mpfr
       soplex
-      #papilo
+      papilo
       ];
   };
-  
   pyscipopt = pkgs.python3Packages.buildPythonPackage {
         pname = "PySCIPOpt";
-        version = "v5.0.1";
+        version = "v5.6.0";
         src = pkgs.fetchFromGitHub {
           owner = "scipopt";
           repo = "PySCIPOpt";
-          rev = "v5.0.1";
-          hash = "sha256-zfebn7jhvDndWAn+eB0q+2iOjPIqY143bbaKePl4FSQ=";
+          rev = "v5.6.0";
+          hash = "sha256-e10rIeiFlMaTWm48mHfKgxpgjCKGrl670z1SI2frWEA=";
         };
         buildInputs = with pkgs; [ 
           python3Packages.cython
           scip 
+          # setuptools
         ];
+        propagatedBuildInputs = [ pkgs.python3Packages.numpy ];
         SCIPOPTDIR = "${scip}";
+        pyproject = true;
+        build-system = [ pkgs.python3Packages.setuptools ];
       };
       
   frobby = pkgs.stdenv.mkDerivation {
@@ -186,10 +191,10 @@ in
   pkgs.mkShell {
     buildInputs = with pkgs; [
       sage
-      python3Packages.pweave
+      pweavepkgs.python3Packages.pweave
       
       z3
-      python3Packages.z3
+      python3Packages.z3-solver
       
       frobby
       scip

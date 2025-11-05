@@ -3,3 +3,4 @@ bapolar.py
 *.log
 *.pdf
 _minted-*
+.direnv
