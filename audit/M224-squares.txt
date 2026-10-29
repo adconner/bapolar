@@ -1,0 +1,56 @@
+A square-test obstruction to the saved M224 degree-three ideal
+============================================================
+
+The explicit ideal in M224-degree3-ideal.py has the correct rank-12 Hilbert
+function through total degree three, but its ordinary square fails the
+necessary generic-point bound in multidegree (1,1,2):
+
+    dim(S/J^2)_(1,1,2) = 209 < 216.
+
+This excludes every ideal containing its 140 fixed quadratics from the
+component of general 12-point ideals with the prescribed multigraded Hilbert
+function.  It therefore excludes a smoothable completion within that fixed
+Hilbert-function component.  It is not a claim that every abstractly smoothable
+embedding has the same square bound when its Hilbert function jumps.
+
+This finding excludes the saved constructed ideal, not all 125 mixed-pair
+triples or all parameter families in the earlier M224 search.  It does not
+improve the tensor's certified border-rank lower bound from 12 to 13.
+
+Independent certificate
+-----------------------
+
+Run:
+
+    sage -python audit/check_m224_squares.py
+
+This verifier does not call square(), the combinatorial square machinery,
+or a Groebner basis.  All generators of J have degree at least two, so the
+degree-four component of J^2 consists exactly of products of its quadratic
+generators.  In degree (1,1,2) these are the 480 products of I_110 with I_002
+and 1040 products of I_101 with I_011.  Their literal polynomial coefficient
+matrix has shape 1520 by 1152 and rank 943 over both QQ and GF(32003).
+Consequently its quotient dimension is exactly 1152-943=209.
+
+A separate explicit first-jet evaluation matrix at 12 integral points has
+shape 216 by 1152 and rank 216 modulo 32003.  These points use Random(22412),
+distinct from the production point set Random(0), and their integer affine
+coordinates are saved in M224-square-results.json.  A nonzero finite-field
+minor certifies a nonzero characteristic-zero minor, so 216 is a certified
+lower bound for the generic first-jet rank.  For a generic reduced point ideal
+I, I^2 vanishes on all first jets.  On the fixed-Hilbert-function component,
+the multiplication rank can drop at specialization, so dim(S/I^2) can only
+increase.  If J were contained in such an I, then J^2 would be contained in
+I^2 and dim(S/J^2) would be at least 216, contradicting 209.
+
+The script independently checks all 15 quartic multidegrees, including every
+pure degree, using exact QQ product ranks, finite-field product ranks, and
+independent jet ranks.  Only (112) fails.  The complete check took 1.57 seconds;
+the focused (112) certificate alone took 0.30 seconds.  These are exploratory
+timings, not a performance guarantee.  tests/test_m224_square.py persists the
+focused independent regression.
+
+The 22 added cubic generators in the degree-three construction have no effect
+on these quartic squares.  Thus this obstruction can be discovered as soon
+as its quadratic components are fixed, before cubic padding or higher-degree
+ideal completion.  A frozen-core K^2 cache can reuse it for all extensions.

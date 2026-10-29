@@ -97,21 +97,35 @@ full ideal:
 
   (K+L)^2 = K^2+K*L+L^2.
 
-The implementation does this. Square variables are indexed in the ambient
-Ann(T), not in Ann(T)/K. When K is nonzero, structural product inequalities
-in the LP are omitted; actual full-square coefficients are still checked.
-Omitting those necessary LP constraints weakens pruning and cannot cause a
-false exclusion. Quotienting by K for the square itself would lose important
-core products and would be incorrect. A possible future optimization is
-to build square information modulo K^2 with explicit mixed core products.
+Square variables are indexed in the ambient Ann(T), not Ann(T)/K. The
+structural LP now supports nonzero cores as well as the full-square algebraic
+check. Fix the K-normal-form linear section s. If a class u lies in I/K,
+then s(u) lies in I, since any other representative differs by an element
+of K. Consequently all three summands
 
-The quotient-aware combinatorial square machinery is still unimplemented.
-In particular, get_linear_program_except_r still rejects square_tests with
-nonzero mod. The public get_linear_program deliberately passes an empty
-square-test list to that structural builder when the core is nonzero, then
-adds the ambient square-rank bounds itself. The fixed-point search checks
-those bounds using the full J^2. This is an ambient fallback, not an
-implementation of the missing quotient product inequalities.
+  K^2 + K*s(I/K) + s(I/K)*s(I/K)
+
+are genuine subspaces of I^2. The new square_cuts.py uses those lifted
+products without reducing their targets modulo K. Core-times-section maps
+are linear in ordinary pivot bits. Section-times-section maps use tensor
+or symmetric-square flags and pairwise Boolean conjunctions. Diagonal
+conjunctions reuse the ordinary bit directly.
+
+The actual leading ideal of K^2 is computed once per frozen core and
+requested degree downset and cached. Its leading multiples are forced in
+every extension. Cheap direct product cuts include checked ordinary degrees
+as well as searched degrees and all monomial multiples reaching a square
+test. Further cuts impose in(I^2) subset in(I) in overlapping modeled degrees
+and divisibility between square degrees. Exact whole-map rank bounds remain
+active even when the more expensive flag enumeration is truncated.
+
+All four cut strategies accept square tests, with or without mod. The square
+cuts are static; lazy/hybrid/resolve separation still concerns ordinary
+quiver cuts. Square-only calls with empty ordinary degree lists are supported.
+The fixed point continues to check the full actual family square, including
+parameter equations and zero fibers. The combinatorial model remains a
+necessary relaxation, not a substitute for those algebraic checks. See
+SQUARE_CUTS.txt for the implementation and validation details.
 
 The distinction matters: in S/K the square of I/K is (I^2+K)/K. Its quotient
 has lost K/(K intersect I^2), as the exact sequence shows:

@@ -80,6 +80,12 @@ degree three.  We have not shown that its higher components have the target
 Hilbert function, that it is saturated, or that it is smoothable; this is not
 an upper bound of 12 for the tensor's border rank.
 
+A subsequent independent square calculation now excludes this particular
+ideal from the generic 12-point fixed-Hilbert-function component:
+dim(S/J^2)_(1,1,2)=209, below a certified first-jet bound of 216.  See
+M224-squares.txt and check_m224_squares.py.  Its degree-three construction and
+the exact Hilbert-function checks above remain valid.
+
 The first construction and verification took about 12 seconds; checking the
 saved ideal alone took about 5 seconds.  tests/test_m224_degree3.py verifies
 the saved ideal and confirms that omitting the eight pure A cubic generators

@@ -1,0 +1,114 @@
+Square tests with a frozen core
+2026-10-29
+
+The public get_ideals_for_tm and JDat.get_linear_program paths now support
+square_tests together with arbitrary validated mod. Ordinary bits still
+describe I/K inside Ann(T)/K. Square bits describe I^2 inside ambient Ann(T).
+No new quotient ring or parameter chart representation is introduced.
+
+For the fixed normal-form section s of S/K, an ideal containing K satisfies
+
+    I = K + s(I/K),
+    I^2 = K^2 + K*s(I/K) + s(I/K)*s(I/K).
+
+This is a degreewise vector-space identity. The section is fixed and linear;
+it need not preserve multiplication. A lifted class in I/K actually belongs
+to I, so multiplying lifted vectors in the ambient ring is legitimate.
+Products are never reduced modulo K. Squaring only in S/K would instead
+discard K/(K intersect I^2) and could falsely reject a valid extension.
+
+New necessary cuts
+------------------
+
+* Force every leading monomial of the actual K^2 and its multiples in a
+  requested degree. A cached degree-truncated GB supplies this information;
+  (in K)^2 alone can be strictly weaker than in(K^2).
+* Fixed core times quotient-section vectors gives linear flag maps into
+  the square target. These maps need no Boolean product variables.
+* Tensor and symmetric-square maps of quotient-section spaces give the
+  usual product-flag inequalities. All source arrow copies retain their own
+  flags, even if they share the same ordinary pivot variables.
+* Every available pair of leading ordinary monomials forces its product
+  in the square. Use searched AND checked ordinary degrees, and include
+  all monomial multiples reaching a requested test. A repeated factor uses
+  x_m <= z_(m^2); two different factors use x_m+x_n-1 <= z_(mn).
+* Impose z_m <= x_m where ordinary and square degrees overlap. If m already
+  belongs to in(K), its ambient ordinary bit is one and this adds no row.
+* Impose square ideal divisibility between requested square degrees.
+* Retain exact whole-map rank-nullity bounds regardless of the flag search
+  budget, including the known K^2 target component. Conjunctions x AND x
+  reuse x without an auxiliary variable.
+
+For the last bound, let M:E -> W be a product-family map, let s be the
+selected source dimension, and let C=(K^2)_target. Then
+
+    dim(I^2)_target >= s - dim(E) + rank([C | M]).
+
+Indeed, I^2 contains C and M of the selected source, and deleting each
+unselected source dimension can decrease rank by at most one. The C basis
+uses one actual GB multiple per distinct leading monomial, so it needs no
+additional GB. Its ambient coordinate matrix is reused across families.
+This strengthens the ordinary rank(M) bound without introducing a new
+quotient or changing the signed flag inequalities.
+
+These rows are globally valid and do not depend on temporary branch bounds.
+They are safe to copy into every SCIP branch. Expensive flag enumeration uses
+the existing relation-size and search budgets; omitting a flag relation can
+only weaken pruning. Bilinear flag families currently use exact source-degree
+sums. Lower-degree products and their multiples receive the cheap leading
+cuts. Further square Borel-arrow cuts remain a possible strengthening.
+
+Search and algebra
+------------------
+
+All four cut_strategy values accept these tests. Their square constraints are
+static; lazy, hybrid, and resolve continue to separate ordinary quiver cuts.
+Square-only calls may pass empty searched and checked degree lists.
+
+The algebraic fixed point still computes full J^2 in the downward closure of
+the tested degrees, retaining parameter equations. That check can supply
+information missed by the necessary combinatorial relaxation. No parameter
+coefficient is inverted. The parameter-zero regression is checked with zero
+and nonmonomial frozen cores under every cut strategy.
+
+For a default starting family, JDat has already validated the core's Borel
+invariance, so the search avoids re-closing its generators. If the current
+family still has exactly that initial generating list and no parameters,
+the fixed point reuses the cached K^2. After any change it uses the ordinary
+full-family square check. square() also removes exact duplicate input
+polynomials and uses unordered pairs within a common multidegree group.
+These changes preserve the generated ideal and all special fibers.
+
+The certified jet bound is unchanged. It applies in characteristic zero
+to the component with the prescribed generic-point Hilbert function. It is
+a necessary condition and can be weaker than the exact generic ordinary-
+square Hilbert function. It does not decide arbitrary abstract smoothability
+when the embedding's Hilbert function changes.
+
+Validation
+----------
+
+tests/test_square_cut_soundness.py independently forms actual polynomial
+products. It checks all 44 subspaces of a three-dimensional space over
+GF(2) and GF(3), all 248 relevant tensor-space pairs, and 88 quotient-source
+liftings with a nonmonomial core. The liftings use independently computed
+unrestricted ideal squares in five quartic multidegrees. They do not infer
+expected square pivots from the cut generator being tested.
+
+Focused tests cover an actual K^2 leading term missed by (in K)^2; a mixed
+core product missed by both K^2 and section squares; checked-only source
+products; square containment; lower-degree multiples; positive reduced
+ideals; known-core augmented ranks; cached unchanged cores; and exact parameter
+specialization under every search strategy. make test runs all of these with
+the ordinary suite: all 143 tests pass, and the five finite paper cases
+reproduce their previous results.
+
+The independent M224 certificate in M224-squares.txt finds
+dim(S/J^2)_112=209 < 216 for the saved degree-three ideal. Its quadratic
+core is therefore impossible in the generic 12-point component. This does
+not exclude every rank-12 candidate or improve the tensor lower bound.
+
+Profiling is recorded in SQUARE_PROFILING.txt and square-profile-results.json.
+Extra necessary cuts can cost more setup time even when the ordinary LP
+already rejects a case. Square tests remain opt-in; no general speedup is
+claimed. The ordinary five-case paper replay remains unchanged.

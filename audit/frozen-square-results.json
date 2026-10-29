@@ -1,0 +1,148 @@
+{
+  "sage": "10.7",
+  "pyscipopt": "5.5.0",
+  "source_sha256": {
+    "bapolar.py": "20aad259d877657aa67c52e72111a7474a21f26b6adbfe5012d40c0c2e1ad719",
+    "bapolar.texw": "d49065cb5a8e57e226bb26397c1bd7dcd9dcd99d26b7b87d48d220a9a8cf2496",
+    "square_cuts.py": "7b405b7dafebcd63694ae5043d00dbb493fda58baa81a158c13e598ce66f04ac",
+    "quiver_ip.py": "30c786d72474534ee22ce2140615ffcb3b507fe78cfc7300e471b1de4c96b66d",
+    "lazy_combinatorics.py": "641abc35f789c0f9b9148aab4a072ae076d24b448ed7062b304deb28bc512d28",
+    "scip_lazy.py": "4ae01628abc7a8d02ecc9681fac1105744ced30b0619c82f956a137fa73c6f1b",
+    "multigraded_gb.py": "de3b86fef42bad962487a5b03001223297d2ccf53d23e66c755c0cecdb37b5b5",
+    "_multigraded_gb.pyx": "af9bdb05653c21fc9f41a731862c05492d8bec22703a12ddb8a53d6ee0900866",
+    "audit/exact.py": "d8a287b353dfde69e51cd0ac6e8e855a82aa2dd209dea5a1603e4757bc180b76",
+    "audit/profile_frozen_square.py": "2fe40e2bc293723614188342672fb8af29679573821902ce749c7248d2030637",
+    "audit/M224-degree3-results.json": "9fc517434d4dd2a81778949a4ba692c504a5a2d51636b2433c062a892a65f408"
+  },
+  "tensor": "M224",
+  "tensor_factor_dimensions": [
+    4,
+    8,
+    8
+  ],
+  "square_tests": [
+    [
+      1,
+      1,
+      2
+    ]
+  ],
+  "ordinary_searched_degrees": [],
+  "ordinary_checked_degrees": [],
+  "subspace_budget": 0,
+  "scope": "Requested (112) square bound only; rank11 control does not assert the ordinary rank11 Hilbert function.",
+  "native_compilation_included": false,
+  "core_construction_seconds": 0.04187445802381262,
+  "canonical_core_generators": 200,
+  "runs": [
+    {
+      "label": "cold_eager",
+      "strategy": "eager",
+      "rank_for_square_bound": 12,
+      "seconds": 1.2956942790187895,
+      "candidates": 0,
+      "expected_candidates": 0,
+      "feasibility_backend": "Z3 exact Boolean",
+      "square_calls": [
+        {
+          "seconds": 0.07590959698427469,
+          "requested_degrees": [
+            [
+              1,
+              1,
+              2
+            ]
+          ],
+          "input_generators": 200,
+          "output_generators": 943
+        }
+      ],
+      "core_square_cache": {
+        "hits": 0,
+        "misses": 1,
+        "maxsize": null,
+        "currsize": 1
+      }
+    },
+    {
+      "label": "repeated_eager",
+      "strategy": "eager",
+      "rank_for_square_bound": 12,
+      "seconds": 0.20674910600064322,
+      "candidates": 0,
+      "expected_candidates": 0,
+      "feasibility_backend": "Z3 exact Boolean",
+      "square_calls": [],
+      "core_square_cache": {
+        "hits": 0,
+        "misses": 1,
+        "maxsize": null,
+        "currsize": 1
+      }
+    },
+    {
+      "label": "hybrid",
+      "strategy": "hybrid",
+      "rank_for_square_bound": 12,
+      "seconds": 0.11173027503537014,
+      "candidates": 0,
+      "expected_candidates": 0,
+      "feasibility_backend": "SCIP",
+      "square_calls": [],
+      "core_square_cache": {
+        "hits": 1,
+        "misses": 1,
+        "maxsize": null,
+        "currsize": 1
+      }
+    },
+    {
+      "label": "lazy",
+      "strategy": "lazy",
+      "rank_for_square_bound": 12,
+      "seconds": 0.10729349299799651,
+      "candidates": 0,
+      "expected_candidates": 0,
+      "feasibility_backend": "SCIP",
+      "square_calls": [],
+      "core_square_cache": {
+        "hits": 2,
+        "misses": 1,
+        "maxsize": null,
+        "currsize": 1
+      }
+    },
+    {
+      "label": "resolve",
+      "strategy": "resolve",
+      "rank_for_square_bound": 12,
+      "seconds": 0.10045222903136164,
+      "candidates": 0,
+      "expected_candidates": 0,
+      "feasibility_backend": "SCIP",
+      "square_calls": [],
+      "core_square_cache": {
+        "hits": 3,
+        "misses": 1,
+        "maxsize": null,
+        "currsize": 1
+      }
+    },
+    {
+      "label": "positive_square_only_rank11",
+      "strategy": "eager",
+      "rank_for_square_bound": 11,
+      "seconds": 0.4539720310131088,
+      "candidates": 1,
+      "expected_candidates": 1,
+      "feasibility_backend": "Z3 exact Boolean",
+      "square_calls": [],
+      "core_square_cache": {
+        "hits": 5,
+        "misses": 1,
+        "maxsize": null,
+        "currsize": 1
+      }
+    }
+  ]
+}

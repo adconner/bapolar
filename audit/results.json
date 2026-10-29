@@ -7,7 +7,7 @@
       "exact_feasibility_checks": 19,
       "exact_infeasibility_checks": 7,
       "rank_tested": 6,
-      "seconds": 2.347
+      "seconds": 2.214
     },
     "M223": {
       "110_candidates": 0,
@@ -16,7 +16,7 @@
       "exact_feasibility_checks": 38,
       "exact_infeasibility_checks": 14,
       "rank_tested": 9,
-      "seconds": 0.538
+      "seconds": 0.507
     },
     "M233": {
       "110_candidates": 0,
@@ -25,7 +25,7 @@
       "exact_feasibility_checks": 74,
       "exact_infeasibility_checks": 27,
       "rank_tested": 13,
-      "seconds": 1.1
+      "seconds": 1.06
     },
     "M333": {
       "110_candidates": 8,
@@ -83,7 +83,7 @@
       "exact_feasibility_checks": 1078,
       "exact_infeasibility_checks": 276,
       "rank_tested": 16,
-      "seconds": 36.978
+      "seconds": 33.728
     },
     "det3": {
       "110_candidates": 4,
@@ -120,7 +120,7 @@
       "exact_feasibility_checks": 3138,
       "exact_infeasibility_checks": 613,
       "rank_tested": 16,
-      "seconds": 37.729
+      "seconds": 38.514
     }
   },
   "feasibility_solver": "Z3 exact integer pseudo-Boolean",
@@ -130,7 +130,7 @@
   "source_sha256": {
     "_multigraded_gb.pyx": "af9bdb05653c21fc9f41a731862c05492d8bec22703a12ddb8a53d6ee0900866",
     "audit/exact.py": "d8a287b353dfde69e51cd0ac6e8e855a82aa2dd209dea5a1603e4757bc180b76",
-    "bapolar.texw": "bb3006b11f35b3b92d4af2118549a22032c5be9660eaf12cc5478cbc4c73d6c0",
+    "bapolar.texw": "d49065cb5a8e57e226bb26397c1bd7dcd9dcd99d26b7b87d48d220a9a8cf2496",
     "lazy_combinatorics.py": "641abc35f789c0f9b9148aab4a072ae076d24b448ed7062b304deb28bc512d28",
     "lazy_flag_cuts.py": "ad32fb26fd523f9583d77c94ab7e52a201ba6bf8ebbadca428764baaf279a7e0",
     "misc.py": "6c1d07538dc3c62163eb76b950a9c8183c0ca894e598233977ab722185d2987d",

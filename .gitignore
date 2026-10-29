@@ -3,5 +3,6 @@ bapolar.py
 *.log
 *.pdf
 _minted-*
+_minted/
 .direnv
 __pycache__/

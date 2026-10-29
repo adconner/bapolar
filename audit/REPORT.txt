@@ -13,6 +13,8 @@ search timings, and documents count-only basis construction improvements.
 SUBSPACE_CUTS.txt develops optional intrinsic intersection dimensions and
 parallel-map supplements; COMBINATORIAL_CASES.txt proves sufficient conditions
 for exact combinatorial decisions of the full finite quiver problem.
+SQUARE_CUTS.txt documents ambient square cuts with nonzero frozen cores;
+M224-squares.txt gives an independent obstruction to the saved M224 ideal.
 M224.txt and M224-degree3.txt record an additional lower12/upper13 check and
 an explicit rank12 Borel-fixed apolar ideal through total degree three.
 

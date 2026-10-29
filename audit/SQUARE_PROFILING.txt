@@ -1,0 +1,137 @@
+Exploratory square-path costs before new quotient square cuts
+===========================================================
+
+Reproduce setup, fixed algebra, and end-to-end exact-Z3 searches:
+
+    sage -python audit/profile_square_paths.py --search --output audit/square-profile-new-results.json
+
+The figures below are observations from the pre-extension run.  Its original
+JSON was not retained.  The current square-profile-results.json records a
+subsequent post-extension run; its source hashes and timings must not be
+attributed to the baseline figures below.  Choose an explicit --output when
+recording another comparison.  Native compilation was warmed before timing;
+each problem and LP was fresh.  These are one-run exploratory timings, useful
+for identifying bottlenecks rather than stable speedup claims.
+
+                       ordinary setup    square setup    ordinary search   square search
+    M222 r=6               .242 s           .321 s            .232 s           .358 s
+    M222 r=7               .206 s           .319 s            .265 s           .432 s
+    M223 r=9               .476 s           .673 s            .446 s           .796 s
+    nonmonomial core       .025 s           .027 s            .033 s           .038 s
+
+Square degree is (220) for the matrix-multiplication examples and (22) for
+the small nonmonomial parameter family documented in MOD_AND_SQUARES.txt.
+M222 r6 and M223 r9 are already rejected by the initial ordinary LP, so their
+additional square time buys no algebraic work.  Positive M222 r7 retains the
+same four point candidates and performs nine square checks taking only .0075s
+in total.  The nonmonomial family performs four full-square checks taking
+.00074s in total and restricts the parameter to support zero as expected.
+The old nonzero-core path omits structural square cuts and checks the actual
+ambient square coefficients afterward.
+
+The M222 LP grows from 92 variables/143 constraints to 270/468 when square
+products are included; M223 grows from 162/270 to 543/988.  Thus eager flag and
+conjunction construction is the first small-case bottleneck, rather than the
+already degree-pruned square standard basis.  Cheap K-times-L maps, singleton
+product cuts, and fixed-core information should precede large additional
+product-flag families.
+
+The saved M224 degree-three ideal supplies a useful frozen-core workload.
+Computing all its quartic square pieces jointly by std takes 3.11s, beginning
+with 12128 raw generators and ending with 6196 retained basis polynomials.
+Native pruning discards 19574 irrelevant pending pairs.  The independent
+literal matrix calculation of all 15 quartics takes 1.57s, including QQ and
+modular ranks and separate certified jet bounds.  The focused (112) matrix
+certificate alone takes .30s and rejects the ideal: see M224-squares.txt.
+
+Cheap implementation opportunities
+----------------------------------
+
+* In a single physical degree group, use unordered commutative generator
+  pairs.  For a group of 52 BC quadratics this reduces 2704 ordered products
+  to 1378.  The full generator ideal is unchanged.
+
+* Cache K^2 for the exact frozen core and requested degree downset.  Its leading
+  terms are universally present in every extension square.  The saved M224
+  quartic calculation depends only on frozen quadratics: adding generators
+  of degree at least three cannot alter any of these quartic pieces.
+
+* For fixed k in K, multiplication (S/K)_e -> (S/K^2)_(d+e) by k is well-defined.
+  Changing the lift adds an element of K^2.  These K-times-L arrows are linear
+  in the extension pivots and need no Boolean conjunctions.
+
+* Products of two quotient extension vectors require chosen linear lifts;
+  S/K^2 is not a quotient ring of S/K.  The actual square image is generated
+  by K^2, K-times-L, and products of the chosen lifts.  Including all of these
+  makes that image independent of the section.  Dropping K-times-L can lose
+  relevant square information.
+
+* Where every contributing product has the target's minimal total degree,
+  no positive-degree multiple contributes.  Per-multidegree (or per-weight)
+  coefficient linear algebra can compute that square component without
+  generating or reducing any higher S-pairs.  This is an exact special case,
+  not a replacement for a standard basis when lower-degree products and
+  their multiples can contribute.
+
+Representative regressions should include the positive M222 r7 case; the
+M223 initial rejection; nonmonomial parameter specialization retaining zero;
+a frozen-core-only square rejection; lower-degree square-generator multiples;
+and the saved M224 (112) failure.  Square-only public calls with no ordinary
+degree list also deserve a test: the old ordinary truncated-GB helper rejects
+an empty degree region, which existing tests avoid by including degree zero.
+
+Public frozen-core cache workload after the extension
+----------------------------------------------------
+
+    sage -python audit/profile_frozen_square.py
+
+This read-only driver uses the saved M224 ideal as a validated frozen core,
+requests only square degree (112), and leaves both ordinary degree lists
+empty.  It records final source hashes, backend names, outcomes, native square
+calls, and core-square cache hits in frozen-square-results.json.  Native
+compilation is warmed before timing.  All four public strategies reject r=12.
+Repeated calls reuse the one cached K^2 calculation.  Eager feasibility uses
+exact Z3; the other strategies use the SCIP callback/resolve backend.
+
+An additional r=11 call is a positive control for the REQUESTED SQUARE BOUND
+ONLY.  It returns the saved core because its (112) square quotient dimension
+209 meets that lower square bound.  No ordinary Hilbert-function degrees are
+modeled in this workload; the result is not claimed to be a rank-11 ideal.
+
+Before the cache/reclosure optimization, this control was observed to take
+9.47s: redundant Borel closure expanded 200 canonical core generators to 2902,
+and two square calls each took about 4.2s.  That earlier number is an observed
+timing, not a retained benchmark artifact.  After skipping reclosure of the
+validated default core, reusing its square when unchanged, and deduplicating
+exact input polynomials, the same control was observed to take about .44s
+with no new square calls.  The reproducible post-extension driver records
+current timings rather than treating either single observation as a stable
+performance guarantee.
+
+Final post-extension snapshot
+-----------------------------
+
+The final square-profile-results.json records the following square-enabled
+times, after early degree filtering avoids constructing irrelevant products:
+
+                       square setup    square search    candidates
+    M222 r=6               .291 s           .331 s             0
+    M222 r=7               .297 s           .412 s             4
+    M223 r=9               .613 s           .733 s             0
+    nonmonomial core       .029 s           .038 s             1
+
+The nonmonomial candidate is the parameter scheme supported at zero. The
+candidate counts match the earlier observations. These snapshots are not
+controlled paired trials and do not establish a general speedup.
+
+M222's square model now has 258 variables/532 constraints, versus the earlier
+270/468; M223 has 525/1160, versus 543/988. Reusing diagonal conjunction bits
+reduces variable count while the new necessary cuts increase row count.
+The all-quartic saved-M224 square calculation now starts with 9870 unordered
+products instead of 12128 ordered products; its 6196 retained basis elements
+are unchanged.
+
+The final frozen-square-results.json records .454s for the positive square-
+only control, .207s for repeated eager rejection, and .100-.112s for the other
+strategies, with exactly one K^2 computation across all six calls. Source
+hashes in both final artifacts match the tested implementation.
