@@ -1,0 +1,95 @@
+# bapolar
+
+SageMath code for weak border apolarity, with optional square tests and
+combinatorial cuts. The authoritative source is `bapolar.texw`; `make pys`
+generates the ignored `bapolar.py`. Mathematical checks and research notes
+are in [`audit/`](audit/).
+
+## Development environment
+
+The Nix flake supports **x86_64 Linux**. Enable Nix's `nix-command` and `flakes`
+experimental features, then run from the repository root:
+
+```sh
+nix develop
+make pys
+sage
+```
+
+Inside Sage, load the interactive tools and run a small matrix multiplication
+example:
+
+```python
+load("all.py")
+ba = BorderApolarity(matrixmult_ti(2, 2, 2))
+candidates = list(ba.get_ideals_for_tm(
+    6, ((1, 1, 0),), ((2, 1, 0), (1, 2, 0))))
+len(candidates)  # 0
+```
+
+Run Python scripts with **`sage -python`**, so they use Sage's interpreter and
+its bundled PySCIPOpt and Z3 bindings.
+
+The environment includes the C++ compiler and matching Singular headers for
+the native multigraded Gröbner-basis extension, GNU Make, Frobby, SCIP, Z3,
+Pweave, and the TeX/minted tools needed for the literate PDF. The native
+extension compiles on first use and is cached by Sage.
+
+For direnv, the included `.envrc` uses the flake; run `direnv allow` after
+reviewing it. The legacy `nix-shell` entry point delegates to the same locked
+development shell.
+
+## Checks
+
+Commands can run directly through the development environment:
+
+```sh
+nix develop --command make test       # regression suite
+nix develop --command make pdfs       # literate documentation
+nix develop --command make audit      # paper replay and additional bounds
+```
+
+```sh
+nix flake check -L
+```
+
+The flake checks regenerate the Python source, run the regression suite and
+an interactive Sage smoke test, and build the PDF in isolated Nix builds.
+Tests use a fresh Sage cache, exercising native Cython compilation, SCIP
+callbacks, and exact Z3 feasibility. The full paper replay remains an
+explicit `make audit` command.
+
+## Dependency pins
+
+`flake.lock` records both nixpkgs revisions and their content hashes. The
+migration retains the previously tested numerical stack:
+
+| Component | Pin |
+| --- | --- |
+| SageMath / its Python | 10.7 / 3.13.8 |
+| Singular | Sage's matching 4.4.1 build |
+| SCIP optimizer | 9.2.4 |
+| SoPlex | 7.1.6 |
+| PaPILO | 2.2.0 |
+| PySCIPOpt source | Git tag `v5.6.0` |
+| Frobby | 0.9.5 |
+| Pweave | 0.30.3, from the separately locked older nixpkgs |
+
+PySCIPOpt's pinned source reports `5.5.0` through `__version__`; the source tag
+and hash in [`nix/solvers.nix`](nix/solvers.nix) identify the dependency.
+That file retains the custom solver derivations. In this nixpkgs revision,
+the unrelated package named `scip` is a code-indexing tool.
+
+PySCIPOpt and Z3 are installed into Sage's Python environment through Sage's
+package override. Pweave's older Python is exposed only through its commands,
+keeping its Python packages separate. The development shell sets `PYTHONPATH`
+to the working directory for Sage's `load`/`attach` workflow and disables
+user-site packages. Start it from the repository root.
+
+To change nixpkgs versions, edit the input revisions in `flake.nix`, then run
+`nix flake update` and `nix flake check -L`. Solver source versions and hashes
+are maintained in `nix/solvers.nix`. Sage and Singular must move together: the
+native extension uses Singular's internal interfaces. Include `flake.lock`
+and any new Nix files in Git so a checkout contains the complete environment.
+
+Nix command reference: [`nix develop`](https://nix.dev/manual/nix/stable/command-ref/new-cli/nix3-develop.html).
