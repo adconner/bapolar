@@ -7,7 +7,7 @@
       "exact_feasibility_checks": 19,
       "exact_infeasibility_checks": 7,
       "rank_tested": 6,
-      "seconds": 0.372
+      "seconds": 0.328
     },
     "M223": {
       "110_candidates": 0,
@@ -16,7 +16,7 @@
       "exact_feasibility_checks": 38,
       "exact_infeasibility_checks": 14,
       "rank_tested": 9,
-      "seconds": 0.502
+      "seconds": 0.563
     },
     "M233": {
       "110_candidates": 0,
@@ -25,7 +25,7 @@
       "exact_feasibility_checks": 74,
       "exact_infeasibility_checks": 27,
       "rank_tested": 13,
-      "seconds": 1.031
+      "seconds": 1.149
     },
     "M333": {
       "110_candidates": 8,
@@ -80,10 +80,10 @@
           389
         ]
       ],
-      "exact_feasibility_checks": 1071,
+      "exact_feasibility_checks": 1078,
       "exact_infeasibility_checks": 276,
       "rank_tested": 16,
-      "seconds": 32.735
+      "seconds": 31.948
     },
     "det3": {
       "110_candidates": 4,
@@ -117,10 +117,10 @@
           389
         ]
       ],
-      "exact_feasibility_checks": 2955,
-      "exact_infeasibility_checks": 601,
+      "exact_feasibility_checks": 2957,
+      "exact_infeasibility_checks": 605,
       "rank_tested": 16,
-      "seconds": 63.747
+      "seconds": 66.054
     }
   },
   "feasibility_solver": "Z3 exact integer pseudo-Boolean",
@@ -128,8 +128,8 @@
   "relation_size_bound": 1,
   "sage": "10.7",
   "source_sha256": {
-    "bapolar.texw": "baeb79fe88bb109e704465c68a0623a0784f8d54b1d51e0e40c976faf84a2912",
-    "misc.py": "fa93b84635b4e9ce50b555c2113c6e4db315aca6f067c3387a145f09774a3388",
+    "bapolar.texw": "fa837ae39bd58c449e5eeb9b351b9e7c1ec2c416f90c4ff57c5519f9240da0e3",
+    "misc.py": "6c1d07538dc3c62163eb76b950a9c8183c0ca894e598233977ab722185d2987d",
     "quiver_ip.py": "906cb19cb5150a3412216116748ea61e531e02a9fd56aa46b92d3088154bf64d",
     "tensors.py": "bbaf385ffb6e93ba36ec7cfac0d5fa4221ec6bf23caa775042afa0bf1742d98e"
   }

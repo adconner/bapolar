@@ -10,7 +10,7 @@ pdfs: $(pdffiles)
 
 .PHONY: test audit
 test: pys
-	sage -python tests/test_audit.py
+	sage -python -m unittest discover -s tests -v
 
 audit: pys
 	sage -python audit/reproduce.py

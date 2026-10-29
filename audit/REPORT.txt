@@ -1,6 +1,10 @@
 Audit of weak border apolarity and experimental square tests
 2026-10-28
 
+Follow-up: the implementation now uses commutative rings and explicit Borel
+derivations throughout. Additional frozen-core and square-test corrections
+are documented in MOD_AND_SQUARES.txt. SINGULAR.txt isolates the native crash.
+
 The corrected implementation reproduces the five finite lower-bound
 computations below. It also reproduces all 21 finite M_<2nn> bounds for
 4 <= n <= 24 using an independent exact combinatorial model, conditional
@@ -32,7 +36,7 @@ by Git; make pys regenerates it. Fixes were made in the literate source.
 The preexisting experimental get_linear_program3, previously present only in
 the generated file, was preserved in the literate source.
 
-make test runs 26 focused algebra/regression checks. make audit writes
+make test runs 47 focused algebra/regression checks. make audit writes
 results.json, local-results.json, and sparse rational candidate bases in
 *-candidates.json alongside this report. Search progress goes to ignored
 *.log files. Timings and source hashes are in results.json.
@@ -162,8 +166,9 @@ Corrected defects
 Two implementation choices support reproducible completion of the audit:
 the raising closure of a new polynomial is computed as a finite vector-space
 orbit, including central parameter monomials in its coordinates; only ground
-field scalars are inverted. This is checked against the two-sided Singular
-closure on a parameterized example. Newly generated consequences beyond the
+field scalars are inverted. The earlier audit compared this with two-sided
+closure; the commutative implementation checks derivation invariance and
+parameter-zero specialization directly. Newly generated consequences beyond the
 searched tensor degree are not accumulated at every node; prior higher-degree
 input is retained. Full parameter bases prevent truncation of coefficient
 relations. These changes allow det_3 to complete in roughly a minute here.

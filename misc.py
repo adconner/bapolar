@@ -357,7 +357,7 @@ def add_positive_constraints(lp,xs,constraints):
             lp.add_constraint(lp.sum(lp[xs[i]] for i,_ in not_all_missing.exponents()[0].sparse_iter()) <= not_all_missing.degree()-1)
 
 def get_ideal_from_points(ba, pts):
-    A = block_matrix([ [ba.vwts], [matrix(1, ba.nvars, lambda i,j: 1)], 
+    A = block_matrix([ [matrix(1, ba.nvars, lambda i,j: 1)], [ba.vwts],
                       [-identity_matrix(ba.nvars)[::-1]] ])
     A = A[A.pivot_rows(),:]
     R = PolynomialRing(ba.F, ba.R0.gens()[:ba.nvars], order=TermOrder(A))
@@ -376,8 +376,19 @@ def get_ideal_from_points(ba, pts):
     return I
             
 def ideal_to_borel_fixed(ba,I):
-    xs = [[liftR(e + x*e - e*x,I.ring()) for e in ba.R0.gens()[:ba.nvars]] 
-          for x in ba.R0.gens()[ba.nvars:ba.nvarsx]]
+    xs = []
+    for x in ba.Bxs:
+        exponential = identity_matrix(ba.F,ba.nvars)
+        power = identity_matrix(ba.F,ba.nvars)
+        for k in range(1,ba.nvars+1):
+            power *= x
+            if power.is_zero():
+                break
+            exponential += power/factorial(k)
+        else:
+            raise ValueError('a raising matrix must be nilpotent')
+        xs.append([I.ring().sum(c*I.ring().gen(i) for i,c in enumerate(exponential.column(j)))
+                   for j in range(ba.nvars)])
     
     def torus_degen(I):
         out = []
@@ -389,7 +400,7 @@ def ideal_to_borel_fixed(ba,I):
         
     while True:
         print(I)
-        J = I
+        J = torus_degen(I)
         for x in xs:
             J = I.ring().ideal([p(x) for p in J.gens()])
             J = torus_degen(J)

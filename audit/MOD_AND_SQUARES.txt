@@ -1,0 +1,149 @@
+Frozen cores, square tests, and the commutative design
+2026-10-28; follow-up to REPORT.txt
+
+All working rings are now ordinary commutative polynomial rings. Borel
+raising matrices act as derivations. The initial family and each newly
+inserted generator are closed under these derivations before entering the
+Groebner-basis fixed point. Parameter equations are automatically invariant.
+There are no Plural variables, commutator relations, or two-sided Groebner
+bases in the implementation.
+
+Closure on insertion suffices: the Leibniz rule makes the generated ideal
+invariant once its generators' raising orbits have been included. Replacing
+that generating set by an equivalent commutative Groebner basis preserves
+invariance. This avoids repeatedly closing every element of a large basis.
+All orbit elimination is over the ground field, with parameter monomials
+included in the coordinates; no parameter is inverted and zero fibers remain.
+
+The quotient design for mod
+
+Let S be the tensor-variable ring, A=Ann(T), and K the frozen core. The
+intended extension problem is to enumerate I with K subset I subset A and
+the prescribed multigraded Hilbert function. This is equivalent to working
+with the subspaces (I/K)_d in (A/K)_d, using multiplication and raising
+operators on S/K.
+
+Writing h(d)=min(r,dim S_d) and c(d)=dim(S_d/A_d), the complement dimension
+inside A/K must be h(d)-c(d). Indeed,
+
+  dim(A_d/K_d)-dim(I_d/K_d) = dim A_d-dim I_d = h(d)-c(d).
+
+The contribution of K cancels. The existing tm_target_out formula is correct;
+subtracting dim K again would be a bug. Catalecticant kernels on normal-form
+representatives of S/K correctly identify A/K because K annihilates T.
+
+For those quotient operators and their weight decomposition to be well
+defined, K must be multigraded, weight homogeneous, raising invariant, and
+contained in Ann(T). JDat now validates these requirements after canonical
+Groebner-basis normalization. Thus alternative mixed generators such as
+(a+b,a-b) are accepted when their ideal itself has the required gradings.
+A parameter-dependent family is not a frozen core over the ground field;
+its common parameter-free part may be used as the core.
+
+Two integration errors were found and fixed:
+
+* An explicitly supplied Jxi could omit K even while mod assumed it was
+  present. The search now adjoins K to Jxi before doing quotient computations.
+  A mod object from another BorderApolarity instance is rejected.
+
+* Constant generators selected from a B-fixed family basis need not generate
+  a B-fixed ideal by themselves. ideal_constant_generators now takes their
+  raising closure and canonical basis. Since the family is invariant and
+  raising does not change parameters, this is still a valid common core.
+  It is an invariant subset of the common ideal, rather than a claim to
+  compute the full elimination ideal J intersect S.
+
+The second failure has a concrete example. With D(u)=a, D(v)=b, and D of
+a,c,b equal to zero, the family
+
+  (u*a-v*c, a-t*c, b-t^2*c)
+
+is invariant. A constant generator in its full block basis is v^2*c-u^2*b;
+the principal ideal it generates is not invariant. Closing it under D
+repairs the extracted core without changing the family.
+
+Independent quotient checks include nonmonomial cores, nontrivial raising
+and multiplication, and all specialized fibers over GF(5). Direct searches
+and quotient searches agree on examples with six and 37 extensions, as well
+as an existing parameter family including its parameter-zero fiber. The
+actual quotient operator matrices are independently reconstructed and checked.
+The default bilinear rank-two search also returns 27 candidate charts, all
+with the requested degree-two component dimensions.
+
+Square-test soundness
+
+Let b(r,d) be the rank of the implemented first-jet evaluation matrix in
+multidegree d. A nonzero minor modulo 32003 certifies a nonzero integral,
+hence characteristic-zero, minor. This yields a certified lower bound on
+the generic first-jet evaluation rank. For generic reduced r-point ideals,
+I^2 is contained in the kernel of first jets, so
+
+  dim(S/I^2)_d >= b(r,d).
+
+On a family with fixed Hilbert function, multiplication of the ideal pieces
+is a morphism between vector bundles. At specialization its rank can drop;
+the dimension of the square quotient can increase. The displayed inequality
+therefore holds throughout the component containing generic r-point ideals.
+For a partial candidate J subset I, J^2 subset I^2, so the same lower bound
+on dim(S/J^2)_d is a necessary condition for extendability.
+
+This argument holds in small degrees and for degrees having zero entries.
+It does not substitute eventual double-point length for a degree-wise Hilbert
+function. For example, three reduced points in P^1 x P^1 have square quotient
+dimension eight in degree (2,2), even though eventual double-point length is nine.
+
+With a frozen core K and an extension L, the square must be tested on the
+full ideal:
+
+  (K+L)^2 = K^2+K*L+L^2.
+
+The implementation does this. Square variables are indexed in the ambient
+Ann(T), not in Ann(T)/K. When K is nonzero, structural product inequalities
+in the LP are omitted; actual full-square coefficients are still checked.
+Omitting those necessary LP constraints weakens pruning and cannot cause a
+false exclusion. Quotienting by K for the square itself would lose important
+core products and would be incorrect. A possible future optimization is
+to build square information modulo K^2 with explicit mixed core products.
+
+The follow-up found a missed-condition bug: leading generators below a
+tested degree did not force their multiples in that degree. Both ordinary
+Hilbert-function tests and square tests now use all such leading multiples.
+For instance, with T=ac and J=(b,d), checking only square degree (2,2)
+now rejects target rank two because dim(S/J^2)_(2,2)=3<6, while preserving
+target rank one. This is checked with zero core and a frozen core.
+
+These are necessary tests for the component with the prescribed generic
+multigraded Hilbert function. They do not decide unrestricted abstract
+smoothability when an embedding's Hilbert function jumps. Jet rank can
+also be strictly weaker than the generic ordinary-square Hilbert function.
+
+The Singular crash
+
+A native crash was isolated and diagnosed with GDB. It also occurs in
+QQ[x,y,z] with no Plural or bapolar code. Sage 10.7's interred_libsingular
+wrapper can attempt to delete an uninitialized coefficient pointer when
+Singular returns a NULL polynomial slot. The reproducer crashes in the
+same _nlDelete_NoImm cleanup function seen during the earlier audit.
+
+The implementation avoids that wrapper and uses libsingular:std. The
+standalone safe square reproducer passed 100 iterations with ideal preservation
+checked each time. See SINGULAR.txt for source lines, GDB evidence, an upstream
+correction, and the limits of attributing the earlier nonzero-input crash.
+singular_repro.py keeps the intentional unsafe reproduction in a child process.
+No installed Sage or system profile was modified.
+
+Verification
+
+Run make test for the regression suite and make audit for the paper replay.
+The working ring, derivative closure, frozen-core comparisons, parameter
+specializations, and square-core products all have focused tests. The paper
+replay checks the five finite cases and all final M_<333>/det_3 triples.
+Actual results and timings are saved in results.json; timing differences
+between runs should not be interpreted as a controlled benchmark.
+
+Compatibility: parameters now follow the tensor variables immediately.
+The historical nvarsx attribute equals nvars. Call raise_polynomial(p,x)
+with a dual action matrix instead of accessing a symbolic raising variable.
+forget_xs remains as a compatibility view and returns a commutative ideal.
+Textual saved polynomial families can be reparsed in the new rings; external
+scripts relying on the old Plural ring structure need to use these APIs.

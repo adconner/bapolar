@@ -1,0 +1,97 @@
+Sage interred crash investigation (2026-10-28)
+
+Confirmed defect
+
+The installed Sage 10.7 Cython wrapper interred_libsingular has an
+uninitialized native pointer on zero-polynomial output slots.  This defect
+also exists with ordinary commutative polynomial rings; it does not require
+Plural, bapolar, a Lie algebra, or a ring being garbage collected.
+
+Environment: x86_64 NixOS, Sage 10.7, Python 3.13.8, Singular 4.4.1.
+
+Installed source:
+  /nix/store/5hh0b7yc68yb37f8rx0m7wjj9las1zrq-python3-3.13.8-env/lib/python3.13/site-packages/sage/rings/polynomial/multi_polynomial_ideal_libsingular.pyx
+
+The relevant function is interred_libsingular, lines 322-331.  The loop
+loads p = result.m[j].  Initialization of number pointer n is guarded by
+"if p", but multiplication, polynomial cleanup, and n_Delete(&n, r.cf)
+are outside that guard.  If the result slot is NULL, n was never
+initialized in that iteration.  The deletion can therefore receive an
+arbitrary pointer.  This cleanup occurs after sig_off(), explaining the
+fatal unhandled native SIGSEGV instead of a normal Sage exception.
+
+GDB confirmation
+
+The standalone zero-ideal case below stopped on iteration 1 in:
+
+  _nlDelete_NoImm(snumber**)
+  nlDelete(snumber**, n_Procs_s*)
+  ...interred_libsingular(...)+1436
+
+The caller was immediately after the coefficient-deletion call.  Reading
+the local slots identified from its disassembly gave:
+
+  p = 0x0000000000000000
+  n = 0x0000000000000002
+
+Thus the crash is explained by deletion of an uninitialized coefficient
+pointer for a NULL polynomial, rather than inferred just from a backtrace.
+No runtime libraries or profiles were changed for this investigation.
+
+Reproduction
+
+Run the safe alternative:
+
+  sage -python audit/singular_repro.py --safe
+  sage -python audit/singular_repro.py --safe --case square
+
+The unsafe mode deliberately triggers the defective Cython wrapper in a
+child process and reports its signal status:
+
+  sage -python audit/singular_repro.py --unsafe
+
+It returned child status -11 (supervisor status 139) on iteration 1 in
+this environment.  Its inputs are only QQ[x,y,z] and ideal([0,0]); there
+are no repository imports.  Since this is uninitialized native memory,
+other builds or call layouts can complete without a crash.
+
+Additional modes:
+
+  --entry public     calls I.interreduced_basis() rather than its Cython helper
+  --case square      uses products of x*y+x*z and y^2, with a duplicate product
+  --worker           runs directly, for a debugger, without the subprocess supervisor
+
+The public method reaches this same helper through PolynomialSequence.reduced.
+The public zero-ideal and original nonzero square examples survived in the
+fresh processes tested here.  The latter example had crashed during the
+earlier audit.  The confirmed defect has the same native cleanup signature,
+but this investigation has not established that its NULL-output condition
+was present in that earlier particular call.  That attribution remains open.
+
+Workaround and upstream correction
+
+Use I.groebner_basis(algorithm='libsingular:std') when an equivalent
+generating set is needed.  Both zero and nonzero square cases completed
+100 iterations with ideal preservation checked each time.  The std wrapper
+takes a different cleanup path,
+explicitly compacts zero slots, and avoids the faulty normalization loop.
+A full Groebner basis can require more computation than interreduction.
+
+For an upstream Sage correction, skip NULL result polynomials before the
+normalization and deletion operations, e.g. insert immediately after
+"p = result.m[j]":
+
+  if not p:
+      continue
+
+Alternatively, put all normalization and cleanup statements inside the
+existing nonzero-p guard.  Merely wrapping the faulty cleanup in sig_on()
+would not correct its invalid memory access.  Input deduplication also
+does not correct the wrapper's zero-output case.
+
+Official source checked:
+  https://github.com/sagemath/sage/blob/10.7/src/sage/rings/polynomial/multi_polynomial_ideal_libsingular.pyx#L322-L331
+  https://github.com/sagemath/sage/blob/develop/src/sage/rings/polynomial/multi_polynomial_ideal_libsingular.pyx
+
+The fetched develop source contains the same guard layout.  A future
+version must be inspected or tested before assuming this is fixed.

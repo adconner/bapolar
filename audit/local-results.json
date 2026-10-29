@@ -103,7 +103,7 @@
       "rank_tested": 74,
       "rho": 10,
       "status": "unsat",
-      "seconds": 0.001,
+      "seconds": 0.002,
       "variables": 38
     },
     {
@@ -143,7 +143,7 @@
       "rank_tested": 186,
       "rho": 17,
       "status": "unsat",
-      "seconds": 0.011,
+      "seconds": 0.01,
       "variables": 74
     },
     {
@@ -151,7 +151,7 @@
       "rank_tested": 214,
       "rho": 18,
       "status": "unsat",
-      "seconds": 0.015,
+      "seconds": 0.014,
       "variables": 87
     },
     {
@@ -159,7 +159,7 @@
       "rank_tested": 245,
       "rho": 20,
       "status": "unsat",
-      "seconds": 0.028,
+      "seconds": 0.027,
       "variables": 97
     },
     {
@@ -167,7 +167,7 @@
       "rank_tested": 277,
       "rho": 21,
       "status": "unsat",
-      "seconds": 0.033,
+      "seconds": 0.034,
       "variables": 103
     },
     {
@@ -175,7 +175,7 @@
       "rank_tested": 311,
       "rho": 22,
       "status": "unsat",
-      "seconds": 0.044,
+      "seconds": 0.045,
       "variables": 109
     },
     {
@@ -183,7 +183,7 @@
       "rank_tested": 347,
       "rho": 23,
       "status": "unsat",
-      "seconds": 0.044,
+      "seconds": 0.045,
       "variables": 111
     },
     {
@@ -207,7 +207,7 @@
       "rank_tested": 469,
       "rho": 28,
       "status": "unsat",
-      "seconds": 0.234,
+      "seconds": 0.23,
       "variables": 151
     },
     {
@@ -215,7 +215,7 @@
       "rank_tested": 513,
       "rho": 29,
       "status": "unsat",
-      "seconds": 0.305,
+      "seconds": 0.302,
       "variables": 153
     },
     {
@@ -223,7 +223,7 @@
       "rank_tested": 560,
       "rho": 31,
       "status": "unsat",
-      "seconds": 0.576,
+      "seconds": 0.572,
       "variables": 169
     },
     {
@@ -231,7 +231,7 @@
       "rank_tested": 608,
       "rho": 32,
       "status": "unsat",
-      "seconds": 0.636,
+      "seconds": 0.624,
       "variables": 180
     }
   ]

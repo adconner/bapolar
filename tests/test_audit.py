@@ -91,16 +91,63 @@ class AlgebraAudit(unittest.TestCase):
         mod = code.JDat(problem, problem.R0.ideal([problem.R0.gen(0)**2]))
         self.assertTrue(list(problem.get_ideals_for_tm(1, ((1,), (2,)), mod=mod)))
 
-    def test_lie_orbit_matches_two_sided_closure_with_parameters(self):
+    def test_codimension_test_checks_multiples_of_parameterized_lower_generators(self):
+        R = PolynomialRing(QQ, 'a0,a1,a2')
+        problem = code.BorderApolarity((R.gen(2), (3,), matrix(ZZ, 0, 3), []))
+        S = problem.get_ring(1)
+        a, b, c, t = S.gens()
+        candidates = list(problem.get_ideals_for_tm(2, (), ((2,),), Jxi=(S.ideal(t*a,t*b), 1)))
+        self.assertEqual(len(candidates), 1)
+        J, xi = candidates[0]
+        self.assertEqual(xi, 0)
+        self.assertTrue(J.is_zero())
+
+    def test_lie_orbit_closes_under_derivations_without_inverting_parameters(self):
         problem = code.BorderApolarity(code.matrixmult_ti(2, 2, 2))
         R = problem.get_ring(1)
         a, b, c = R.gen(0), R.gen(1), R.gen(4)
         p = a*c+R.gens()[-1]*b*c
-        reference = R.ideal([p], side='twosided').twostd()
-        actual = R.ideal(problem.lie_orbit(p), side='twosided')
-        reference, _ = code.JxiDat(problem, (reference, 1)).forget_xs()
-        actual, _ = code.JxiDat(problem, (actual, 1)).forget_xs()
-        self.assertEqual(actual, reference)
+        orbit = problem.lie_orbit(p)
+        actual = R.ideal(orbit)
+        self.assertEqual(actual.reduce(p), 0)
+        for q in orbit:
+            for x in problem.Bxs:
+                self.assertEqual(actual.reduce(problem.raise_polynomial(q,x)), 0)
+        # Parameter zero is a valid specialization; closure must not invert t.
+        tensor_ring = problem.zero.R
+        specialized = tensor_ring.ideal([q(tensor_ring.gens()+(tensor_ring.zero(),)) for q in orbit])
+        expected = tensor_ring.ideal([code.liftR(q,tensor_ring) for q in
+                                      problem.lie_orbit(problem.R0.gen(0)*problem.R0.gen(4))])
+        self.assertEqual(specialized, expected)
+
+    def test_working_rings_are_commutative_and_initial_closure_is_explicit(self):
+        R = PolynomialRing(QQ, 'a0,a1,a2')
+        raising = matrix(QQ, 3, 3, {(0, 1): 1})
+        problem = code.BorderApolarity((R.gen(2), (3,), matrix(ZZ, [[-1, 0, 0]]), [-raising.T]))
+        self.assertTrue(problem.R0.is_commutative())
+        self.assertTrue(problem.get_ring(3).is_commutative())
+        self.assertEqual(problem.nvarsx, problem.nvars)
+        a, b, c = problem.R0.gens()
+        candidates = list(problem.get_ideals_for_tm(1, ((1,),), Jxi=(problem.R0.ideal(b), 0)))
+        self.assertEqual(len(candidates), 1)
+        J, xi = candidates[0]
+        self.assertEqual(J.reduce(a), 0)
+        self.assertEqual(J.reduce(b), 0)
+
+    def test_borel_degeneration_uses_matrix_exponentials_and_torus(self):
+        R = PolynomialRing(QQ, 'a0,a1')
+        problem = code.BorderApolarity((R.gen(1), (2,), matrix(ZZ, [[-1, 0]]), []))
+        I = code.get_ideal_from_points(problem, [[[1, 1]]])
+        fixed = code.ideal_to_borel_fixed(problem, I)
+        self.assertEqual(fixed, fixed.ring().ideal(fixed.ring().gen(0)))
+        # A Jordan block requires the quadratic term of exp(x).
+        R = PolynomialRing(QQ, 'a0,a1,a2,a3')
+        raising = matrix(QQ, 4, 4, {(0, 1): 1, (1, 2): 1})
+        problem = code.BorderApolarity((R.gen(3), (4,), matrix(ZZ, [[-2, -1, 0, 0]]), [-raising.T]))
+        I = code.get_ideal_from_points(problem, [[[1, 1, 1, 1]]])
+        fixed = code.ideal_to_borel_fixed(problem, I)
+        for g in fixed.gens():
+            self.assertEqual(fixed.reduce(problem.raise_polynomial(g, problem.Bxs[0])), 0)
 
     def test_hilbert_series_with_one_dimensional_factor(self):
         problem = self.simple_problem((1, 2))
