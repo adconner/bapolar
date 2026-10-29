@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sage.all import *
@@ -107,6 +108,34 @@ class FoundationAssemblyTests(unittest.TestCase):
         candidates = list(problem.get_ideals_for_tm(
             2, ((1,),), ((2,),), mod=core))
         self.assertEqual(len(candidates), 2)
+
+    def test_check_components_need_no_ordered_basis(self):
+        problem = self.quadratic_problem()
+        R = problem.R0
+        x, y, z = R.gens()
+        K = R.ideal(x*y, x*z, y*z)
+        core = code.JDat(problem, K)
+        expected = {tuple(R.ideal(x, y*z).groebner_basis()),
+                    tuple(R.ideal(y, x*z).groebner_basis())}
+
+        def allow_only_searched_degrees(original):
+            def ordered_basis(tm):
+                if tm == (2,):
+                    raise AssertionError('a check-only component needs no ordered basis')
+                return original(tm)
+            return ordered_basis
+
+        with patch.object(problem.zero, 'get_vs',
+                          allow_only_searched_degrees(problem.zero.get_vs)), \
+             patch.object(core, 'get_vs', allow_only_searched_degrees(core.get_vs)):
+            for mod in (problem.zero, core):
+                with self.subTest(frozen_core=mod is core):
+                    candidates = list(problem.get_ideals_for_tm(
+                        2, ((1,),), ((2,),), Jxi=(K, 0), mod=mod))
+                    self.assertTrue(all(xi == 0 for _, xi in candidates))
+                    actual = {tuple(R.ideal(J.gens()).groebner_basis())
+                              for J, _ in candidates}
+                    self.assertEqual(actual, expected)
 
 
 if __name__ == '__main__':

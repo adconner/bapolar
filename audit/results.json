@@ -7,7 +7,7 @@
       "exact_feasibility_checks": 19,
       "exact_infeasibility_checks": 7,
       "rank_tested": 6,
-      "seconds": 2.277
+      "seconds": 2.309
     },
     "M223": {
       "110_candidates": 0,
@@ -16,7 +16,7 @@
       "exact_feasibility_checks": 38,
       "exact_infeasibility_checks": 14,
       "rank_tested": 9,
-      "seconds": 0.544
+      "seconds": 0.53
     },
     "M233": {
       "110_candidates": 0,
@@ -25,7 +25,7 @@
       "exact_feasibility_checks": 74,
       "exact_infeasibility_checks": 27,
       "rank_tested": 13,
-      "seconds": 1.164
+      "seconds": 1.076
     },
     "M333": {
       "110_candidates": 8,
@@ -83,7 +83,7 @@
       "exact_feasibility_checks": 1078,
       "exact_infeasibility_checks": 276,
       "rank_tested": 16,
-      "seconds": 36.271
+      "seconds": 36.269
     },
     "det3": {
       "110_candidates": 4,
@@ -120,7 +120,7 @@
       "exact_feasibility_checks": 3138,
       "exact_infeasibility_checks": 613,
       "rank_tested": 16,
-      "seconds": 38.528
+      "seconds": 37.834
     }
   },
   "feasibility_solver": "Z3 exact integer pseudo-Boolean",
@@ -129,10 +129,13 @@
   "sage": "10.7",
   "source_sha256": {
     "_multigraded_gb.pyx": "af9bdb05653c21fc9f41a731862c05492d8bec22703a12ddb8a53d6ee0900866",
-    "bapolar.texw": "31f68a98fc3b0d66d1c76d8cb30adc8ade360fa9f8592173b531d7aa29ce59e5",
+    "bapolar.texw": "31c5b8313a0cea3c36a978d97f3275de621b77194113a466cce60a335cf2b65c",
+    "lazy_combinatorics.py": "641abc35f789c0f9b9148aab4a072ae076d24b448ed7062b304deb28bc512d28",
+    "lazy_flag_cuts.py": "ad32fb26fd523f9583d77c94ab7e52a201ba6bf8ebbadca428764baaf279a7e0",
     "misc.py": "6c1d07538dc3c62163eb76b950a9c8183c0ca894e598233977ab722185d2987d",
     "multigraded_gb.py": "de3b86fef42bad962487a5b03001223297d2ccf53d23e66c755c0cecdb37b5b5",
     "quiver_ip.py": "30c786d72474534ee22ce2140615ffcb3b507fe78cfc7300e471b1de4c96b66d",
+    "scip_lazy.py": "4ae01628abc7a8d02ecc9681fac1105744ced30b0619c82f956a137fa73c6f1b",
     "tensors.py": "bbaf385ffb6e93ba36ec7cfac0d5fa4221ec6bf23caa775042afa0bf1742d98e"
   }
 }

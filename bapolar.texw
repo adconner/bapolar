@@ -730,7 +730,12 @@ two and cached. The historical attribute \code{nvarsx} now equals
     
     def get_ideals_for_tm(self, r, tms=[], tmcs=[], Jxi = None, lp_interval_length_bound=oo, 
                           preset_choices = {}, mod=None, simplify_existing=True, modify_lp = lambda lp: None, 
-                          square_tests=[]):
+                          square_tests=[], cut_strategy='eager', cut_statistics=None,
+                          cut_node_limit=64):
+        if cut_strategy not in ('eager','lazy','hybrid','resolve'):
+            raise ValueError("cut_strategy must be eager, lazy, hybrid, or resolve")
+        if square_tests and cut_strategy != 'eager':
+            raise NotImplementedError('on-demand cuts currently support ordinary tests only')
         if mod is None:
             mod = self.zero
         if mod.ba is not self:
@@ -746,6 +751,9 @@ two and cached. The historical attribute \code{nvarsx} now equals
         tmcs = tuple(tmcs)
         square_tests = tuple(square_tests)
         tmsall = tms+tmcs
+        # Counting pivots does not need the expensive Borel-compatible order.
+        monomials_by_tm = {tm: tuple(v.lm() for vs in mod.get_vss(tm).values() for v in vs)
+                           for tm in tmsall}
 
         def gb(J):
             # Only S-pairs in the downset of the degrees under consideration
@@ -761,11 +769,24 @@ two and cached. The historical attribute \code{nvarsx} now equals
         def vktolm(vk):
             return mod.get_vss(vk[0])[vk[1]][vk[2]].lm()
                         
-        lp = mod.get_linear_program(r,tms,tmcs,
-             relation_size_bound=lp_interval_length_bound,square_tests=square_tests)
+        if cut_strategy in ('eager','hybrid'):
+            lp = mod.get_linear_program(r,tms,tmcs,
+                 relation_size_bound=(lp_interval_length_bound if cut_strategy == 'eager' else 1),
+                 square_tests=square_tests)
+        else:
+            from lazy_combinatorics import dimension_program
+            lp = dimension_program(mod,r,tms,tmcs)
         modify_lp(lp)
         # bp = BinaryProgramSCIPReopt(lp)
-        bp = BinaryProgram(lp)
+        if cut_strategy == 'eager':
+            bp = BinaryProgram(lp)
+        else:
+            from lazy_combinatorics import FlagCutOracle
+            from scip_lazy import LazyBinaryProgram
+            oracle = FlagCutOracle(mod,tms,tmcs,node_limit=cut_node_limit,
+                                   statistics=cut_statistics)
+            bp = LazyBinaryProgram(lp,oracle,statistics=oracle.statistics,
+                                   use_callback=cut_strategy != 'resolve')
             
         def is_unset(vk):
             m = vktolm(vk)
@@ -773,9 +794,9 @@ two and cached. The historical attribute \code{nvarsx} now equals
         
         tss = self.leading_term_coefficients(Jxi)
         for tm in tms+tmcs:
-            for v in mod.get_vs(tm):
-                if any(t.is_constant() for _,t in tss.iter_sets(Shi=emultiset(v.lm()))):
-                    bp.set_min(v.lm(),1)
+            for m in monomials_by_tm[tm]:
+                if any(t.is_constant() for _,t in tss.iter_sets(Shi=emultiset(m))):
+                    bp.set_min(m,1)
         
         def fixed_point(Jxi,gb_needed=True,do_square_tests=False):
             J,yi = Jxi
@@ -894,8 +915,8 @@ two and cached. The historical attribute \code{nvarsx} now equals
                 processed[0] -= 1
                 return removed
             
-            num_in = { tm : len([None for v in mod.get_vs(tm) if bp.get_min(v.lm()) == 1 ]) for tm in tmsall}
-            num_out = { tm : len([None for v in mod.get_vs(tm) if bp.get_max(v.lm()) == 0 ]) for tm in tmsall}
+            num_in = {tm: sum(bp.get_min(m) == 1 for m in monomials_by_tm[tm]) for tm in tmsall}
+            num_out = {tm: sum(bp.get_max(m) == 0 for m in monomials_by_tm[tm]) for tm in tmsall}
                     
             set_stack = []
             set_to_process = [vk for vk in vkstart if not is_unset(vk)]
@@ -940,7 +961,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
                 assert is_unset(vk)
                 
                 def printstep(extra=''):
-                    remhi = len(mod.get_vs(tm)) - self.tm_target_out(r,tm) - num_in[tm]
+                    remhi = len(monomials_by_tm[tm]) - self.tm_target_out(r,tm) - num_in[tm]
                     remlo = self.tm_target_out(r,tm) - num_out[tm]
                     vstr = str(v.lm())
                     vstr_width[0] = max(vstr_width[0],len(vstr))
@@ -1044,7 +1065,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
 
     def tm_dim_tperp(self, tm):
         if all(a <= b for a,b in zip(tm,self.Tdeg)):
-            return len(self.zero.get_vs(tm))
+            return sum(map(len,self.zero.get_vss(tm).values()))
         else:
             return self.tm_dim(tm)
 
@@ -1679,7 +1700,7 @@ class JDat:
         
         for tm in tms + tmcs:
             lp.add_constraint(lp.sum(1-lp[v.lm()] 
-                    for v in self.get_vs(tm)) == self.ba.tm_target_out(r,tm))
+                    for vs in self.get_vss(tm).values() for v in vs) == self.ba.tm_target_out(r,tm))
             
         def square_tm_bound(tm):
             return self.ba.square_codimension_lower_bound(r,tm) - self.ba.tm_codim_tperp(tm)

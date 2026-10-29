@@ -8,6 +8,8 @@ TRUNCATION.txt documents native multidegree S-pair pruning and the associated
 global-completion safeguard.
 FOUNDATION.txt audits the ordinary quotient/flag combinatorics, records the
 parallel-arrow correction, and gives exact examples of remaining pruning limits.
+LAZY_CUTS.txt compares optional SCIP callbacks and outer cut loops, with full
+search timings, and documents count-only basis construction improvements.
 
 The corrected implementation reproduces the five finite lower-bound
 computations below. It also reproduces all 21 finite M_<2nn> bounds for
@@ -40,7 +42,7 @@ by Git; make pys regenerates it. Fixes were made in the literate source.
 The preexisting experimental get_linear_program3, previously present only in
 the generated file, was preserved in the literate source.
 
-make test runs 77 focused algebra/regression checks. make audit writes
+make test runs 96 focused algebra/regression checks. make audit writes
 results.json, local-results.json, and sparse rational candidate bases in
 *-candidates.json alongside this report. Search progress goes to ignored
 *.log files. Timings and source hashes are in results.json.
