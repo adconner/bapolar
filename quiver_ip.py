@@ -24,6 +24,11 @@ def echelonize_graph(m,g):
     return m,pivots
 
 def get_flag_inequalities2(m,g,relation_size_bound=oo):
+    if m.nrows() == 0:
+        # The zero target imposes no restriction; there is no identity-column
+        # flag to append to the graph.
+        yield ([],[])
+        return
     # m,pivots = echelonize_graph(m[::-1],g)
     # m = m[::-1]
     # pivots = [[m.nrows()-1-j for j in jxs] for jxs in pivots]

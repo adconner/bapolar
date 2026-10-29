@@ -1,0 +1,235 @@
+Pure weak border apolarity: ordinary quotient and flag audit
+2026-10-28
+
+This audit concerns the ordinary search, with square tests disabled. It covers
+zero and nonzero frozen cores, the quotient operators, flag inequalities,
+parameter charts, and their assembly into the finite weak-apolarity search.
+
+Conclusion
+
+The quotient formulation is exact under the validated core assumptions. The
+ordinary flag inequalities have a direct soundness argument, including their
+dual form. Independent exhaustive finite-field references agree with all
+produced families in ten small problems, covering 35 search comparisons.
+No further false exclusion was found. This is substantial evidence for the
+implementation, not a formal verification for every possible input.
+
+One loss of pruning was found and fixed: different copies of a source or
+target under parallel arrows had been combined into a single flag. They now
+have separate flags in both incoming and outgoing constraint generation.
+
+The combinatorial relaxation is NOT maximal, even with its search budget
+removed. Explicit characteristic-zero counterexamples below show precisely
+what it misses. Algebraic elimination remains necessary.
+
+The quotient problem
+
+Put S=F[y], A=Ann(T), and let K be the parameter-free frozen ideal. The
+required assumptions are K subset A, multigradedness, torus homogeneity, and
+stability under the supplied raising operators. JDat validates these after
+canonical standard-basis normalization. The supplied tensor/action data must
+itself correctly describe a homogeneous tensor and its stabilizing action.
+
+The search for K subset I subset A is equivalent to the search for I/K inside
+A/K. Multiplication and raising descend to this quotient precisely because
+K is an invariant ideal. Normal-form representatives give genuine quotient
+maps; catalecticant kernels on these representatives give A/K.
+
+For h(d)=min(r,dim S_d) and c(d)=dim(S_d/A_d), the complement dimension is
+
+  dim(A_d/K_d)-dim(I_d/K_d) = h(d)-c(d).
+
+Thus K cancels out of the ordinary target formula. No additional subtraction
+of its dimension is required. The dimension requirement is summed over weight
+spaces; the distribution among individual weights is part of the search.
+
+Explicit initial families are enlarged by K before quotient coordinates are
+used. The unknown components are represented by ordinary monic echelon charts
+in the quotient weight bases. Free coefficients remain polynomial parameters;
+no parameter is inverted. Every subspace lies in one such pivot chart.
+Taking the raising orbit of an inserted generator is necessary in every
+invariant extension and preserves all parameter specializations. Coefficient
+equations added by the fixed point are necessary on the current pivot branch.
+
+Multiplication arrows along the degree-poset covers suffice for a genuine
+subrepresentation: maps for longer monomials factor through the cover maps.
+Raising arrows are currently included on searched degrees only. The generated
+ideals themselves are closed under raising in all degrees; the omission of
+extra raising arrows on check-only degrees weakens combinatorial pruning.
+
+Why the flag inequalities are sound
+
+At an incoming star, write M for the concatenation of its arrow matrices.
+Use a separate coordinate flag on each source copy and the coordinate flag
+on the target. An unknown full ideal gives source subspaces U_i, a target
+subspace W, and M(direct_sum U_i) subset W. Copies from the same vertex really
+use the same U_i, but the following necessary inequality does not need that
+extra equality of chart coefficients.
+
+get_fillings performs greedy column elimination on [M|Id], in an order
+respecting all flags. A successful filling selects a basis B=C disjoint_union D,
+where C indexes source columns and D indexes the appended identity columns.
+Dependent columns are consumed without being selected. Let R be the complement
+of D in the target coordinates. Then |C|=|R|.
+
+For f=[M|Id] and H=ker(f), greedy elimination gives pivot(H)=B^c in this
+coordinate order. Put Z=(direct_sum U_i) direct_sum W. If X_i and Y are the
+source and target pivot sets, then pivot(Z) is the corresponding union of
+pivot bits. Since leading terms of an intersection lie in the intersection
+of the leading-term spaces,
+
+  dim f(Z) >= |pivot(Z) intersect B|
+           = sum_i |X_i intersect C_i| + |Y intersect D|.
+
+The image f(Z) equals W, so this rearranges to the emitted inequality
+
+  sum_i |X_i intersect C_i| <= |Y intersect R|.
+
+This proof requires the greedy/flag compatibility. An arbitrary nonzero
+minor of M would not automatically give a valid inequality of this form.
+The column-cost limit and early pruning only discard fillings; they cannot
+make any filling that is actually emitted violate this argument.
+
+For outgoing stars apply the same reasoning to annihilator subspaces and
+the reversed-transpose matrices. Annihilator pivots are the reversed
+complements of the original pivots. Because |C|=|R|, rearranging the complement
+inequality gives exactly the zero-offset outgoing inequality in the code.
+Repeated variables from parallel arrows simply have their multiplicities
+summed; this is legitimate.
+
+Redundancy elimination only removes inequalities already generated. Even a
+mistaken removal would weaken pruning, rather than create a false exclusion.
+The paper replay uses exact Z3 Boolean feasibility for the assembled integer
+constraints and independent rational/modular checks on its output candidates.
+
+Parallel-copy correction
+
+Previously the chain graph joined adjacent columns whenever their source
+vertex labels agreed. If two arrows shared a source, this also joined the
+end of one arrow's flag to the beginning of the next. The dual construction
+had the analogous problem for shared targets. This constrained the possible
+interleavings of flags and omitted valid necessary inequalities.
+
+The correction constructs one chain for every arrow copy, regardless of
+whether another copy has the same vertex label. The old inequalities were
+still sound; the correction restores stronger pruning.
+
+An actual apolar example demonstrates the difference. Let
+
+  S=QQ[x,y,z], T=z^2, K=(y^2,xz,yz-x^2), r=2,
+
+with searched degree one and test degree two. Every core generator annihilates
+T. The desired new linear generator is l=alpha*x+beta*y. Modulo K its products
+have coordinates in span(x^2,xy):
+
+  x*l = alpha*x^2+beta*x*y,
+  y*l = alpha*x*y,
+  z*l = beta*x^2.
+
+For every nonzero (alpha,beta), these span dimension two. But dim I_2/K_2
+must be one at target rank two. Thus no extension is possible, over any
+characteristic-zero field extension. The old LP was feasible; the corrected
+LP is infeasible, and the full search still returns no candidates. A nearby
+positive core retains its two actual completions.
+
+Also fixed: get_flag_inequalities2 now handles a zero-dimensional target
+without appending a nonexistent identity-column vertex.
+
+Why this is not maximal combinatorial information
+
+1. Bounded relation generation. search_bound=500 is used to choose a maximum
+   number of source columns participating in an inequality. It is not a
+   direct limit on the number of inequalities. relation_size_bound can impose
+   a further cap. For ten columns the default cap is four, since
+
+     sum_{k=0}^4 binomial(10,k)=386 < 500,
+     sum_{k=0}^5 binomial(10,k)=638 > 500.
+
+   For the rational 5-by-10 Vandermonde matrix M[i,j]=(j+1)^i and ten singleton
+   source flags, choose the first five source bits and only the last four
+   target bits. Every inequality of source-column size at most four passes.
+   The omitted five-column inequality fails: five independent images cannot
+   fit in a four-dimensional target. Unlimited generation detects it.
+
+2. Shared coefficients. Even unlimited generation does not enforce all common
+   chart coordinates across arrows. Consider two maps QQ^2 -> QQ^2,
+
+     A=Id, B=[[1,1],[0,1]],
+
+   with last-pivot source and target lines U=span((u,1)), W=span((v,1)). All
+   incoming and outgoing flag inequalities pass with separate arrow-copy flags.
+   Actual inclusions require u=v and u+1=v, so this chart is empty over every
+   field extension. Its exact chart ideal is (1). The search's algebraic
+   equations can detect this; the flag relaxation alone cannot.
+
+   The implied arrow B-A=E12 detects the missing obstruction by a flag
+   inequality. Thus even the strength of these cuts depends on the chosen
+   arrows, rather than only their linear span.
+
+3. Check-degree raising. For T=c^2 in QQ[a,b,c], D(b)=a, D(a)=D(c)=0,
+   dual weights (1,0,0), r=2, the degree-one complement model admits the
+   pivot line span(b) if degree one is only a check degree. It is not
+   raising invariant. Moving the same degree into the searched list adds
+   its raising arrow and rejects that pivot pattern. Adding these arrows
+   for check-only degrees would be a valid strengthening, at additional cost.
+
+Useful ordinary-only follow-ups would be selected linear combinations of
+parallel arrows, raising constraints on check degrees, and lazy generation
+of violated rank cuts. They require separate cost/benefit measurements.
+None is needed for soundness of the current exclusions. No claim of an
+optimal inequality description or optimal runtime is justified here.
+
+Independent verification
+
+Run make test and make audit. The full suite currently has 77 tests.
+
+tests/test_foundation_flags.py independently checks all 234 matrices in its
+small GF(2)/GF(3) cases against every actual filtered subspace inclusion,
+including single and split source flags. A separate oracle enumerates all
+topological orders of 24 sampled four-vertex DAGs and compares their greedy
+bases with get_fillings, including column-cost bounds and degenerate shapes.
+The rank and unit-ideal strictness examples above are exact over QQ and are
+not inferred merely from absence of finite-field points.
+
+tests/test_foundation_enumeration.py enumerates every subspace of independently
+formed catalecticant weight kernels. Ambient coefficient matrices, rather
+than quotient bases or Groebner bases, check core containment, raising, and
+all relevant products. Every parameter fiber of the produced charts is then
+specialized, including zero, and compared with the reference set.
+
+The ten finite problems have the following numbers of distinct solutions:
+
+  problem                              field   core             count
+  bilinear component                   GF5     zero                31
+  bilinear component                   GF5     nonmonomial          6
+  three incomparable components        GF2     zero               343
+  three incomparable components        GF2     nonmonomial         21
+  quadratic component with raising     GF5     zero                 3
+  quadratic component with raising     GF5     nonmonomial          1
+  coupled linear/quadratic components  GF5     zero                31
+  coupled linear/quadratic components  GF5     nonmonomial          1
+  longer raising chain on quadrics     GF7     zero                 3
+  longer raising chain on quadrics     GF7     nonmonomial          2
+
+The 35 comparisons cover low-level zero/frozen quotient searches and the
+high-level individual/together assembly modes. The fields with raising are
+chosen so the tested degrees/actions avoid small-characteristic derivative
+artifacts; the characteristic-two cases have no Lie operators.
+
+tests/test_foundation_assembly.py additionally checks the real apolar core
+above, symbolic incidence-chart contradictions, preservation of a true common
+line under parallel arrows, and positive completed ideals.
+
+The five finite paper computations were replayed after the correction.
+Candidate counts remain 0,0,0,8,4, and all 512 M_<333> and 64 det_3 triples
+are excluded with the same independently certified ranks as before. Current
+timings and source hashes are in results.json.
+
+Limits of the conclusion
+
+Finite-field exhaustive agreement proves the stated finite problems, not all
+possible characteristic-zero inputs. A finite degree schedule supplies
+candidates for that schedule, not a global Hilbert-function certificate.
+The global stopping path requires a genuine full basis. Weak border apolarity
+remains a necessary obstruction; a surviving ideal does not certify smoothability
+or a border-rank upper bound. No new square-test machinery was added here.

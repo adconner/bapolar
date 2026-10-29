@@ -1767,6 +1767,18 @@ class JDat:
                         break
             bound = min(max(bound,1),relation_size_bound)
             return bound
+
+        def arrow_copy_chains(es):
+            # Concatenated matrices have one flag per arrow copy, even when
+            # several arrows have the same source (or dual source) vertex.
+            graph = DiGraph()
+            offset = 0
+            for (tm,wt),_ in es:
+                size = len(self.get_vss(tm)[wt])
+                graph.add_vertices(range(offset,offset+size))
+                graph.add_edges((offset+i,offset+i+1) for i in range(size-1))
+                offset += size
+            return graph
         
         Q = self.get_quiver_representation(tms,tmcs)
         for alpha in Q.vertices(sort=True):
@@ -1775,8 +1787,7 @@ class JDat:
             if len(es) > 0:
                 colvks = [(tm,wt,i) for (tm,wt),m in es for i in range(len(self.get_vss(tm)[wt]))]
                 rowvks = [alpha+(i,) for i in range(len(self.get_vss(alpha[0])[alpha[1]]))]
-                g = DiGraph([range(len(colvks)),[(i,i+1) for i,(a,b) in enumerate(zip(colvks,colvks[1:])) if a[:2] == b[:2] ]],
-                            format='vertices_and_edges')
+                g = arrow_copy_chains(es)
                 M = block_matrix([[m for _,m in es]])
                 deduplp = MixedIntegerLinearProgram(solver='SCIP',maximization=False)
                 # deduplp = None
@@ -1788,8 +1799,7 @@ class JDat:
             if len(es) > 0:
                 colvks = [(tm,wt,i) for (tm,wt),m in es for i in range(len(self.get_vss(tm)[wt])-1,-1,-1)]
                 rowvks = [alpha+(i,) for i in range(len(self.get_vss(alpha[0])[alpha[1]])-1,-1,-1)]
-                g = DiGraph([range(len(colvks)),[(i,i+1) for i,(a,b) in enumerate(zip(colvks,colvks[1:])) if a[:2] == b[:2] ]],
-                            format='vertices_and_edges')
+                g = arrow_copy_chains(es)
                 M = block_matrix([[m.T[::-1,::-1] for _,m in es]])
                 deduplp = MixedIntegerLinearProgram(solver='SCIP',maximization=False)
                 # deduplp = None
