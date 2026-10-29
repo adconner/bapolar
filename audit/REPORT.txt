@@ -4,6 +4,8 @@ Audit of weak border apolarity and experimental square tests
 Follow-up: the implementation now uses commutative rings and explicit Borel
 derivations throughout. Additional frozen-core and square-test corrections
 are documented in MOD_AND_SQUARES.txt. SINGULAR.txt isolates the native crash.
+TRUNCATION.txt documents native multidegree S-pair pruning and the associated
+global-completion safeguard.
 
 The corrected implementation reproduces the five finite lower-bound
 computations below. It also reproduces all 21 finite M_<2nn> bounds for
@@ -36,7 +38,7 @@ by Git; make pys regenerates it. Fixes were made in the literate source.
 The preexisting experimental get_linear_program3, previously present only in
 the generated file, was preserved in the literate source.
 
-make test runs 47 focused algebra/regression checks. make audit writes
+make test runs 58 focused algebra/regression checks. make audit writes
 results.json, local-results.json, and sparse rational candidate bases in
 *-candidates.json alongside this report. Search progress goes to ignored
 *.log files. Timings and source hashes are in results.json.
@@ -111,8 +113,8 @@ Corrected defects
 4. Weighted degree cutoffs counted parameter degree. They could lose relations
    of low tensor multidegree but high parameter degree. The regression input
    (a0^2*t^20+a0*a1, a0*a1*t^20+a0^2) must impose t^40-1 at the requested
-   codimension. Families now use a full commutative Groebner basis; constant
-   ideals retain bounded computations. The regression returns a zero-dimensional
+   codimension. Bases now truncate only physical multidegrees; parameter
+   degree is unrestricted. The regression returns a zero-dimensional
    parameter scheme with t^40-1, using the production backend as well.
 
 5. Repeated leading-coefficient groups could set a binary bound twice or
@@ -170,7 +172,7 @@ field scalars are inverted. The earlier audit compared this with two-sided
 closure; the commutative implementation checks derivation invariance and
 parameter-zero specialization directly. Newly generated consequences beyond the
 searched tensor degree are not accumulated at every node; prior higher-degree
-input is retained. Full parameter bases prevent truncation of coefficient
+input is retained. Unrestricted parameter degree preserves coefficient
 relations. These changes allow det_3 to complete in roughly a minute here.
 
 Scope and remaining limitations

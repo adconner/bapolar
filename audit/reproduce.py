@@ -144,7 +144,8 @@ if __name__ == '__main__':
                     'sage': sage_version, 'feasibility_solver': 'Z3 exact integer pseudo-Boolean',
                     'relation_size_bound': args.relation_size_bound,
                     'source_sha256': {name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
-                                      for name in ('bapolar.texw', 'misc.py', 'tensors.py', 'quiver_ip.py')}})
+                                      for name in ('bapolar.texw', 'misc.py', 'tensors.py', 'quiver_ip.py',
+                                                   'multigraded_gb.py', '_multigraded_gb.pyx')}})
     for name in args.case or ['M222', 'M223', 'M233', 'M333', 'det3']:
         case_result = run_case(name, args.relation_size_bound)
         if results_path.exists():

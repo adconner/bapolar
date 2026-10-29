@@ -440,6 +440,7 @@ algebra system.
 from itertools import *
 from operator import add,sub
 from functools import cache
+from multigraded_gb import multigraded_groebner_basis
 
 @
 
@@ -472,6 +473,11 @@ def full_search_by_deg(ba,r,deg_bound=2,Jxi=None,mode=('individual',100),test_sq
 def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=False):
     together = mode == 'together'
     individual = type(mode) is tuple and mode[0] == 'individual'
+    def has_target_series(lower,upper):
+        return lower.hilbert_series() == ba.target_hilbert_series_td(r) and \
+               upper.hilbert_series() == ba.target_hilbert_series_td(r) and \
+               ba.multigraded_hilbert_series(lower) == ba.target_hilbert_series(r) and \
+               ba.multigraded_hilbert_series(upper) == ba.target_hilbert_series(r)
     def dfs(Jxi,tmsi):
         try:
             tms = tmss[tmsi]
@@ -480,12 +486,33 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
             return
         d = sum(tms[0])
         bounds, ltIlb, ltIub = ba.codimension_bounds(Jxi,d)
-        if ltIlb.hilbert_series() == ba.target_hilbert_series_td(r) and \
-                ltIub.hilbert_series() == ba.target_hilbert_series_td(r) and \
-                ba.multigraded_hilbert_series(ltIlb) == ba.target_hilbert_series(r) and \
-                ba.multigraded_hilbert_series(ltIub) == ba.target_hilbert_series(r):
-            yield Jxi
-            return
+        if has_target_series(ltIlb,ltIub):
+            # A bounded basis can have the target series while an omitted
+            # higher-degree S-polynomial supplies another leading monomial.
+            # Only a genuine full basis can certify completion in all degrees.
+            preliminary_lower = ltIlb
+            J,xi = Jxi
+            flat,back = JxiDat(ba,Jxi).forget_xs()
+            basis = flat.groebner_basis(algorithm='libsingular:std')
+            J = J.ring().ideal([p(back) for p in basis])
+            Jxi = (J,xi)
+            if any(p.is_one() for p in J.gens()):
+                return
+            ltIlb = ba.contained_leading_term_ideal(Jxi)
+            ltIub = ba.containing_leading_term_ideal(Jxi)
+            # The preliminary lower ideal already has the target function.
+            # Any further universally present monomial makes that function
+            # too small, including at degrees absent from the search schedule.
+            if any(m not in preliminary_lower for m in ltIlb.gens()):
+                return
+            if has_target_series(ltIlb,ltIub):
+                yield Jxi
+                return
+            bounds = {tuple(tm): [0,0] for tm in IntegerVectors(d,len(ba.dims))}
+            for m in ltIub.normal_basis(d):
+                bounds[ba.polynomial_tm(m)][0] += 1
+            for m in ltIlb.normal_basis(d):
+                bounds[ba.polynomial_tm(m)][1] += 1
         J,xi = Jxi
         core = ba.ideal_constant_generators(J)
         mod = ba.zero if core.is_zero() else JDat(ba,core) 
@@ -720,27 +747,10 @@ two and cached. The historical attribute \code{nvarsx} now equals
         square_tests = tuple(square_tests)
         tmsall = tms+tmcs
 
-        gbbound = max([sum(tm) for tm in tms+tmcs])
-        # square_gbbound = max([0]+[sum(tm) for tm in square_tests])
         def gb(J):
-            xi = J.ring().ngens() - self.nvarsx
-            I,subs = JxiDat(self,(J,xi)).forget_xs()
-            original = list(I.gens())
-            if xi:
-                # Singular's degree bound also counts parameter degree. A
-                # low-multidegree relation can have arbitrarily high parameter
-                # degree, so a weighted cutoff is unsafe for families.
-                computed = I.groebner_basis(algorithm='libsingular:std')
-            else:
-                computed = I.groebner_basis(deg_bound=self.nonparam_weight*(gbbound+1)-1,algorithm='libsingular:std')
-            # Singular can return consequences beyond the requested degree.
-            # The full parameter GB handles all low-multidegree originals,
-            # including parameter-heavy ones. Retaining obsolete originals
-            # could resurrect a coefficient already zero on the family base.
-            preserved = ([p for p in original if sum(self.polynomial_tm(p)) > gbbound] if xi else
-                         [p for p in original if p.degree() >= self.nonparam_weight*(gbbound+1)])
-            I = [p for p in computed if sum(self.polynomial_tm(p)) <= gbbound] + preserved
-            return J.ring().ideal([p(subs) for p in I])
+            # Only S-pairs in the downset of the degrees under consideration
+            # can affect these tests. Parameters still have unbounded degree.
+            return J.ring().ideal(multigraded_groebner_basis(J,self.dims,tmsall))
         
         Jxi = (gb(self.borel_closure(Jxi[0])), Jxi[1])
         xiorig = Jxi[1]
@@ -1165,13 +1175,8 @@ two and cached. The historical attribute \code{nvarsx} now equals
 
     def codimension_bounds(self,Jxi,total_degree):
         J,xi = Jxi
-        I,subs = JxiDat(self,(J,xi)).forget_xs()
-        computed = (I.groebner_basis(algorithm='libsingular:std') if xi else
-                    I.groebner_basis(deg_bound=self.nonparam_weight*(total_degree+1)-1,
-                                     algorithm='libsingular:std'))
-        I = I.ring().ideal(list(computed) +
-            [p for p in I.gens() if p.degree() >= self.nonparam_weight*(total_degree+1)])
-        J = J.ring().ideal([p(subs) for p in I.gens()])
+        degrees = tuple(map(tuple,IntegerVectors(total_degree,len(self.dims))))
+        J = J.ring().ideal(multigraded_groebner_basis(J,self.dims,degrees))
         ltIlb = self.contained_leading_term_ideal((J,xi))
         ltIub = self.containing_leading_term_ideal((J,xi))
         res = {tuple(tm): [0,0] for tm in IntegerVectors(total_degree,len(self.dims))}
@@ -2619,8 +2624,13 @@ def square(ba,Jxi,tms=None):
             for e,f in product(ps1,ps2):
                 JJ.append(e*f)
     JJ = J.ring().ideal(JJ)
-    II,subs = JxiDat(ba,(JJ,xi)).forget_xs()
-    return J.ring().ideal([p(subs) for p in II.groebner_basis(algorithm='libsingular:std')])
+    if tms is None:
+        return J.ring().ideal(JJ.groebner_basis(algorithm='libsingular:std'))
+    # Include all smaller product degrees, but never expand outside the
+    # downward closure of the requested square tests.
+    degrees = tuple(tms) or ((0,)*len(ba.dims),)
+    return J.ring().ideal(multigraded_groebner_basis(JJ,ba.dims,degrees,
+                                                  preserve_outside=False))
 
 # remove when added to itertools
 def batched(iterable, n):

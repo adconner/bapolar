@@ -1,0 +1,125 @@
+Exact multidegree truncation of Singular standard bases
+2026-10-28
+
+The search, codimension_bounds, and degree-restricted square() now discard
+irrelevant S-pairs during the native computation, rather than generating a
+full basis and filtering its output. The implementation is in multigraded_gb.py
+and _multigraded_gb.pyx. Rings and coefficients remain commutative.
+
+The criterion
+
+Let the tensor-variable blocks have the usual nonnegative multidegrees, and
+let all parameters have degree zero. For requested degrees E, retain
+
+  D = {d : d <= e coordinatewise for some e in E}.
+
+An S-pair of homogeneous polynomials is homogeneous in the multidegree of
+the least common multiple of their leading monomials. All its reductions
+stay in that same degree. If this degree is outside D, none of its monomial
+multiples can reenter D. This S-pair can therefore be discarded completely.
+The surviving basis computes exactly the initial terms and normal forms in D.
+
+Parameter exponents never enter this predicate. High parameter-degree
+relations in a retained tensor degree, and all pure coefficient equations,
+are computed without a degree cutoff. Nothing is divided by a parameter;
+parameter-zero fibers remain present. Tests exercise exponents 31 and 300,
+two parameter variables, and independent comparison with unrestricted bases.
+Generators that are not homogeneous in the physical block degrees are
+rejected: the argument does not apply to them.
+
+Implementation
+
+Singular exposes a standard-basis callback through its kernel API. Its own
+customstd module demonstrates deletion of pending pairs using deleteInL.
+Our callback deletes every pending pair whose LCM degree lies outside D,
+before that pair reaches reduction. It does not modify any basis polynomial.
+
+The input generators are first filtered to D. With Q=NULL and ordinary
+initialization, Singular starts with these inputs in the pending list and
+an empty basis. The first insertion is consequently relevant; each subsequent
+insertion invokes the callback after new pairs have been queued. This
+establishes the invariant that no irrelevant pair reaches reduction. Runtime
+checks detect out-of-region insertions or unexpected empty pending heads.
+
+The callback uses the actual owning ring of each pending leading monomial;
+LCMs belong to currRing, while lazy polynomials can use Singular's tail ring.
+LibSingularGBDefaultContext disables scalar cutoffs and incremental options
+and restores the caller's settings afterward. Native buffers and the callback
+context are cleaned up on exit. SIGINT recovery followed by native reuse was
+also exercised during development.
+
+The small Cython bridge is compiled on first use against the installed Sage
+and Singular headers, using Sage's temporary compilation cache. It adds no
+installed packages and patches neither Sage nor Singular. Compilation is
+about two seconds here and is amortized during a Sage session. The verified
+environment is Sage 10.7 with Singular 4.4.1.
+
+Reference source for the callback/deletion API:
+https://github.com/Singular/Singular/blob/Release-4-4-1/Singular/dyn_modules/customstd/customstd.cc#L92-L118
+
+Why not add a truncating monomial ideal?
+
+Computing modulo all monomials outside D is mathematically equivalent in D,
+but constructing its boundary can be expensive. With tensor blocks (9,9,9)
+and requested degrees (2,1,0),(1,2,0), the boundary has 2364 monomials.
+Six usual square-test degrees already require 55,170 boundary monomials.
+Native pair pruning represents the region just by its maximal degree tuples.
+
+Preserving the ideal for future work
+
+Original homogeneous generators outside D are retained verbatim in ordinary
+search output. Inside D, all original generators are replaced by an equivalent
+generating set; every generated relation belongs to the original ideal.
+Consequently the full ideal is preserved, including information needed by
+later extensions or higher-degree square tests. Only unnecessary CONSEQUENCES
+outside D are omitted. No artificial cutoff monomial is retained anywhere.
+
+The resulting list is a standard basis in D, not necessarily a global one.
+Global frozen-core normalization and square(tms=None) still use full bases.
+A global Hilbert-series completion certificate also requires a full basis.
+That expensive check now runs only when the preliminary series suggests
+completion. It either certifies completion, rejects a universally excessive
+ideal, or passes the full basis on to the subsequent search.
+
+The new completion check fixes an existing false positive. For blocks (2,2),
+T=a0*b0, target rank two, consider
+
+  (a0*a1, a0*b1, a1*b0+a1*b1, b0*b1+2*b1^2).
+
+The degree-two leading ideal appears to have the target multigraded Hilbert
+series. A full basis adds a1*b1^2, however, lowering H_(1,2) to one. The search
+now rejects this family rather than certifying global completion from the
+truncated basis. Positive point ideals and a flat family retaining parameter
+zero still pass.
+
+Benchmark and validation
+
+Run:
+
+  make test
+  sage -python audit/benchmark_gb.py
+  make audit
+
+benchmark_gb.py uses seven deterministic dense bilinears in blocks (4,4),
+seven timings per case, no basis-result cache, and excludes Cython compilation.
+Native timings include the Python validation and conversion work. Results are
+in truncation-results.json; representative medians from this run are:
+
+                    full basis   (1,1) only        (2,1),(1,2)
+QQ generators           74             7                 19
+QQ time                 93 ms          0.37 ms           0.83 ms
+GF(32003) generators    74             7                 19
+GF(32003) time           2.23 ms        0.28 ms           0.38 ms
+
+These are small controlled examples, not a claim of the same speedup for
+whole searches. Other costs, including quiver constraints and feasibility,
+can dominate. The paper replay remains an independent check of resulting
+candidates and all final triples. results.json records its actual timings
+and hashes both native and Python truncation sources.
+
+The regression suite compares actual truncated-list reductions with full
+bases in nonrectangular regions, checks ideal preservation under subsequent
+extensions, and exercises square S-pairs that produce necessary intermediate
+relations. Passing a generator LIST to these reduction comparisons is
+essential: reducing by a Sage ideal would silently compute its full basis
+and would not validate the truncated list.

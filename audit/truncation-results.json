@@ -1,0 +1,110 @@
+{
+  "sage": "10.7",
+  "repeats": 7,
+  "source_sha256": {
+    "multigraded_gb.py": "de3b86fef42bad962487a5b03001223297d2ccf53d23e66c755c0cecdb37b5b5",
+    "_multigraded_gb.pyx": "af9bdb05653c21fc9f41a731862c05492d8bec22703a12ddb8a53d6ee0900866"
+  },
+  "benchmarks": [
+    {
+      "field": "Rational Field",
+      "block_dimensions": [
+        4,
+        4
+      ],
+      "input_generators": 7,
+      "cases": [
+        {
+          "degrees": [
+            [
+              1,
+              1
+            ]
+          ],
+          "full_generators": 74,
+          "truncated_generators": 7,
+          "callbacks": 7,
+          "skipped_pairs": 12,
+          "normal_forms_checked": 16,
+          "median_seconds": {
+            "full": 0.09301831998163834,
+            "truncated": 0.0003727999865077436
+          },
+          "speedup": 249.51266992523406
+        },
+        {
+          "degrees": [
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "full_generators": 74,
+          "truncated_generators": 19,
+          "callbacks": 19,
+          "skipped_pairs": 51,
+          "normal_forms_checked": 80,
+          "median_seconds": {
+            "full": 0.09260165999876335,
+            "truncated": 0.0008268489618785679
+          },
+          "speedup": 111.99344048080567
+        }
+      ]
+    },
+    {
+      "field": "Finite Field of size 32003",
+      "block_dimensions": [
+        4,
+        4
+      ],
+      "input_generators": 7,
+      "cases": [
+        {
+          "degrees": [
+            [
+              1,
+              1
+            ]
+          ],
+          "full_generators": 74,
+          "truncated_generators": 7,
+          "callbacks": 7,
+          "skipped_pairs": 12,
+          "normal_forms_checked": 16,
+          "median_seconds": {
+            "full": 0.0022317979601211846,
+            "truncated": 0.00028295000083744526
+          },
+          "speedup": 7.887605419741109
+        },
+        {
+          "degrees": [
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "full_generators": 74,
+          "truncated_generators": 19,
+          "callbacks": 19,
+          "skipped_pairs": 51,
+          "normal_forms_checked": 80,
+          "median_seconds": {
+            "full": 0.0022141779772937298,
+            "truncated": 0.00037571898428723216
+          },
+          "speedup": 5.8931756708918925
+        }
+      ]
+    }
+  ]
+}
