@@ -1,6 +1,6 @@
 texwfiles=$(wildcard *.texw)
 pyfiles=$(patsubst %.texw,%.py,$(texwfiles))
-pdffiles=$(patsubst %.texw,%.pdf,$(texwfiles))
+pdffiles=$(patsubst %.texw,%.pdf,$(texwfiles)) design.pdf
 
 all: pdfs pys
 
@@ -8,7 +8,14 @@ pys: $(pyfiles)
 
 pdfs: $(pdffiles)
 
-.PHONY: test audit
+.PHONY: all pys pdfs writeup test audit
+writeup: design.pdf
+
+design.pdf: design.tex
+	pdflatex -no-shell-escape -interaction=nonstopmode -halt-on-error $<
+	pdflatex -no-shell-escape -interaction=nonstopmode -halt-on-error $<
+	pdflatex -no-shell-escape -interaction=nonstopmode -halt-on-error $<
+
 test: pys
 	sage -python -m unittest discover -s tests -v
 

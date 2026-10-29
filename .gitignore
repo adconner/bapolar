@@ -1,6 +1,8 @@
 bapolar.py
 *.aux
 *.log
+*.out
+*.toc
 *.pdf
 _minted-*
 _minted/

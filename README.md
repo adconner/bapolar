@@ -5,6 +5,14 @@ combinatorial cuts. The authoritative source is `bapolar.texw`; `make pys`
 generates the ignored `bapolar.py`. Mathematical checks and research notes
 are in [`audit/`](audit/).
 
+[`design.tex`](design.tex) is a standalone account of the ideal-enumeration
+problem, leading-pivot combinatorics and cuts, and algebraic family search.
+It also explains frozen cores, optional square tests, and the limits of
+finite-degree and check-only searches. Build it with
+`nix develop --command make writeup`, or compile it directly with `pdflatex`.
+It requires neither Pweave nor shell escape. The literate source remains the
+authoritative implementation pending a separate source migration.
+
 ## Development environment
 
 The Nix flake supports **x86_64 Linux**. Enable Nix's `nix-command` and `flakes`
@@ -45,7 +53,8 @@ Commands can run directly through the development environment:
 
 ```sh
 nix develop --command make test       # regression suite
-nix develop --command make pdfs       # literate documentation
+nix develop --command make writeup    # standalone design.tex
+nix develop --command make pdfs       # design writeup and literate documentation
 nix develop --command make audit      # paper replay and additional bounds
 ```
 
@@ -54,7 +63,7 @@ nix flake check -L
 ```
 
 The flake checks regenerate the Python source, run the regression suite and
-an interactive Sage smoke test, and build the PDF in isolated Nix builds.
+an interactive Sage smoke test, and build both PDFs in isolated Nix builds.
 Tests use a fresh Sage cache, exercising native Cython compilation, SCIP
 callbacks, and exact Z3 feasibility. The full paper replay remains an
 explicit `make audit` command.

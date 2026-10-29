@@ -122,7 +122,7 @@
               ${prepareCheck}
               make pdfs
               mkdir -p "$out"
-              cp bapolar.pdf "$out/"
+              cp bapolar.pdf design.pdf "$out/"
             '';
       };
     };

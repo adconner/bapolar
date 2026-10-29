@@ -1,0 +1,1143 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{array,longtable,booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{example}[proposition]{Example}
+\newtheorem{remark}[proposition]{Remark}
+\newcommand{\kk}{\Bbbk}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\dd}{\mathbf{d}}
+\newcommand{\ee}{\mathbf{e}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\DeclareMathOperator{\Ann}{Ann}
+\DeclareMathOperator{\Sym}{Sym}
+\DeclareMathOperator{\Span}{span}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\codim}{codim}
+\DeclareMathOperator{\piv}{piv}
+\DeclareMathOperator{\im}{im}
+\DeclareMathOperator{\Gr}{Gr}
+\DeclareMathOperator{\inid}{in}
+\DeclareMathOperator{\LM}{LM}
+\newcommand{\brank}{\underline{\mathbf{R}}}
+\setlength{\emergencystretch}{2em}
+\hypersetup{pdftitle={Weak border apolarity: the ideal enumeration algorithm}}
+
+\title{Weak border apolarity:\\the ideal enumeration algorithm}
+\author{}
+\date{Implementation notes, 29 October 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The program searches for symmetry-invariant apolar ideals with the Hilbert
+function of general points. Its first description of an unknown component
+is discrete: a set of leading positions in a weight-space echelon basis.
+Multiplication and symmetry maps give necessary inequalities on these
+positions. An integer solver prunes the possibilities; polynomial arithmetic
+then constructs the corresponding families and imposes equations on their
+coefficients. These two levels are interleaved in a common search tree.
+This account describes that design, the optional stronger cuts and square
+tests, and the difference between a finite candidate search and a certificate
+of the entire Hilbert function. It describes the current implementation,
+including the incomplete filtering of parameterized families in check-only
+degrees. It is independent of the literate source and contains no extracted
+program listing.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+\section{The mathematical problem}
+\label{sec:problem}
+
+Let $V_1,\ldots,V_s$ be vector spaces of dimensions $n_1,\ldots,n_s$ over
+a characteristic-zero field $\kk$. The main examples are tensors in three
+factors, but the code permits more blocks and other multihomogeneous inputs.
+We use the multigraded polynomial ring
+\[
+ S=\Sym(V_1^*\oplus\cdots\oplus V_s^*),\qquad
+ \deg(y_{i,j})=\mathbf e_i.
+\]
+For a multidegree $\dd=(d_1,\ldots,d_s)$, write
+\[
+ N_\dd=\dim S_\dd=\prod_{i=1}^s\binom{n_i+d_i-1}{d_i},
+ \qquad h_r(\dd)=\min\{r,N_\dd\}.
+\]
+Here $r$ is the proposed border-rank bound. The physical multidegree always
+means degree in the tensor-variable blocks; parameter variables introduced
+later have physical degree zero.
+
+A tensor $T$ is represented as a multihomogeneous polynomial in primal
+coordinates. Dual polynomials act on it by constant-coefficient
+differentiation. Its apolar ideal is
+\[
+ \cA=\Ann(T)=\{f\in S:f(\partial)T=0\}.
+\]
+Thus $\cA_\dd$ is the kernel of a catalecticant, and
+\begin{equation}
+ c_\dd:=\dim(S_\dd/\cA_\dd)
+       =\rank\bigl(S_\dd\longrightarrow
+                     \Sym(V_1\oplus\cdots\oplus V_s)_{\deg T-\dd}\bigr).
+ \label{eq:catalecticant}
+\end{equation}
+If any entry of $\dd$ exceeds the corresponding entry of $\deg T$, this
+map is zero and $\cA_\dd=S_\dd$.
+
+The symmetry input specifies a torus and raising operators for a connected
+solvable subgroup $B$ of the stabilizer of $T$. The global weak-apolarity
+problem is to find multigraded ideals $I$ such that
+\begin{equation}
+ \boxed{\quad I\subseteq\cA,\qquad B\cdot I=I,
+                 \qquad \dim(S/I)_\dd=h_r(\dd)
+                 \text{ for every }\dd\in\NN^s.\quad}
+ \label{eq:global-problem}
+\end{equation}
+A frozen core adds the condition $K\subseteq I$. Ideal containment is an
+actual part of this problem: choosing subspaces of the correct dimensions
+separately in each degree does not suffice.
+
+\subsection{Why this gives border-rank obstructions}
+
+Border apolarity associates to a border-rank-$r$ decomposition a multigraded
+ideal with Hilbert function $h_r$, lying in the closure of the ideals of
+general reduced $r$-point configurations. The fixed-ideal theorem allows a
+$B$-fixed such ideal when $B$ stabilizes $T$; see
+\cite[Sections 2--3]{CHL}. In particular, border rank at most $r$ implies
+the existence of an ideal satisfying \eqref{eq:global-problem}.
+
+The weak problem drops the requirement of belonging to that particular
+component of the multigraded Hilbert scheme. Its solution set can therefore
+be larger. Exhaustively ruling it out proves $\brank(T)>r$; finding a
+solution does not give a decomposition or a border-rank upper bound.
+Radicality, saturation, and smoothability are not imposed by
+\eqref{eq:global-problem}. In particular, imposing saturation without a
+separate justification could discard legitimate multigraded limits. Square
+tests supply some additional necessary conditions for the component of
+general-point ideals, but do not decide component membership.
+
+There are two further distinctions that matter in using the code. A finite
+degree schedule need not solve \eqref{eq:global-problem} in every degree.
+Also, the output consists of polynomially parameterized families, rather
+than a list of numerical ideals. Over $\QQ$, parameters are interpreted over
+an algebraic closure when considering complex border rank. An affine
+parameter locus need not have a rational point to have complex points.
+
+\subsection{What the symmetry assumptions mean}
+
+The constructor \code{BorderApolarity} receives the tensor, block dimensions,
+torus weights, and matrices on the primal variables. It negates the weights
+and replaces each matrix $X$ by $-X^{\mathsf T}$ to obtain the dual action.
+The data must actually describe the intended homogeneous tensor and a
+stabilizing action; the constructor is not a general stabilizer-discovery
+algorithm.
+
+Torus invariance permits a decomposition into weight spaces. If $X$ denotes
+a dual raising matrix, its action on $S$ is the derivation
+\begin{equation}
+ D_X f=\sum_{i,j} X_{ij}y_i\frac{\partial f}{\partial y_j}.
+ \label{eq:derivation}
+\end{equation}
+In characteristic zero, stability under the supplied Lie generators and
+the torus gives stability under the corresponding connected group.
+``Borel fixed'' here refers to a subgroup of the tensor's stabilizer.
+It does not mean fixed by every upper-triangular change of coordinates in
+the ambient factors. Weight spaces can have multiplicity, and invariant
+ideals can be nonmonomial and occur in positive-dimensional families.
+
+\section{Finite stages and the two descriptions of a candidate}
+\label{sec:finite}
+
+A low-level call to \code{get_ideals_for_tm} specifies searched degrees
+$E$ (the argument \code{tms}), check-only degrees $C$ (\code{tmcs}), an
+initial family $J$, a rank target $r$, and optionally a frozen core $K$
+(\code{mod}). It adjoins generators in the searched degrees. Other ideal
+components grow through multiplication and raising.
+
+A supplied starting family must already represent physically multigraded,
+weight-homogeneous apolar ideals. The routine adjoins the core and takes
+raising closure, but those operations do not validate all these other
+conditions for an arbitrary \code{Jxi}. Frozen-core validation is a
+separate, explicit check.
+
+In a searched degree the objective is an explicit component of dimension
+$N_\dd-h_r(\dd)$. In a check-only degree there is no instruction to add
+all missing generators. Instead, an extension would need room for the
+already generated component:
+\begin{equation}
+ \dim J_\dd\ \leq\ N_\dd-h_r(\dd),\qquad \dd\in C.
+ \label{eq:check-capacity}
+\end{equation}
+The discrete model also allocates hypothetical completed components in
+these degrees and constrains their interactions. This gives necessary
+extension tests, not a construction of all those completed components.
+For parameterized families even \eqref{eq:check-capacity} is currently
+filtered incompletely; Section~\ref{sec:check-limitation} gives the precise
+qualification.
+
+Conceptually, a stage has the following flow:
+\[
+ \begin{gathered}
+ \text{apolarity, weights, and a frozen core}\\
+ \Downarrow\\
+ \text{quotient vector spaces and exact multiplication/raising matrices}\\
+ \Downarrow\\
+ \text{binary leading-pivot choices and necessary integer cuts}\\
+ \Downarrow\\
+ \text{monic echelon generators with polynomial parameters}\\
+ \Downarrow\\
+ \text{raising closure, standard bases, and parameter restrictions}.
+ \end{gathered}
+\]
+The implementation does not first finish a huge list of discrete solutions
+and then process that list algebraically. It constructs the discrete model
+first, then interleaves discrete feasibility and polynomial restrictions
+at each node of a depth-first search. Algebraic consequences force pivot
+bits; new pivot bounds in turn force parameter equations.
+
+Three different searches should not be conflated: the outer recursion
+enumerates algebraic charts, SCIP runs its own internal branch-and-bound
+to answer feasibility questions, and a separate binary-point enumerator
+is used when joining independently searched components.
+
+\section{The frozen quotient}
+\label{sec:quotient}
+
+Let $K\subseteq\cA$ be a parameter-free, multigraded, torus-homogeneous,
+raising-invariant ideal. Searching for $K\subseteq I\subseteq\cA$ is
+equivalent to searching for
+\[
+ U_\dd=(I/K)_\dd\ \subseteq\ V_\dd=(\cA/K)_\dd.
+\]
+Multiplication and raising descend to these quotient spaces because $K$
+is an invariant ideal. Normal forms modulo a standard basis of $K$ supply
+a fixed linear section into $S$. Applying the catalecticant to these
+representatives computes $\cA/K$, because $K$ already annihilates $T$.
+
+\begin{proposition}[The complement count]
+The desired complement of $U_\dd$ inside $V_\dd$ has dimension
+\begin{equation}
+ \dim V_\dd-\dim U_\dd=h_r(\dd)-c_\dd.
+ \label{eq:complement}
+\end{equation}
+In particular, there is no additional subtraction of $\dim K_\dd$.
+\end{proposition}
+\begin{proof}
+The left side is
+$(\dim\cA_\dd-\dim K_\dd)-(\dim I_\dd-\dim K_\dd)$.
+Substituting $\dim\cA_\dd=N_\dd-c_\dd$ and
+$\dim I_\dd=N_\dd-h_r(\dd)$ gives the result.
+\end{proof}
+
+The function \code{tm_target_out} implements the equivalent expression
+$\min\{\dim\cA_\dd,r-c_\dd\}$. A negative required complement makes the
+degree impossible; it is the familiar catalecticant obstruction. A core
+that already occupies too many positions also makes the dimension equation
+infeasible, since the remaining quotient is too small.
+
+\code{JDat(ba,K)} is the cached description of this \emph{fixed} quotient.
+It is not the evolving parameter family. It first computes a canonical
+standard basis of $K$, then checks its grading, weights, apolarity, and
+raising invariance. Checking the normalized ideal rather than an arbitrary
+input generating set permits mixed input generators whose ideal is
+homogeneous. A \code{mod} object from a different tensor instance is rejected.
+The initial family is enlarged by $K$ before quotient coordinates are used.
+
+For staged searches, the code can extract a convenient common core from
+parameter-free generators of the current family, take their raising closure,
+and normalize. This produces an invariant common ideal; it is not claimed
+to compute the maximal common ideal or the entire elimination ideal $J\cap S$.
+
+\section{Flags and leading-pivot information}
+\label{sec:pivots}
+
+Decompose the quotient by weights:
+\[
+ V_\dd=\bigoplus_\lambda V_{\dd,\lambda}.
+\]
+For each space $V_\alpha$, where $\alpha=(\dd,\lambda)$, the method
+\code{get_vss} constructs an echelon basis $v_1,\ldots,v_{n_\alpha}$ with
+distinct leading monomials, ordered increasingly. Let
+\[
+ F_{\alpha,j}=\Span(v_1,\ldots,v_j),\qquad F_{\alpha,0}=0.
+\]
+If $U_\alpha=(I/K)_{\dd,\lambda}$, define its pivot bits by
+\begin{equation}
+ x_{\alpha,j}=\dim(U_\alpha\cap F_{\alpha,j})
+                   -\dim(U_\alpha\cap F_{\alpha,j-1})\in\{0,1\}.
+ \label{eq:pivot-bit}
+\end{equation}
+The leading position of a vector is its last nonzero coordinate. Each
+bit is labelled in the implementation by $\LM(v_j)$.
+
+A one bit means a leading position of the unknown ideal component. It
+does \emph{not} assert $v_j\in U_\alpha$, nor that the literal monomial
+$\LM(v_j)$ belongs to $I$. Its row may have a nonzero tail. A zero bit is
+a position in the complementary, or standard-monomial, description.
+The dimension equations are
+\begin{equation}
+ \sum_{\lambda,j}(1-x_{\dd,\lambda,j})=h_r(\dd)-c_\dd
+ \qquad(\dd\in E\cup C).
+ \label{eq:binary-dimension}
+\end{equation}
+The distribution among weights is part of the search; only the sum is
+prescribed here.
+
+For a fixed pivot set $P_\alpha$, the ordinary affine echelon chart consists
+of rows
+\begin{equation}
+ f_j=v_j+\sum_{\substack{i<j\\i\notin P_\alpha}}t_{ji}v_i,
+ \qquad j\in P_\alpha.
+ \label{eq:chart}
+\end{equation}
+The leading coefficient is one, and only vectors of the same weight occur
+in the tail. Every subspace belongs to such a pivot chart. Relations from
+other degrees or raising operators may restrict or determine some of these
+coefficients.
+
+This is the combinatorial information about an initial ideal that the
+program uses first. It is finite data in selected degrees, not an advance
+enumeration of every generator of a global monomial ideal. Moreover,
+$\inid(I)$ need not itself be apolar: replacing a polynomial by its leading
+monomial need not preserve annihilation of $T$. The echelon bases of
+$\cA/K$ are essential to avoid that mistake.
+
+\section{The quiver of necessary inclusions}
+\label{sec:quiver}
+
+The quotient spaces $V_\alpha$ are vertices of a quiver representation.
+Its arrows are actual linear maps over $\kk$:
+\begin{enumerate}
+ \item Multiplication between covers of the coordinatewise degree poset on
+ $E\cup C$. If the degree difference is not a unit vector, all monomials
+ of that difference are used.
+ \item Raising maps inside the searched degrees, with the appropriate
+ change of torus weight.
+\end{enumerate}
+Products and derivatives are reduced modulo $K$ before their matrices are
+formed. Longer multiplication relations factor through cover maps whenever
+the intermediate selected degrees occur. Multiple arrows between the same
+pair of spaces are retained. Raising arrows in check-only degrees are
+currently omitted; this weakens the discrete model.
+
+A genuine ideal gives a subrepresentation:
+\begin{equation}
+ M_a(U_{s(a)})\subseteq U_{t(a)}\quad\text{for every arrow }a.
+ \label{eq:quiver-inclusion}
+\end{equation}
+If all subspaces and their chart coordinates were retained, these would be
+polynomial incidence conditions. The integer model forgets the coordinates
+and retains necessary dimension inequalities expressed through
+\eqref{eq:pivot-bit}. This loss of shared coordinates is the main reason
+discrete feasibility need not imply algebraic feasibility.
+
+\subsection{A first rank-nullity constraint}
+
+For a single arrow $M:V\to W$, inclusion $M(U)\subseteq Z$ implies
+\[
+ \dim U-\dim\ker M\leq\dim Z.
+\]
+One can apply rank-nullity to flags, images, kernels, and simultaneous maps,
+not just to their whole spaces. The ordinary cut generator organizes a
+large collection of such refinements using compatible greedy bases.
+
+\subsection{Incoming flag cuts}
+\label{sec:flag-cuts}
+
+At a target vertex concatenate its incoming matrices:
+\[
+ M=[M_1\ \cdots\ M_q]:\bigoplus_{a=1}^q V_a\longrightarrow W.
+\]
+There is one source copy for \emph{each arrow}, including two arrows from
+the same vertex. Each copy has its own coordinate flag. Repeated copies
+of the same vertex ultimately use the same binary variables, so repeated
+appearances contribute their integer multiplicities.
+
+Append the identity matrix of $W$ and greedily choose an independent column
+basis of $f=[M\mid\operatorname{Id}_W]$, in an order respecting all source
+flags and the target flag. Write the selected columns as $B=C_0\sqcup D_0$,
+where $C_0$ consists of source columns and $D_0$ of identity columns.
+Let $R$ be the complement of $D_0$ in the target coordinate positions.
+Since the matrix has full row rank, $|C_0|=|R|$.
+
+\begin{proposition}[The flag inequality]
+Let $x_{a,j}$ be source pivot bits and $y_j$ target pivot bits. Any
+subspaces satisfying $M_a(U_a)\subseteq Z$ obey
+\begin{equation}
+ \sum_a\sum_{j\in C_{0,a}}x_{a,j}\ \leq\ \sum_{j\in R}y_j.
+ \label{eq:flag-cut}
+\end{equation}
+\end{proposition}
+\begin{proof}
+Use the column order chosen in the greedy construction. The leading
+positions of $H=\ker f$ are precisely $B^c$: every dependent column gives
+a relation with itself as last nonzero position. Put
+$L=(\bigoplus_a U_a)\oplus Z$. Flag compatibility identifies its pivot
+set with the union of the source and target pivot sets. Here
+$\inid(L)$ denotes the coordinate leading subspace, spanned by the leading
+positions of a subspace, rather than a polynomial initial ideal. Since
+\[
+ \inid(L\cap H)\subseteq\inid(L)\cap\inid(H),
+\]
+rank-nullity gives
+\[
+ \dim f(L)\geq|\piv(L)\cap B|
+   =\sum_a\sum_{j\in C_{0,a}}x_{a,j}+\sum_{j\in D_0}y_j.
+\]
+The assumed inclusions give $f(L)=Z$. Subtract the identity contribution
+from $\dim Z=\sum_j y_j$.
+\end{proof}
+
+The compatible greedy construction is part of the assertion. Choosing an
+arbitrary nonzero minor of $M$ does not by itself establish
+\eqref{eq:flag-cut}. The routines \code{get_fillings} and
+\code{get_flag_inequalities2} enumerate the compatible selections by
+advancing flag positions and consuming dependent columns.
+
+\subsection{Outgoing cuts and the dual convention}
+
+For outgoing arrows, apply the incoming construction to annihilator
+subspaces and transpose the maps. In reversed dual coordinate order, the
+pivot bits of $U^\perp$ are the reversed complements of the pivot bits
+of $U$. The equality $|C_0|=|R|$ cancels constant terms when translating
+back. Thus the outgoing inequalities have the same integer form with
+the source and target contributions exchanged. This is why the code uses
+reversed-transpose matrices, rather than merely transposing an incoming
+inequality without changing its flag convention.
+
+\subsection{What these cuts forget}
+
+\begin{example}[Shared chart coefficients]
+Let two arrows $V\to W$, with $V=W=\kk^2$, have matrices
+\[
+ A=\begin{pmatrix}1&0\\0&1\end{pmatrix},\qquad
+ B=\begin{pmatrix}1&1\\0&1\end{pmatrix}.
+\]
+Consider the charts $U=\Span((u,1))$ and $Z=\Span((v,1))$.
+Their last-coordinate pivot pattern passes every ordinary flag inequality
+of these two-arrow stars. But $A(U)\subseteq Z$ requires $u=v$, while
+$B(U)\subseteq Z$ requires $u+1=v$. The chart is empty.
+The implied arrow $B-A=E_{12}$ detects this obstruction immediately.
+\end{example}
+
+Even unlimited ordinary flag generation therefore need not decide the
+finite incidence problem. The actual chart equations, or additional maps
+and intrinsic subspaces, can contain information not present in those
+local pivot counts.
+
+\section{Generating and solving the discrete constraints}
+\label{sec:discrete}
+
+All strategies impose the dimension equations. Their treatment of ordinary
+flag cuts differs:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\code{cut_strategy} & Initial flag cuts & Further separation\\
+\midrule
+\code{eager} & Bounded flag enumeration & None\\
+\code{lazy} & None & SCIP candidate callbacks\\
+\code{hybrid} & Source-size-one cuts & SCIP candidate callbacks\\
+\code{resolve} & None & Outer solve--separate--solve loop\\
+\bottomrule
+\end{tabular}
+\end{center}
+The default is \code{eager}. Optional square cuts are static in all four
+strategies; lazy separation currently concerns the ordinary quiver.
+
+\subsection{Eager generation and budgets}
+
+Eager generation can be expensive because many flag interleavings produce
+different useful inequalities. The internal \code{search_bound=500}
+chooses a source-column-size cap using cumulative binomial counts. It
+does not promise to generate at most 500 inequalities. With ten source
+columns, for example,
+\[
+ \sum_{j=0}^4\binom{10}{j}=386<500<638
+                    =\sum_{j=0}^5\binom{10}{j},
+\]
+so the automatic cap is four. The public argument
+\code{lp_interval_length_bound} can reduce this cap further. Redundancy
+elimination removes some already generated inequalities.
+
+These choices limit pruning strength, not the outer chart enumeration.
+Omitting a necessary cut permits extra candidates; it does not justify
+rejecting a valid one. The same distinction applies to budgets for the
+optional supplementary constraints.
+
+\subsection{Separation on a proposed binary solution}
+
+For a proposed assignment, an incoming star violates a cut precisely when
+a compatible basis of $[M\mid\operatorname{Id}]$ has score
+\begin{equation}
+ \sum_{j\in C_0}x_j+\sum_{j\in D_0}y_j\ >\ \sum_j y_j.
+ \label{eq:separation-score}
+\end{equation}
+\code{FlagStar.find_cut} searches for such a basis, prioritizing selected
+columns, updating exact elimination data, and bounding the score attainable
+from remaining columns. Thus it seeks a witness against the current
+assignment instead of listing a large cut family in advance.
+
+The default \code{cut_node_limit=64} is a search-node budget per star.
+Setting \code{cut_node_limit=None} exhausts the compatible-basis search;
+a small budget
+can return no witness despite the existence of a violated cut. Failure to
+find a cut means only that no cut was found by that invocation. It is not
+an existence certificate for subspaces or ideals. The oracle also limits
+the number of cuts returned in one call and caches work on repeated patterns.
+
+In callback mode the checking callback checks and queues violations;
+enforcement adds globally valid linear inequalities. Cuts are retained in
+a Python cut pool, so they survive SCIP transformation resets and remain
+available in sibling branches. Clones of the same plain problem can share
+that pool, but each attaches a fresh Python constraint handler.
+Temporary branch bounds are not part of a learned cut's validity argument.
+
+\subsection{What is exact and what is numerical}
+
+Quiver matrices and rank computations use the coefficient field, usually
+$\QQ$; emitted cuts have integer coefficients. SCIP is a numerical mixed
+integer solver. The lazy adapter checks integrality within SCIP's tolerance,
+evaluates integer cuts exactly on binary assignments, and rejects ambiguous
+solver statuses rather than calling them infeasible. The eager adapter
+delegates successful solving to Sage and recognizes an explicit native
+infeasible status when handling a solver exception. These are not
+arbitrary-precision certificates for every production SCIP run.
+
+The independent paper replay uses \code{ExactBinaryProgram}, defined in
+\code{audit/exact.py}, in place of the ordinary binary backend. It sends
+Boolean constraints and
+bounded integer auxiliaries to Z3 with exact coefficients, treats
+\code{unsat} as infeasibility, and raises on \code{unknown}. This certifies
+the assembled discrete problem. It does not turn necessary cuts into
+sufficient incidence conditions.
+
+\section{The algebraic search inside a pivot pattern}
+\label{sec:algebraic}
+
+\subsection{The evolving family}
+
+The algebraic state is a pair \code{(J,xi)}, with
+\[
+ J\subseteq\kk[y_1,\ldots,y_n,t_1,\ldots,t_\xi].
+\]
+The physical-variable block is greater than the parameter block in the
+monomial order. Parameters have physical degree and torus weight zero.
+Unused capacity in a cached polynomial ring is not part of the active
+parameter count $\xi$. Nor is $\xi$ the dimension of the parameter locus.
+
+Pure parameter equations describe the base scheme
+\[
+ P=J\cap\kk[t_1,\ldots,t_\xi],\qquad X=\operatorname{Spec}(\kk[t]/P).
+\]
+For geometric points $a\in V(P)$, the fiber ideal is obtained by substituting
+$t=a$ into the generators. An inconsistent parameter locus gives an empty
+family. Parameter schemes are not required to be reduced or irreducible,
+and different parameter values or search paths can describe the same ideal.
+The output is a covering by descriptions of families, not a quotient by
+isomorphisms or a guarantee of a unique description per ideal.
+
+The separate object \code{JDat} contains only the frozen core. It caches
+quotient bases and maps that remain fixed while $J$ and its parameter
+equations change. This separation avoids reconstructing the same linear
+algebra at every recursion node.
+
+\subsection{Choosing the next position}
+
+\code{get_poset_info_for_search} supplies a dependency order for the
+searched basis positions. It includes chains inside each weight space so
+that lower tail coordinates are processed before the pivot using them.
+Raising and multiplication also contribute ordering relations.
+This poset is an ordering device: a permissible pivot set is not simply
+a successor-closed subset of this artificial search poset.
+
+The recursion skips positions whose bounds are already fixed and chooses
+an available undecided position by a heuristic involving degree, remaining
+dimension, and recent weight-space choices. It explores the zero branch
+first, then the one branch. The zero branch forbids that leading position.
+The one branch inserts the monic row \eqref{eq:chart}, with new parameters
+on the earlier nonpivot positions of the same weight space.
+The integer solver is queried under the current partial assignment; it
+does not have to enumerate all completions of the check-degree bits.
+
+\subsection{Raising closure without noncommutative rings}
+
+For each inserted generator $f$, \code{lie_orbit} computes a basis of
+\[
+ \Span_\kk\{D_{X_{i_1}}\cdots D_{X_{i_m}}f:m\geq0\}.
+\]
+This is finite-dimensional: raising preserves physical multidegree and
+does not change the finite set of parameter monomials occurring in $f$.
+Elimination treats complete monomials $y^\alpha t^\beta$ as vector
+coordinates and divides only by nonzero elements of $\kk$.
+In particular, it never replaces a polynomial parameter coefficient by a
+unit. Special fibers such as $t=0$ remain in the family.
+
+The orbit generators make the generated ideal invariant by the Leibniz
+rule. Replacing this generating set by an equivalent commutative standard
+basis preserves invariance; there is no need to raise every newly computed
+basis element repeatedly. All working rings are commutative. There are
+no auxiliary noncommuting raising variables or Plural computations.
+
+\subsection{The polynomial/discrete fixed point}
+\label{sec:fixed-point}
+
+For a polynomial $g\in J$, write its physical leading term as
+$a(t)m(y)$. Here $m$ is the largest physical monomial, and its coefficient
+$a(t)$ is a polynomial in parameters. This differs from taking a single
+monomial in the combined $y,t$ order and forgetting its coefficient.
+
+After a relevant standard-basis computation, the fixed point considers
+these leading terms and all their monomial multiples in the modeled
+degrees. It applies the following necessary consequences:
+\begin{enumerate}
+ \item If the pivot bit for $m$ is forbidden, impose $a(t)=0$.
+ \item If $a(t)$ is a nonzero ground-field constant, force that pivot bit
+ to one. Such a leading term is present at every specialization.
+ \item Group monomials that have the same coefficient $a(t)$. Temporarily
+ force all their bits to one. If the discrete problem becomes infeasible,
+ impose $a(t)=0$, since $a(t)\ne0$ would realize every one of those pivots.
+\end{enumerate}
+Leading positions already absorbed by the core are omitted from ordinary
+quotient checks. A unit generator rejects the family. New parameter
+equations can expose new leading terms, so the process repeats until no
+new consequence is found. Forced branch bounds are restored on return;
+learned globally valid cuts need not be forgotten.
+
+\code{quick_simplify} then substitutes available parameter relations and
+removes unused parameter coordinates, while optionally retaining the
+original shared parameters of a staged search. These operations do not
+localize by parameter coefficients. The equations remain a polynomial
+description; the program need not solve them into numerical parameter
+values before returning a family.
+
+At a conceptual level the recursion is:
+\begin{enumerate}
+ \item Apply discrete feasibility and the polynomial fixed point.
+ \item If no searched position remains undecided, run the requested final
+ checks and return the resulting candidate family.
+ \item Otherwise select an available position. Recurse with it forbidden.
+ Then recurse with it required and a new monic row plus its raising orbit.
+\end{enumerate}
+Algebraic relations found early can eliminate an entire large subtree
+before its discrete completion is enumerated.
+
+\subsection{The current check-only limitation}
+\label{sec:check-limitation}
+
+Fully searched degrees are represented by explicitly branched monic charts.
+Check-only degrees are different: the fixed point imposes selected necessary
+coefficient equations, not all minors defining the required rank locus.
+Separate coefficient groups need not reveal their joint incompatibility.
+
+\begin{example}[A missing joint parameter equation]
+Let $S=\kk[x,y,z]$, let $T=z^2$, take $r=2$, and supply the family
+\[
+ J=(tx,sy).
+\]
+Both generators are apolar, and take the symmetry action to be trivial.
+If degree one is only checked, not searched, the present routine retains
+this unrestricted two-parameter family. But
+\[
+ \dim(S/J(t,s))_1=
+ \begin{cases}
+  1,&t\ne0,\ s\ne0,\\
+  2,&\text{exactly one of }t,s\text{ is nonzero},\\
+  3,&t=s=0.
+ \end{cases}
+\]
+An extension with target quotient dimension two needs
+$\dim(S/J(t,s))_1\geq2$, hence $ts=0$. Forcing the $x$ pivot alone or the
+$y$ pivot alone is feasible, so the separate coefficient-group tests do
+not discover this product equation.
+\end{example}
+
+This is a loss of filtering, not an additional exclusion. The output
+contains every admissible extension under the search assumptions, but a
+parameterized candidate can also contain fibers that fail a check-only
+capacity condition. A later explicit search of that degree can restrict
+the family further. An exact description of the check-only locus would
+require more rank conditions or a further chart stratification.
+The same distinction must be respected when interpreting parameterized
+square-test filtering. Parameter-free candidates admit direct exact rank
+checks, as performed in the paper replay.
+
+\section{Restricting standard-basis work to relevant degrees}
+\label{sec:truncation}
+
+Let $H$ be the finite set of ordinary degrees currently being searched or
+checked. Its coordinatewise downset is
+\begin{equation}
+ \cD(H)=\{\dd\in\NN^s:\dd\leq\ee
+                         \text{ for some }\ee\in H\}.
+ \label{eq:degree-downset}
+\end{equation}
+An S-pair of homogeneous polynomials has the physical multidegree of the
+least common multiple of their leading monomials. Reduction preserves
+that degree. Once it is outside $\cD(H)$, multiplication cannot bring it
+back inside. Such pairs cannot affect the computations in the requested
+degrees.
+
+\code{multigraded_groebner_basis} uses a small native Singular callback
+to remove these pending pairs before reduction. Filtering the output of
+a full basis would not avoid the costly intermediate explosion. Nor is
+it necessary to generate the often large monomial boundary ideal of the
+discarded region.
+
+There is no cutoff on parameter degree. Pure parameter equations have
+physical degree zero, so they remain relevant. A relation such as
+$t^{40}-1$ can therefore be required by a low-physical-degree problem
+and must not be lost to an ordinary total-degree bound.
+
+Original generators outside the downset are retained for later stages.
+The returned list preserves the generated ideal, but is a standard basis
+only in the retained region. It cannot be used unconditionally for a
+global Hilbert-series computation. Frozen-core normalization and an
+unrestricted square computation still use full bases. Every input to the
+truncated path must be homogeneous in the physical grading.
+
+\section{Stronger optional discrete information}
+\label{sec:optional}
+
+\subsection{Intrinsic subspaces and intersection dimensions}
+
+The coordinate flag depends on a chosen basis. Kernels, images, sums, and
+preimages of actual quiver maps provide additional subspaces with an
+intrinsic meaning. For selected $L\subseteq V_\alpha$, introduce an
+integer variable
+\[
+ \delta_\alpha(L)=\dim(U_\alpha\cap L),\qquad
+ k_\alpha=\dim U_\alpha=\sum_j x_{\alpha,j}.
+\]
+Coordinate prefixes already have the exact expression
+$\delta_\alpha(F_{\alpha,j})=\sum_{i\leq j}x_{\alpha,i}$ and need no
+new variable. Necessary lattice constraints include
+\begin{align}
+ 0&\leq\delta(L')-\delta(L)\leq\dim L'-\dim L
+                              &&(L\subseteq L'),\label{eq:lattice-monotone}\\
+ \delta(L)+\delta(L')&\leq\delta(L\cap L')+\delta(L+L').
+                              \label{eq:lattice-supermodular}
+\end{align}
+The second relation is generally an inequality, not equality.
+
+If $A:V_\alpha\to V_\beta$ preserves the unknown subspaces, rank-nullity
+and quotient injections give, for selected source $L$ and target $R$,
+\begin{align}
+ \delta_\alpha(L)-\delta_\alpha(L\cap\ker A)
+       &\leq\delta_\beta(AL),\label{eq:intrinsic-image}\\
+ \delta_\alpha(A^{-1}R)-\delta_\alpha(\ker A)
+       &\leq\delta_\beta(R)
+        \leq\delta_\alpha(A^{-1}R)+k_\beta-k_\alpha.
+                              \label{eq:intrinsic-preimage}
+\end{align}
+Joint images of incoming maps and joint kernels of outgoing maps yield
+further constraints that couple several arrows at once.
+
+\code{subspace_cuts.py} selects and transports such spaces and performs
+bounded sums and intersections. The default \code{subspace_budget=0}
+disables this supplement. A positive budget caps the global number of
+extra subspace variables. It is not a bound per vertex, and coordinate
+prefix expressions are free. A feasible dimension profile need not come
+from actual subspaces; complete lattice closure is neither performed nor
+necessarily finite over $\QQ$.
+
+\subsection{Linear combinations and paths}
+
+If several parallel maps satisfy $A_i(U)\subseteq W$, every linear
+combination does too. The map $B-A$ in the example of
+Section~\ref{sec:quiver} illustrates why selected combinations can expose
+cancellation invisible to the original stars.
+
+The production supplement in \code{quiver_maps.py} selects a bounded
+row-reduced basis of spans of original parallel arrows, with exact
+combination certificates. It is used by the optional subspace cuts.
+Two-step path products and further cancellation experiments are in
+\code{audit/derived_maps.py}; they are not automatically enabled in the
+ordinary search. The original stars are retained. Enlarging a star can
+lower its automatic source-size cap, so a mathematically implied map
+does not automatically improve a bounded cut-generation policy.
+
+The extra linear algebra can cost more than the search it saves. These
+supplements are optional because their current selection policies did
+not consistently improve the measured paper cases. Mathematical strength
+and runtime are separate questions.
+
+\subsection{When can the finite problem be combinatorial?}
+
+There are useful sufficient conditions for deciding existence from
+discrete data. They apply to the entire finite closed incidence problem
+under consideration, not automatically to each open echelon chart or to
+the infinite ideal problem.
+\begin{enumerate}
+ \item If every ambient weight space has dimension at most one, its
+ unknown subspace is either zero or the whole space. Nonzero-arrow
+ implications and the dimension equations are then exact.
+ \item Suppose consistent propagated bounds $L_\alpha\subseteq U_\alpha\subseteq
+ H_\alpha$ satisfy $A(H_\alpha)\subseteq L_\beta$ for every arrow
+ $A:\alpha\to\beta$. The remaining choices are independent Grassmannians
+ \[
+  \prod_\alpha\Gr(k_\alpha-\dim L_\alpha,
+                              H_\alpha/L_\alpha).
+ \]
+ Dimension feasibility decides existence in this residual-zero case.
+ \item Suppose a diagonal torus with distinct coordinate weights at each
+ vertex rescales every arrow and preserves all fixed subspace bounds and
+ other closed constraints of the incidence problem. The arrow condition
+ requires integer weights $\lambda_{\alpha,i}$ and $\Delta_a$ with
+ \[
+  \lambda_{t(a),j}-\lambda_{s(a),i}=\Delta_a
+                    \quad\text{whenever }(M_a)_{ji}\ne0.
+ \]
+ The closed incidence variety is projective and torus invariant, so if
+ nonempty it has a torus-fixed point. Distinct weights make these fixed
+ subspaces coordinate. Existence then reduces to compatible coordinate
+ selections.
+\end{enumerate}
+\code{audit/quiver_certificates.py} implements and checks these special
+certificates. Thin requested dimensions or monomial matrices alone are
+not sufficient. A torus argument on a closed final problem also does not
+permit discarding noncoordinate intermediate charts before later maps
+or components have been coupled.
+
+\section{Square tests and why they use the ambient ideal}
+\label{sec:squares}
+
+Square tests are additional necessary conditions for the component
+containing general reduced $r$-point ideals with Hilbert function $h_r$.
+They are disabled unless square-test degrees are requested. Write
+$b(r,\dd)$ for the code's certified first-jet evaluation rank in degree
+$\dd$. Values and first derivatives at explicit integral points give a
+matrix; its rank modulo $32003$ certifies a characteristic-zero rank
+lower bound. For general point ideals $I$, first jets annihilate $I^2$.
+Semicontinuity of the degree-wise multiplication map on the fixed-Hilbert-
+function family then gives the necessary inequality
+\begin{equation}
+ \dim(S/I^2)_\dd\geq b(r,\dd).
+ \label{eq:square-bound}
+\end{equation}
+For a partial ideal $J\subseteq I$, the same inequality is necessary with
+$J^2$ in place of $I^2$, since $J^2\subseteq I^2$.
+
+The bound is degree-wise. It is not the eventual length
+$r(1+\dim\prod_i\mathbb P V_i)$ in every degree. For instance, three
+general points in $\mathbb P^1\times\mathbb P^1$ have square quotient
+dimension eight in degree $(2,2)$, whereas that eventual length is nine.
+The jet bound can be conservative: it need not recover the entire generic
+ordinary-square Hilbert function. It is not an unrestricted test of
+abstract smoothability under embeddings whose Hilbert function changes.
+
+\subsection{The frozen core does not cancel from a square}
+
+Let $s:S/K\to S$ be the fixed normal-form linear section. For an ideal
+containing $K$, as vector spaces,
+\begin{equation}
+ I=K+s(I/K),\qquad
+ I^2=K^2+K\,s(I/K)+s(I/K)s(I/K).
+ \label{eq:ambient-square}
+\end{equation}
+The section need not preserve multiplication. Reducing the square target
+modulo $K$ would compute $(I^2+K)/K$ and lose the contribution measured by
+\[
+ 0\longrightarrow K/(K\cap I^2)\longrightarrow S/I^2
+       \longrightarrow S/(I^2+K)\longrightarrow0.
+\]
+The cancellation in \eqref{eq:complement} therefore has no square analogue.
+
+Ordinary source bits use $\cA/K$; square target bits $z_m$ use ambient
+$\cA$, because $I^2\subseteq\cA$. The corresponding bound is
+\[
+ \sum_m(1-z_m)\geq b(r,\dd)-c_\dd.
+\]
+The actual leading ideal of $K^2$ in the requested region is computed and
+cached. Core-times-section maps are linear; products of two varying
+sections use tensor or symmetric-square flags. Their formal source bits
+are Boolean conjunctions:
+\[
+ q_{mn}\leq x_m,\quad q_{mn}\leq x_n,\quad
+ q_{mn}\geq x_m+x_n-1,\qquad q_{mm}=x_m.
+\]
+Cheap consequences also include leading products and their multiples,
+$z_{mn}\geq x_m+x_n-1$, square divisibility, and $z_m\leq x_m$ where
+$I^2\subseteq I$ is represented in both models and
+$m\notin\inid(K)$. Core positions already have ambient ordinary bit one
+and no quotient variable $x_m$.
+
+Exact whole-map rank bounds remain even when expensive flag enumeration
+is cut short. For a product map $M:F\to W$ with selected formal source
+dimension $\sigma$ and known target subspace $C_0=(K^2)_{\mathrm{target}}$,
+the implemented bound is
+\[
+ \dim(I^2)_{\mathrm{target}}
+       \geq\sigma-\dim F+\rank[C_0\mid M].
+\]
+Here $C_0$ in the matrix denotes any column basis of that subspace.
+Discarding unselected formal columns can lose at most one rank per column.
+This row retains fixed core contributions outside the product map's image.
+For two different varying source spaces, $\sigma$ is the product of their
+dimensions; for a symmetric square of a $k$-dimensional space it is
+$\binom{k+1}{2}$. The conjunction bits encode these formal source pivots.
+The bilinear flag families currently use exact source-degree sums;
+lower-degree products also contribute through the cheap leading-multiple
+cuts.
+
+\code{square_cuts.py} constructs these static constraints. The algebraic
+fixed point additionally computes the fiberwise square in the requested
+downset, including all core products. It retains the parameter-base
+equations and squares the tensor-positive generators: if $J=P+L$, this
+means $P+L^2$, rather than the literal total-ring ideal $(P+L)^2$. This
+provides information not supplied by the discrete product relaxation, but
+its coefficient-group filtering still has the parameter-locus limitation
+of Section~\ref{sec:check-limitation}. No general smoothability decision
+should be inferred from survival.
+
+\section{Combining components and progressing through degrees}
+\label{sec:schedules}
+
+\code{search_by_sequence} takes a list of groups of searched multidegrees.
+It passes each surviving family to the next group, extracting a common
+core and selecting additional check degrees. The wrappers
+\code{full_search} and \code{full_search_by_deg} construct finite schedules
+up to a specified degree bound. Their names do not assert completion of
+the infinite Hilbert-function problem.
+
+A stage uses \code{mode='together'} to search its components in one coupled
+call. For individual mode, set \code{mode=('individual',100)}.
+Components are then enumerated separately and collected in batches.
+Their complement patterns are used
+to construct additional necessary constraints for joining the batches.
+The routine \code{bp_integer_points} enumerates admissible binary joins;
+the actual parameter families are then summed and tested jointly.
+An empty complement still selects a component: it must not be confused
+with absence of that component.
+
+\code{sum_ideals} retains the designated original parameters as common
+parameters and renames newly introduced ones independently. Independent
+choices are therefore made over the same original parameter base, rather
+than accidentally identifying their new coordinates. Coupled
+multiplication conditions must be checked after summing; passing the
+separate tests is not enough. The batch size controls memory and traversal,
+not a mathematical truncation of the candidate list.
+
+\subsection{Global completion is a separate certificate}
+\label{sec:completion}
+
+For a full block-order standard basis $G$ of $J$, let $P=J\cap\kk[t]$.
+Form two monomial ideals in the physical variables:
+\begin{align*}
+ M_{\mathrm{unit}}&=\langle m(g):\text{the physical leading coefficient
+                          of }g\text{ is a unit modulo }P\rangle,\\
+ M_{\mathrm{pot}}&=\langle m(g):g\in G,\ m(g)\ne1\rangle.
+\end{align*}
+In the first line only generators with a nonconstant physical head are
+used. A coefficient $a(t)$ is a unit modulo $P$ exactly when
+$1\in P+(a)$. Thus $M_{\mathrm{unit}}\subseteq M_{\mathrm{pot}}$.
+
+One should not assert that $M_{\mathrm{pot}}$ literally contains every
+specialized initial ideal. For example, $J=(tx+y)$ with $x>y$ has
+physical head $x$, but its $t=0$ fiber has initial ideal $(y)$.
+The completion criterion uses the stronger situation where both monomial
+ideals have the target full multigraded Hilbert series. Their inclusion
+then forces equality.
+
+\begin{proposition}[Uniform completion from a full basis]
+Assume $J$ is proper, $G$ is a full block-order standard basis, and
+$M_{\mathrm{unit}}=M_{\mathrm{pot}}$. Then every fiber over
+$\operatorname{Spec}(\kk[t]/P)$ has the Hilbert function of
+$S/M_{\mathrm{unit}}$.
+\end{proposition}
+\begin{proof}
+Work over $A=\kk[t]/P$ and let $J_A$ be the image ideal of $J$ in $A[y]$.
+A unit leading coefficient can be made one by a polynomial inverse
+modulo $P$. These give monic elements of $J_A$.
+For any element of this ideal, choose a lift in $J$ with its coefficients
+reduced modulo a basis of $P$. A nonzero physical leading term of the lift
+cannot be accounted for only by a pure-parameter leading term of $G$.
+Its physical head therefore lies in $M_{\mathrm{pot}}$.
+Equality with $M_{\mathrm{unit}}$ permits division by the monic elements.
+Any nonzero remainder in the ideal would again have a divisible leading
+head, a contradiction. Standard monomials hence form a free $A$-basis,
+degree by degree. Base change to any parameter fiber preserves that basis.
+\end{proof}
+
+The program first uses inexpensive, possibly truncated information to
+recognize a promising stopping situation. Only then does it compute a
+full basis and redo the comparison. It compares the genuinely multigraded
+series with $\sum_\dd h_r(\dd)\mathbf z^\dd$; agreement after collapsing to
+total degree alone is insufficient. Frobby supplies monomial Hilbert-series
+computations. An omitted higher-degree S-pair can destroy the apparent
+completion of a truncated list, which is why the full-basis safeguard is
+necessary.
+
+If the user-provided schedule ends first, the recursion simply returns
+the remaining finite-stage candidates. Such a return is not the same as
+passing this completion certificate.
+
+\section{A matrix-multiplication search trace}
+\label{sec:trace}
+
+For a trilinear tensor, the usual first stage constructs $I_{110}$ and
+tests its products in degrees $(2,1,0)$ and $(1,2,0)$. For $2\times2$
+matrix multiplication the three tensor factors have dimension four.
+At $r=6$,
+\[
+ \dim S_{110}=16,\quad c_{110}=4,\quad
+ \dim\cA_{110}=12,\quad \dim I_{110}=10.
+\]
+Thus the discrete search selects ten ideal pivots, or equivalently two
+complement positions, across the twelve apolar weight-basis positions.
+Since $\dim S_{210}=\dim S_{120}=40$, either multiplication image must
+have rank at most $40-6=34$. The actual program additionally uses the
+weight and raising structure to eliminate the possibilities efficiently.
+
+If this first stage leaves candidates, one can construct the analogous
+$(1,0,1)$ and $(0,1,1)$ components and combine them. In degree $(1,1,1)$
+the image to test is
+\[
+ I_{110}V_3^*+I_{101}V_2^*+I_{011}V_1^*\subseteq S_{111}.
+\]
+Its rank must be at most $\dim S_{111}-r$. This condition couples the
+three components, even when they passed their individual tests.
+
+The independently replayed finite computations are:
+\begin{center}
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Tensor & $r$ tested & First-stage candidates & Final exclusion\\
+\midrule
+$M_{\langle222\rangle}$ & 6 & 0 & Already at the first stage\\
+$M_{\langle223\rangle}$ & 9 & 0 & Already at the first stage\\
+$M_{\langle233\rangle}$ & 13 & 0 & Already at the first stage\\
+$M_{\langle333\rangle}$ & 16 & 8 & All 512 triples\\
+$\det_3$ as a tensor & 16 & 4 & All 64 triples\\
+\bottomrule
+\end{tabular}
+\end{center}
+The $M_{\langle233\rangle}$ replay permutes the matrix-multiplication
+dimensions to put the size-two factor in the position suited to these
+tests. The determinant is fully polarized as an element of
+$(\QQ^9)^{\otimes3}$; this is not a substitution of its Waring-rank problem.
+The final ambient dimension for the last two rows is $9^3=729$, so a
+rank-16 candidate needs an image of rank at most 713. Independent
+finite-field checks give minimum certified image ranks 718 and 716,
+respectively, excluding every triple. The audit checks that the rational
+bases reduce at the chosen prime, so modular rank is a characteristic-zero
+rank lower bound. These calculations prove the corresponding lower bounds;
+upper-bound constructions are separate.
+
+\section{Reading the implementation and using the writeup}
+\label{sec:modules}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}%
+                    >{\raggedright\arraybackslash}p{0.64\linewidth}@{}}
+\toprule
+Source & Role\\
+\midrule
+\endhead
+\code{bapolar.texw} & Current authoritative core source;
+\code{make pys} generates the ignored \code{bapolar.py}. Contains
+\code{BorderApolarity}, \code{JDat}, the chart recursion, and stage assembly.\\
+\code{tensors.py}, \code{symmetry.py} & Tensor examples, polarization,
+coordinate changes, and symmetry data.\\
+\code{quiver_ip.py} & Compatible flag bases and eager flag inequalities.\\
+\code{lazy_flag_cuts.py} & Search for a violated flag inequality on a
+specific assignment.\\
+\code{lazy_combinatorics.py} & Dimension models and the ordinary-quiver
+cut oracle.\\
+\code{scip_lazy.py} & Native SCIP feasibility, callbacks, cut persistence,
+bound updates, and compatible clones.\\
+\code{subspace_cuts.py}, \code{quiver_maps.py} & Optional intrinsic
+intersection variables and parallel-map supplements.\\
+\code{square_cuts.py} & Ambient square relaxation, including frozen-core
+contributions.\\
+\code{multigraded_gb.py}, \code{_multigraded_gb.pyx} & Validation and native
+multidegree S-pair pruning.\\
+\code{misc.py} & Supporting binary-program, join-enumeration, and linear
+algebra utilities.\\
+\code{audit/} & Independent exact replay, small exhaustive references,
+special certificates, benchmarks, and investigation notes.\\
+\bottomrule
+\end{longtable}
+
+After entering the pinned environment, a small ordinary search is:
+\begin{verbatim}
+nix develop
+make pys
+sage
+\end{verbatim}
+Then, inside Sage,
+\begin{verbatim}
+load("all.py")
+ba = BorderApolarity(matrixmult_ti(2, 2, 2))
+candidates = list(ba.get_ideals_for_tm(
+    6, ((1, 1, 0),), ((2, 1, 0), (1, 2, 0))))
+assert len(candidates) == 0
+\end{verbatim}
+For a nonzero core, construct \code{JDat(ba,K)} and pass it as
+\code{mod}. \code{cut_strategy='hybrid'} or \code{'resolve'} changes
+ordinary separation, and \code{subspace_budget} enables the intrinsic
+supplement. Square degrees are passed separately as \code{square_tests}.
+\code{preset_choices} intentionally restricts pivot branches;
+\code{modify_lp} can add user constraints. Coverage claims require those
+restrictions to be appropriate to the problem, not merely computationally
+convenient.
+
+\subsection{Interpreting an outcome}
+
+\begin{description}
+ \item[No surviving branches.] Subject to correct input data, valid cuts,
+ complete branch traversal, and trustworthy feasibility decisions, no
+ required extension passes that finite search. Since a global solution
+ would pass, such an exclusion can establish a lower bound.
+ \item[A finite-stage family.] It describes explicit searched components
+ and surviving necessary tests. It can require further degree extensions,
+ further restrictions of its parameter locus, and a global certificate.
+ \item[A global Hilbert-function certificate.] The separate full-basis
+ criterion of Section~\ref{sec:completion} establishes the target Hilbert
+ function in every degree for that family. Smoothability or a border-rank
+ decomposition still does not follow.
+\end{description}
+
+\code{make test} runs focused regression and exhaustive small-instance
+checks. \code{make audit} replays the paper cases using exact Z3
+feasibility and independent rank computations. These are strong checks
+of the tested situations, not a formal verification for arbitrary input.
+The experimental tangent/Hom routines and path-map experiments are not
+independent smoothability certificates.
+
+This document can be compiled directly with \code{pdflatex design.tex};
+it does not execute code or require Pweave or shell escape. It can remain
+the design account if the implementation later moves entirely to ordinary
+Python source. Such a source migration is separate from this document;
+the present build still derives \code{bapolar.py} from \code{bapolar.texw}.
+
+\begin{thebibliography}{9}
+\bibitem{CHL}
+A. Conner, A. Harper, and J. M. Landsberg,
+\emph{New lower bounds for matrix multiplication and $\det_3$},
+Forum of Mathematics, Pi \textbf{11} (2023), e17.
+\href{https://doi.org/10.1017/fmp.2023.14}{doi:10.1017/fmp.2023.14}.
+The published article supplies the border-apolarity context and fixed-ideal
+theorem; the algorithmic account here follows the current repository.
+
+\bibitem{audit}
+\begingroup\raggedright
+Repository implementation and audit notes, especially
+\code{audit/FOUNDATION.txt}, \code{audit/TRUNCATION.txt},
+\code{audit/LAZY_CUTS.txt}, \code{audit/SUBSPACE_CUTS.txt},
+\code{audit/COMBINATORIAL_CASES.txt}, \code{audit/MOD_AND_SQUARES.txt},
+\code{audit/SQUARE_CUTS.txt}, and \code{audit/SOLVER_UPDATE.txt}.
+These notes record investigations at different revisions; historical test
+totals and proposed future work should not be read as current defaults.
+\par\endgroup
+\end{thebibliography}
+
+\end{document}
