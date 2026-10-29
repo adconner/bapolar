@@ -2,7 +2,7 @@
   description = "Weak border apolarity: SageMath development and audit environment";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/9ca440cd0acccda37e3e00120918e1165028ff36";
+    nixpkgs.url = "github:NixOS/nixpkgs/31ecbaca1bdefa45dffc409f0250bd8039ea0010";
     # This is the working Pweave package used by the original shell.
     nixpkgs-pweave.url = "github:NixOS/nixpkgs/dd468156849bd7da0c93eec88d89cd5a7ea842b1";
   };
@@ -30,16 +30,15 @@
       };
 
       # Expose Pweave's commands without propagating its Python 3.12 packages
-      # into Sage's Python 3.13 environment or compiler flags.
+      # into Sage's Python environment or compiler flags.
       pweaveTools = pkgs.runCommand "bapolar-pweave-tools" { } ''
         mkdir -p "$out/bin"
         ln -s ${pweavePkgs.python3Packages.pweave}/bin/ptangle "$out/bin/ptangle"
         ln -s ${pweavePkgs.python3Packages.pweave}/bin/pweave "$out/bin/pweave"
       '';
 
-      tex = pkgs.texlive.combine {
-        inherit (pkgs.texlive)
-          scheme-small
+      tex = pkgs.texliveSmall.withPackages (
+        ps: with ps; [
           amscls
           amsmath
           amsfonts
@@ -48,8 +47,8 @@
           microtype
           geometry
           minted
-          ;
-      };
+        ]
+      );
 
       runtimeTools = [
         sage
@@ -94,7 +93,7 @@
         inherit (solvers) scip frobby;
       };
 
-      formatter.${system} = pkgs.nixfmt-rfc-style;
+      formatter.${system} = pkgs.nixfmt;
 
       checks.${system} = {
         tests =

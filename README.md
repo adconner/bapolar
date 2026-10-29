@@ -62,23 +62,29 @@ explicit `make audit` command.
 ## Dependency pins
 
 `flake.lock` records both nixpkgs revisions and their content hashes. The
-migration retains the previously tested numerical stack:
+main input is pinned to nixos-unstable as of 2026-10-27:
 
 | Component | Pin |
 | --- | --- |
-| SageMath / its Python | 10.7 / 3.13.8 |
+| SageMath / its Python | 10.9 / 3.14.8 |
 | Singular | Sage's matching 4.4.1 build |
-| SCIP optimizer | 9.2.4 |
-| SoPlex | 7.1.6 |
-| PaPILO | 2.2.0 |
-| PySCIPOpt source | Git tag `v5.6.0` |
-| Frobby | 0.9.5 |
+| SCIP optimizer | 10.0.3, `scipopt-scip` from nixpkgs |
+| SoPlex | 8.1.0, from nixpkgs |
+| PaPILO | 3.0.1, from nixpkgs |
+| PySCIPOpt | 6.3.0, built from the upstream Git tag |
+| Frobby | 0.9.9, from nixpkgs |
+| Z3 / its Python bindings | 5.1.0, from nixpkgs |
 | Pweave | 0.30.3, from the separately locked older nixpkgs |
 
-PySCIPOpt's pinned source reports `5.5.0` through `__version__`; the source tag
-and hash in [`nix/solvers.nix`](nix/solvers.nix) identify the dependency.
-That file retains the custom solver derivations. In this nixpkgs revision,
-the unrelated package named `scip` is a code-indexing tool.
+[`nix/solvers.nix`](nix/solvers.nix) selects the nixpkgs solver packages and
+packages PySCIPOpt, which is absent from this nixpkgs revision. The binding
+links against the same SCIP library as the command-line solver, and its
+upstream test suite runs during the package build. The unrelated nixpkgs
+package named `scip` is a code-indexing tool.
+
+The update's callback and mixed-variable compatibility fixes, along with
+the exact paper replay, are recorded in
+[`audit/SOLVER_UPDATE.txt`](audit/SOLVER_UPDATE.txt).
 
 PySCIPOpt and Z3 are installed into Sage's Python environment through Sage's
 package override. Pweave's older Python is exposed only through its commands,
@@ -87,9 +93,9 @@ to the working directory for Sage's `load`/`attach` workflow and disables
 user-site packages. Start it from the repository root.
 
 To change nixpkgs versions, edit the input revisions in `flake.nix`, then run
-`nix flake update` and `nix flake check -L`. Solver source versions and hashes
-are maintained in `nix/solvers.nix`. Sage and Singular must move together: the
-native extension uses Singular's internal interfaces. Include `flake.lock`
+`nix flake update` and `nix flake check -L`. The PySCIPOpt source version and
+hash are maintained in `nix/solvers.nix`. Sage and Singular must move together:
+the native extension uses Singular's internal interfaces. Include `flake.lock`
 and any new Nix files in Git so a checkout contains the complete environment.
 
 Nix command reference: [`nix develop`](https://nix.dev/manual/nix/stable/command-ref/new-cli/nix3-develop.html).

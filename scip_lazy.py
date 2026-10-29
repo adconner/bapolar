@@ -1,7 +1,7 @@
 """SCIP feasibility with globally valid integer cuts generated on demand.
 
 Attach a fresh Python constraint handler after copying the plain Sage model.
-PySCIPOpt 5.5 does not implement copying Python constraint handlers/constraints;
+PySCIPOpt 6.3 does not implement copying Python constraint handlers/constraints;
 use ``clone()`` here instead of copying an already instrumented SCIP model.
 """
 from copy import copy
@@ -39,8 +39,10 @@ class _FlagHandler(Conshdlr):
             target = self.model.createCons(self, sourceconstraint.name+'_t',
                                            initial=False, separate=False,
                                            propagate=False)
-            target.data = {'vars': [self.model.getTransformedVar(v)
-                                    for v in self.owner.variables.values()]}
+            # freeTransform() invalidates Python's transformed-variable
+            # wrappers before SCIP calls conslock() to remove their locks.
+            # Retain original variables: SCIP follows their live transforms.
+            target.data = {'vars': sourceconstraint.data['vars']}
             return {'targetcons': target}
         except BaseException as error:
             self._fail(error)
@@ -134,17 +136,34 @@ class LazyBinaryProgram:
     def __init__(self, lp, separator, statistics=None, *, use_callback=True,
                  cut_pool=None):
         self._base_lp = lp
-        self.lp = copy(lp)
-        self.model = self.lp.get_backend()._get_model()
-        self.model.freeTransform()
-        self.model.setEmphasis(SCIP_PARAMEMPHASIS.FEASIBILITY)
-        variables = self.model.getVars(transformed=False)
-        self.variables = {}
-        for key in self.lp.default_variable().keys():
-            entries = list(self.lp[key].dict().items())
+        source_backend = lp.get_backend()
+        pivot_names = {}
+        for key in lp.default_variable().keys():
+            entries = list(lp[key].dict().items())
             if len(entries) != 1 or entries[0][1] != 1:
                 raise ValueError('expected a single binary MIP variable')
-            variable = variables[entries[0][0]]
+            index = entries[0][0]
+            if not source_backend.is_variable_binary(index):
+                raise ValueError('lazy flag feasibility requires binary variables')
+            pivot_names[key] = source_backend.col_name(index)
+        self.lp = copy(lp)
+        backend = self.lp.get_backend()
+        self.model = backend._get_model()
+        self.model.freeTransform()
+        self.model.setEmphasis(SCIP_PARAMEMPHASIS.FEASIBILITY)
+        # SCIP groups copied columns by variable type and renumbers them.
+        # Sage's SCIPBackend.__copy__ retains the old MIP expressions while
+        # replacing its column list with that new order. Match unique original
+        # names and use the resulting native variables for every bound/value
+        # operation; self.lp retains ownership and the original pivot keys.
+        variables = {}
+        for variable in self.model.getVars(transformed=False):
+            variables.setdefault(variable.name, []).append(variable)
+        self.variables = {}
+        for key, name in pivot_names.items():
+            if not name or len(variables.get(name, ())) != 1:
+                raise ValueError('lazy pivot variables require unique nonempty SCIP names')
+            variable = variables[name][0]
             if variable.vtype() != 'BINARY':
                 raise ValueError('lazy flag feasibility requires binary variables')
             self.variables[key] = variable
@@ -318,17 +337,17 @@ class LazyBinaryProgram:
                 self._count('cuts_persisted')
 
     def get_min(self, key):
-        return int(self.lp.get_min(self.lp[key]))
+        return int(self.variables[key].getLbOriginal())
 
     def get_max(self, key):
-        return int(self.lp.get_max(self.lp[key]))
+        return int(self.variables[key].getUbOriginal())
 
     def set_min(self, key, value):
         self.make_modifiable()
         value = int(value)
         if value not in (0, 1):
             raise ValueError('binary bound required')
-        self.lp.set_min(self.lp[key], value)
+        self.model.chgVarLb(self.variables[key], value)
         self.psol.discard((key, 1))
         if value == 1:
             self.psol.add((key, 1))
@@ -338,7 +357,7 @@ class LazyBinaryProgram:
         value = int(value)
         if value not in (0, 1):
             raise ValueError('binary bound required')
-        self.lp.set_max(self.lp[key], value)
+        self.model.chgVarUb(self.variables[key], value)
         self.psol.discard((key, 0))
         if value == 0:
             self.psol.add((key, 0))

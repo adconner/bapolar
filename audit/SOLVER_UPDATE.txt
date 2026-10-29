@@ -1,0 +1,86 @@
+Solver dependency update (2026-10-29)
+====================================
+
+The main nixpkgs input now uses revision
+31ecbaca1bdefa45dffc409f0250bd8039ea0010 (nixos-unstable, 2026-10-27).
+SCIP 10.0.3, SoPlex 8.1.0, PaPILO 3.0.1, Frobby 0.9.9, and Z3 5.1.0
+come from nixpkgs. This removes the local native solver recipes. The SCIP
+optimizer is named scipopt-scip in nixpkgs; scip is a different project.
+
+PySCIPOpt is still absent from this revision, so nix/solvers.nix builds
+the upstream v6.3.0 tag against that same SCIP. Its Python interpreter and
+NumPy come from the same package set as Sage 10.9 / Python 3.14.8. Sage
+continues to supply its matching Singular build and native headers.
+The separate older Pweave input remains necessary for the existing
+literate-document workflow; its Python packages stay isolated from Sage.
+
+PySCIPOpt's full default upstream suite collected 583 cases: 464 passed,
+108 skipped, and 11 expected failures. No downstream test exclusions were
+added. The source and content hash are pinned in nix/solvers.nix.
+
+SCIP callback teardown crash
+---------------------------
+
+The first project regression run segfaulted in SCIPaddVarLocksType during
+freeTransform, in test_lazy_search. This was a SCIP integration fault,
+separate from the earlier Singular investigation in SINGULAR.txt.
+
+PySCIPOpt 6.3 invalidates cached transformed-variable Python wrappers
+before invoking native SCIPfreeTransform. Native teardown still calls
+conslock to remove the transformed constraint's locks. Our constrans
+callback retained those wrappers in the constraint's Python data, so the
+unlock callback passed a NULL variable pointer to SCIP.
+
+The handler now retains original-variable wrappers in both original and
+transformed constraint data. SCIPvarAddLocks follows an original variable
+to its live transformed variable internally. This preserves both lock
+directions and allows teardown to remove the same locks it installed.
+Skipping unlock callbacks would leave lock accounting incorrect.
+
+An independent minimal callback probe observed one positive lock callback
+at transformation and one negative callback at freeTransform per cycle.
+Twenty solve/reset cycles covering aggregated, fixed, loose, and negated
+variables returned original lock counts to (0,0) after every reset and
+allowed explicit model destruction. Existing lifecycle and lazy
+algebraic-search regressions also pass with this change.
+
+PySCIPOpt 6.3 still leaves Python constraint-handler copying unimplemented.
+Cloning must continue to copy the plain model and attach a fresh handler.
+
+References (versioned primary sources):
+https://github.com/scipopt/PySCIPOpt/blob/v6.3.0/src/pyscipopt/scip.pxi
+https://github.com/scipopt/PySCIPOpt/blob/v6.3.0/src/pyscipopt/conshdlr.pxi
+https://github.com/scipopt/scip/blob/v10.0.3/src/scip/var.c
+
+Mixed binary/integer column copies
+---------------------------------
+
+A separate mixed-variable check exposed a Sage SCIPBackend.__copy__
+assumption: the copied native model groups columns by variable type, but
+Sage retains linear expressions indexed in the input model's column order.
+Interleaving binary pivot and integer dimension columns can therefore make
+an old pivot index refer to an auxiliary integer after copying.
+
+LazyBinaryProgram now records pivot names through the original Sage
+backend before copying, resolves their unique names in the copied native
+model, and uses those variables directly for bounds and values. The copied
+Sage object retains ownership and pivot-key inventory; its column-indexed
+expressions are not used for bound updates. Empty or ambiguous pivot names
+raise an explicit error rather than choosing an arbitrary variable.
+
+The regression checks every binary assignment with interleaved bounded
+integer auxiliaries in both callback and resolve modes, including learned
+cuts, bound changes, clones, and preservation of auxiliary and input-model
+bounds. A separate case rejects duplicate pivot names. The focused
+lifecycle suite now has ten tests, all passing on the updated stack.
+
+Exact mathematical replay
+-------------------------
+
+Running make audit in a temporary source copy with the updated environment
+reproduced all five recorded cases: M222, M223, M233, M333, and det3. Their
+candidate counts, rational multiplication ranks, and complete (111)
+intersection-dimension signatures agree with audit/results.json. The
+finite outer-structure bounds for n=4 through n=24 remain unsatisfiable,
+and the asymptotic arithmetic checks pass. Historical result files were
+not overwritten by this environment validation.

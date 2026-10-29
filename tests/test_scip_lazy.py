@@ -40,6 +40,63 @@ class LazySCIPLifecycle(unittest.TestCase):
                     self.assertEqual(program.feasible(), expected,
                                      (callback, lower, upper))
 
+    def test_interleaved_integer_columns_preserve_pivots_bounds_and_clones(self):
+        for callback in (True, False):
+            lp = MixedIntegerLinearProgram(solver='SCIP')
+            lp.set_binary(lp.default_variable())
+            dimensions = lp.new_variable(integer=True, nonnegative=False)
+            x, s, y, t = lp['x'], dimensions['S'], lp['y'], dimensions['T']
+            lp.set_min(s, 0)
+            lp.set_max(s, 5)
+            lp.set_min(t, -1)
+            lp.set_max(t, 2)
+            lp.add_constraint(s == 3*x+2*y)
+            lp.add_constraint(t+s >= 2)
+            lp.add_constraint(t-y <= 1)
+            lp.set_objective(x+y)
+            backend = lp.get_backend()
+            names = {key: backend.col_name(next(iter(lp[key].dict())))
+                     for key in ('x', 'y')}
+            auxiliary_names = {backend.col_name(next(iter(variable.dict()))): bounds
+                               for variable, bounds in ((s, (0, 5)), (t, (-1, 2)))}
+            program = LazyBinaryProgram(lp, self.separator,
+                                        use_callback=callback)
+            self.assertEqual({key: variable.name for key, variable in
+                              program.variables.items()}, names)
+            self.assertTrue(program.feasible())
+            self.assertEqual(len(program.cut_pool), 1)
+            for bits in itertools.product((0, 1), repeat=2):
+                expected = sum(bits) == 1
+                for key, bit in zip(('x', 'y'), bits):
+                    program.set_min(key, bit)
+                    program.set_max(key, bit)
+                    self.assertEqual((program.get_min(key), program.get_max(key)),
+                                     (bit, bit))
+                self.assertEqual(program.feasible(), expected, (callback, bits))
+                clone = program.clone()
+                self.assertEqual(clone.feasible(), expected, (callback, bits))
+                if expected:
+                    expected_values = dict(zip(('x', 'y'), bits))
+                    self.assertEqual(dict(program.extend()), expected_values)
+                    self.assertEqual(dict(clone.extend()), expected_values)
+                auxiliaries = {v.name: v for v in program.model.getVars(False)
+                               if v.name in auxiliary_names}
+                for name, bounds in auxiliary_names.items():
+                    variable = auxiliaries[name]
+                    self.assertEqual((variable.getLbOriginal(), variable.getUbOriginal()),
+                                     bounds)
+                # Temporary bounds belong to the native copy, not the input.
+                for key in ('x', 'y'):
+                    self.assertEqual((lp.get_min(lp[key]), lp.get_max(lp[key])),
+                                     (0, 1))
+
+    def test_ambiguous_pivot_names_are_rejected(self):
+        lp = self.model()
+        backend = lp.get_backend()
+        backend.add_variable(integer=True, name=backend.col_name(0))
+        with self.assertRaisesRegex(ValueError, 'unique nonempty SCIP names'):
+            LazyBinaryProgram(lp, self.separator, use_callback=False)
+
     def test_learned_cuts_survive_transform_reset_and_clone(self):
         for callback in (True, False):
             program = LazyBinaryProgram(self.model(), self.separator,
