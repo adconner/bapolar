@@ -1,0 +1,70 @@
+M224 ordinary weak-border-apolarity check
+========================================
+
+The tested ordinary lower bound is 12; it does not meet the published border
+rank upper bound 13.  CHL, section 1, states the Koszul lower bound
+border_rank(M22n)>=3n and Smirnov's upper bound <=3n+1 for n<=7:
+
+https://www.cambridge.org/core/journals/forum-of-mathematics-pi/article/new-lower-bounds-for-matrix-multiplication-and-operatorname-det3/170334CE1BE6A9604BD4D941258326F3
+
+Reproduce:
+
+  sage -python audit/check_m224.py
+
+This uses matrixmult_ti(2,2,4), tensor factor dimensions (4,8,8), ordinary
+eager flag constraints, and exact Z3 integer pseudo-Boolean feasibility.
+The opt-in subspace budget is explicitly zero.  No square or derived-map cuts
+are used.  The JSON records source hashes, all candidate generator lists,
+parameter counts, and independent linear-algebra checks.
+
+At r=11 the (110) search is infeasible, proving border rank >=12.  At r=12:
+
+  pair   total families   parameter-free   one parameter   two parameters
+  AB           3                3               0                0
+  AC           3                3               0                0
+  BC         189              168              18                3
+
+The three AB and AC candidates have ideal dimensions 20 in their respective
+32-dimensional bilinear components. The 168 BC points have ideal dimensions
+52 in the 64-dimensional component.  For every returned point, separate exact
+QQ calculations verify apolarity, invariance under every raising operator,
+the required codimension, and both corresponding multiplication ranks.
+
+Rectangular (111) coupling
+-------------------------
+
+All three pair searches use the SAME original tensor coordinates.  Write
+
+  P=(I_AB^perp tensor C) intersection (I_AC^perp tensor B).
+
+The nine AB/AC choices have dimensions
+34,34,30,36,36,34,36,36,34 over QQ.  None alone excludes r=12.  After adding
+each of the 168 BC points, all 1512 triples are checked modulo 32003.  Full
+component ranks are verified after reduction, so the modular intersection
+dimension is an upper bound for its characteristic-zero counterpart.
+Every modular survivor is then recomputed over QQ.  Exactly 125 point
+triples pass the (111) necessary condition:
+
+  quotient dimension over QQ       number of triples
+             12                            65
+             13                            51
+             14                             7
+             15                             2
+
+An independent literal ideal-product matrix checks one surviving triple:
+its rows are the bilinear ideal generators multiplied by each missing-factor
+variable.  It has 528 rows and 256 columns and rank 244 over QQ and GF(32003),
+giving quotient dimension 12.  This confirms the rectangular permutation and
+annihilator-intersection calculation without relying on their implementation.
+
+The 21 positive-parameter BC families are recorded but not subjected to a
+family (111) rank calculation.  This is unnecessary for the present conclusion:
+125 exact parameter-free triples already survive the current necessary tests.
+These surviving triples do NOT establish border rank 12 or smoothability, and
+no claim is made that they satisfy every higher-degree ideal condition.
+They show that these ordinary pair and (111) tests do not prove lower bound 13.
+
+The first full run took about 59 seconds including all exact candidate checks
+and the complete point-triple scan.  tests/test_m224_rank.py independently
+checks rectangular embedding against literal multiplication over QQ, GF(2),
+and GF(3), with three different unequal factor dimension tuples.

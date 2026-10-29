@@ -10,6 +10,11 @@ FOUNDATION.txt audits the ordinary quotient/flag combinatorics, records the
 parallel-arrow correction, and gives exact examples of remaining pruning limits.
 LAZY_CUTS.txt compares optional SCIP callbacks and outer cut loops, with full
 search timings, and documents count-only basis construction improvements.
+SUBSPACE_CUTS.txt develops optional intrinsic intersection dimensions and
+parallel-map supplements; COMBINATORIAL_CASES.txt proves sufficient conditions
+for exact combinatorial decisions of the full finite quiver problem.
+M224.txt and M224-degree3.txt record an additional lower12/upper13 check and
+an explicit rank12 Borel-fixed apolar ideal through total degree three.
 
 The corrected implementation reproduces the five finite lower-bound
 computations below. It also reproduces all 21 finite M_<2nn> bounds for
@@ -42,7 +47,7 @@ by Git; make pys regenerates it. Fixes were made in the literate source.
 The preexisting experimental get_linear_program3, previously present only in
 the generated file, was preserved in the literate source.
 
-make test runs 96 focused algebra/regression checks. make audit writes
+make test runs 130 focused algebra/regression checks. make audit writes
 results.json, local-results.json, and sparse rational candidate bases in
 *-candidates.json alongside this report. Search progress goes to ignored
 *.log files. Timings and source hashes are in results.json.

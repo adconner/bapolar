@@ -147,7 +147,8 @@ if __name__ == '__main__':
                                       for name in ('bapolar.texw', 'misc.py', 'tensors.py', 'quiver_ip.py',
                                                    'multigraded_gb.py', '_multigraded_gb.pyx',
                                                    'lazy_flag_cuts.py', 'lazy_combinatorics.py',
-                                                   'scip_lazy.py')}})
+                                                   'scip_lazy.py', 'subspace_cuts.py',
+                                                   'quiver_maps.py', 'audit/exact.py')}})
     for name in args.case or ['M222', 'M223', 'M233', 'M333', 'det3']:
         case_result = run_case(name, args.relation_size_bound)
         if results_path.exists():

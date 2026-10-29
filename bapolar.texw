@@ -731,7 +731,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
     def get_ideals_for_tm(self, r, tms=[], tmcs=[], Jxi = None, lp_interval_length_bound=oo, 
                           preset_choices = {}, mod=None, simplify_existing=True, modify_lp = lambda lp: None, 
                           square_tests=[], cut_strategy='eager', cut_statistics=None,
-                          cut_node_limit=64):
+                          cut_node_limit=64, subspace_budget=0):
         if cut_strategy not in ('eager','lazy','hybrid','resolve'):
             raise ValueError("cut_strategy must be eager, lazy, hybrid, or resolve")
         if square_tests and cut_strategy != 'eager':
@@ -776,6 +776,11 @@ two and cached. The historical attribute \code{nvarsx} now equals
         else:
             from lazy_combinatorics import dimension_program
             lp = dimension_program(mod,r,tms,tmcs)
+        if subspace_budget:
+            from subspace_cuts import add_subspace_constraints
+            subspace_result = add_subspace_constraints(lp,mod,tms,tmcs,subspace_budget)
+            if cut_statistics is not None:
+                cut_statistics['subspaces'] = subspace_result.statistics
         modify_lp(lp)
         # bp = BinaryProgramSCIPReopt(lp)
         if cut_strategy == 'eager':
@@ -1632,6 +1637,7 @@ class JDat:
         return Q
     
     def get_linear_program2(self, tms, tmcs=(), relation_size_bound=oo, square_tests=()):
+        raise NotImplementedError('legacy subspace LP has invalid lattice assumptions; use get_linear_program(r,...) and subspace_cuts.add_subspace_constraints')
         Q = copy(self.get_quiver_representation(tms,tmcs))
         for v in Q:
             Q.set_vertex(v,set())
@@ -2280,6 +2286,7 @@ class JDat:
         return Q
     
     def get_linear_program_preserved_subspaces(self,tms,tmcs=()):
+        raise NotImplementedError('legacy preserved-subspace LP loses parallel maps and miscounts frozen quotients; use subspace_cuts.add_subspace_constraints')
         def subspaces_to_graph(Vs):
             g = DiGraph()
             cols = []

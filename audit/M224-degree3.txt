@@ -1,0 +1,86 @@
+An explicit full degree-three truncation for M224, r=12
+====================================================
+
+Yes: there is now a saved explicit Borel-fixed apolar ideal J whose quotient
+has the rank-12 target Hilbert function in EVERY multidegree of total degree
+at most three.  This includes the pure components, not just the mixed pairs
+and (111).  The concrete generators are in:
+
+  audit/M224-degree3-ideal.py
+
+Loading that file with Sage's Python defines its ring R and ideal J.  The
+ring has blocks (a0,...,a3), (b0,...,b7), (c0,...,c7), matching
+matrixmult_ti(2,2,4).  The JSON stores the same exact rational generators,
+construction provenance, source hashes, and full Hilbert-function table.
+
+Reconstruct and check:
+
+  sage -python audit/check_m224_degree3.py
+
+Check the saved generators independently, without any pivot search or GB:
+
+  sage -python audit/check_m224_degree3.py --verify-only
+
+Construction
+------------
+
+Start with the saved mixed quadratic triple indexed AB0, AC0, BC-point56 in
+M224-results.json.  Its (111) quotient dimension is exactly 12 over QQ.
+The missing pure B and C quadratic components are found with the ordinary
+exact-Z3 search, freezing this mixed core.  Each succeeds on the first
+parameter-free family.  Pure B checks degrees (030),(120),(021), and pure C
+checks (003),(102),(012).  Pure A quadratics must be zero, since their ambient
+dimension is only 10.
+
+The resulting 140 independent quadratic generators have dimensions
+
+    (200) (020) (002) (110) (101) (011)
+       0    24    24    20    20    52.
+
+For each cubic multidegree, form the literal products of these quadratics
+with the missing variables.  Their dimensions are at most the required ideal
+dimension.  Pad to the required dimension one highest-weight line at a time
+in the quotient.  This is an exact QQ kernel computation within a torus weight
+space, requiring each raising image to lie in the current ideal component.
+It gives explicit Borel-fixed extensions, rather than assuming that arbitrary
+linear complements are Borel stable.
+
+Exactly 22 additional cubic generators are needed:
+
+    multidegree   forced ideal dimension   new generators   final dimension
+       (300)                0                    8                 8
+       (030)              103                    5               108
+       (003)              100                    8               108
+       (012)              275                    1               276
+
+Every other cubic component already has the required ideal dimension.  Thus
+J has 162 generators in this presentation, all with rational coefficients.
+
+Independent verification
+------------------------
+
+The verifier reconstructs each degree component from literal products of the
+saved generators and computes its row space over QQ.  All 20 multidegrees of
+total degree <=3 satisfy
+
+    dim (S/J)_d = min(12, dim S_d).
+
+All ten cubic components have quotient dimension exactly 12.  Degree-one
+dimensions are (4,8,8); the (200) quotient dimension is 10; all other quadratic
+components have quotient dimension 12.  The verifier also checks that every
+generator is multigraded and torus weight homogeneous, directly differentiates
+the tensor to check apolarity, checks all 1296 raising images of the generators,
+and checks 2800 multiplication inclusions between the components through
+degree three.
+
+Since apolarity is an ideal condition and raising operators act as derivations,
+these generator checks also show that the globally generated ideal is apolar
+and Borel fixed.  Its target Hilbert function is certified only through total
+degree three.  We have not shown that its higher components have the target
+Hilbert function, that it is saturated, or that it is smoothable; this is not
+an upper bound of 12 for the tensor's border rank.
+
+The first construction and verification took about 12 seconds; checking the
+saved ideal alone took about 5 seconds.  tests/test_m224_degree3.py verifies
+the saved ideal and confirms that omitting the eight pure A cubic generators
+is detected.  No production source was changed for this construction.

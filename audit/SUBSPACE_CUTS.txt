@@ -1,0 +1,239 @@
+Intrinsic subspace dimensions and stronger ordinary cuts
+2026-10-29
+
+The monomial flag is a coordinate chart, not the only useful source of
+dimension constraints. This extension retains every existing flag constraint
+and adds selected traces of the unknown ideal components on map-defined
+subspaces. The new constraints are necessary conditions, not a general
+decision procedure for realizability or smoothability.
+
+Implementation and usage
+
+  stats = {}
+  families = list(ba.get_ideals_for_tm(
+      r, tms, tmcs, mod=core, subspace_budget=16,
+      cut_strategy='eager', cut_statistics=stats))
+
+subspace_budget defaults to zero. A positive value enables subspace_cuts.py
+and caps the GLOBAL number of additional subspaces/variables beyond the
+existing coordinate prefixes. It is not a per-vertex cap. A bounded pass
+through transports and lattice pairs uses at most 8*budget tests of each
+kind; universal individual/joint map bounds are also emitted. Even a small
+variable budget can therefore add many rows. Details are in stats['subspaces'].
+
+The direct helper is:
+
+  add_subspace_constraints(lp, data, tms, tmcs=(), budget=16, quiver=None)
+
+data is the actual JDat frozen quotient. Optional supplied arrows must be
+globally implied maps in these same quotient coordinates. The return object
+exposes spaces, expressions, integer variables, and statistics for inspection.
+
+Auxiliary integer variables use a separate MIP family. The ordinary binary
+pivot keys, DFS bound interface, and callback cuts retain their meaning.
+audit/exact.py now supports those integer columns while preserving its fast
+pseudo-Boolean path for constraints involving only bits. Continuous columns
+are rejected explicitly by that independent exact audit.
+
+Dimension variables and proofs
+
+At a weight/degree vertex v, let V_v be the supplied ambient quotient and
+U_v the unknown ideal component modulo the frozen core. For a tracked
+subspace S <= V_v set
+
+  z_v(S) = dim(U_v intersect S),       k_v = dim U_v.
+
+For the coordinate prefix F_i of the existing ordered basis,
+z_v(F_i) equals the sum of the first i pivot bits: each search row has its
+last nonzero coordinate at its pivot. These values are expressions, so they
+do not introduce new variables. Every other tracked space gets an integer
+variable between zero and its ambient dimension. In particular z(0)=0 and
+z(V)=k, where k is the existing quotient-pivot sum, not an unquotiented count.
+
+Nested bounds and supermodularity:
+
+  S <= T:  0 <= z(T)-z(S) <= dim T-dim S,
+  z(S)+z(T) <= z(S intersect T)+z(S+T).
+
+The second inequality is generally NOT an equality: (U intersect S)+
+(U intersect T) can be properly contained in U intersect (S+T). The first
+bounds with S=0 or T=V also give the usual Grassmann dimension bounds.
+
+For an arrow A:V_v -> V_w with A(U_v) <= U_w, rank-nullity gives
+
+  z_v(S)-z_v(S intersect ker A) <= z_w(A S).
+
+For target spaces T <= T', the induced quotient map is injective, giving
+
+  z_v(A^-1 T')-z_v(A^-1 T) <= z_w(T')-z_w(T).
+
+Important special cases are
+
+  k_v-z_v(ker A) <= z_w(im A),
+  z_v(A^-1 T)-z_v(ker A) <= z_w(T),
+  z_w(T) <= z_v(A^-1 T)+k_w-k_v.
+
+For an invertible arrow with k_v=k_w these identify the transported traces
+exactly. For all incoming arrows, put W=sum im A and N=sum dim(source),
+counting parallel source copies separately. The concatenated map gives
+
+  sum k_source - z_w(W) <= N-dim W.
+
+For outgoing arrows with K=intersection ker A, the stacked map gives
+
+  k_v-z_v(K) <= sum k_target.
+
+All proofs concern the actual quotient maps and are independent of rank,
+temporary bounds, or a choice of unknown coefficients. Tracked spaces need
+not be contained in U or preserved by U: only their intersection dimensions
+are constrained. Inferring containment merely from the existence of a
+canonical space, or from one feasible auxiliary assignment, would be wrong.
+
+Choice of spaces and parallel arrows
+
+The current seeds are coordinate prefixes, individual and joint images and
+kernels, followed by bounded images/preimages and sums/intersections. Larger
+and branching vertices receive seed priority. Full sum/intersection closure
+over QQ can be infinite and is not attempted.
+
+quiver_maps.py adds a bounded row-reduced basis of spans of ORIGINAL parallel
+maps. Each new map includes an exact linear-combination certificate. If every
+A_i maps U into W, every sum c_i*A_i does too. These supplement the intrinsic
+dimension constraints only: original eager/lazy stars and their budgets are
+unchanged. Replacing or enlarging those stars can lower the eager generator's
+automatic relation-size cap, or dilute a lazy node budget, and lose old cuts.
+
+For example, the maps I and I+E12 require the same pair of lines. Their last-
+pivot line charts pass every original ordinary flag inequality although they
+have no common compatible lines. Adding E12 gives ker=im=<e1>, so
+
+  k_source-z_source(<e1>) <= z_target(<e1>)
+
+immediately contradicts the two last-pivot patterns. This occurs in an ACTUAL
+apolar frozen quotient, not just an abstract quiver:
+
+  T=(x+y)^3,
+  K=((x-y)^2-y*z, (x-y)*z, z^2), r=2,
+  searched degree 1, checked degree 2.
+
+Its actual ordered quotient bases are [z,x-y] and [yz,xy-y^2]; the two nonzero
+multiplication maps are exactly I and I+E12. The genuine completion
+(z,(x-y)^2) remains. Thus the supplement strictly increases pruning power,
+including with nontrivial mod, even if all original flag cuts were generated.
+
+The intersection variables themselves can be strictly stronger even without
+any derived arrows. Consider a four-vertex fork/diamond with requested
+dimensions (1,1,1,1), ambient dimensions (1,2,2,2), and arrows
+
+  X -> U: 1 maps to e2,    X -> V: 1 maps to e2,
+  U -> W: I,              V -> W: I+E12.
+
+The all-last-pivot pattern passes EVERY local ordinary flag inequality.
+But the first two arrows force U=V=<e2>; the last two force W to contain
+both e2 and e1+e2. Traces on these two intrinsic lines, together with
+supermodularity, force dim W>=2. The new helper rejects the pattern.
+tests/test_intrinsic_strictness.py checks unlimited local separation, exact
+auxiliary infeasibility, and independent finite-field subspace enumeration.
+Thus the benefit is not merely a different flag order or more parallel maps.
+
+Two-step path discovery, extra cancellation combinations, and independent
+supplemental flag stars remain an audit experiment in derived_maps.py.
+They add valid cuts, but measured improvements in node counts did not repay
+their construction/evaluation cost. See DERIVED_MAPS.txt and derived-results.json.
+
+Measured cost
+
+Run sage -python audit/benchmark_subspace_cuts.py. Each run constructs a fresh
+problem, times complete enumeration with native compilation warmed, and then
+compares actual rational subspaces against its eager reference outside the
+timer. The first full comparison is a SINGLE run per configuration, with
+callback node budget 32 and all source hashes recorded in subspace-results.json.
+
+  Case/strategy    budget 0   budget 4   budget 16    seconds
+  M222 eager        0.250      0.381      0.478
+  M333 eager        7.201      9.632      9.474
+  M333 hybrid      10.033     12.256     12.824
+  det3 eager       25.331     32.800     34.856
+  det3 hybrid      19.134     21.342     22.411
+
+All 36 configurations return identical rational candidate subspaces. The
+new model is stronger, but this first bounded seed policy is slower on these
+paper cases. It remains opt-in. For M333, budget16 adds 16 variables and
+2,783 rows; det3 adds 16 variables and 1,867 rows. Neither has original
+parallel arrows needing the cheap span supplement.
+
+This distinguishes mathematical power from runtime performance. The next
+performance step should select constraints by demonstrated violations or
+activity, rather than install the entire bounded profile everywhere. One
+option is a Benders-style oracle: keep a richer CONTINUOUS dimension LP
+outside the master MIP, and project a proved infeasibility certificate to
+a cut on pivot bits. A feasible continuous dimension profile still proves
+nothing about actual subspaces, and omitting integrality weakens pruning;
+an integer-only obstruction requires a separate valid certificate. Such a
+projection oracle is a proposal, not implemented here.
+
+Additional sound classes not implemented
+
+Loewy-type layers are natural extra choices: recursively sum incoming images
+and intersect outgoing preimages of prior layers. Selected pair/triple arrow
+families give intermediate common kernels/image sums, between individual and
+all-arrow bounds. These can be generated only for promising branches.
+
+For fixed subspaces, q(S)=dim S-z(S) is the dimension of the image of S in
+V/U. Hence linear rank inequalities, including Ingleton on four selected
+subspaces and higher-variable inequalities, become additional linear cuts.
+They require the appropriate sums to be tracked; enumerating all tuples
+would defeat the cheap-cut objective. Ordinary submodularity alone does not
+characterize linear representability. Primary references:
+https://arxiv.org/abs/0910.0284
+https://arxiv.org/abs/0905.1519
+
+When the problem is completely combinatorial
+
+See COMBINATORIAL_CASES.txt for proofs and tested certificate utilities.
+Useful sufficient cases include:
+
+* Every AMBIENT weight space has dimension at most one: only zero/full
+  choices remain, and nonzero arrow implications plus dimension counts are exact.
+* A distinct-weight torus preserves the ENTIRE closed finite quiver problem:
+  every nonempty solution variety has a coordinate fixed point. Thin-summand
+  decompositions, including type-A interval decompositions, supply such cases.
+* Exact lower/upper-space propagation leaves all residual maps zero. The
+  remaining solutions are independent Grassmannians, so interval dimensions
+  decide existence. audit/quiver_certificates.py returns actual witnesses.
+* An acyclic representation is rigid: Schofield's recursive generic-dimension
+  criterion decides existence. The recursion need not be fast; this is not an
+  enabled optimization and does not settle arbitrary framed/frozen branches.
+
+These are existence results for the WHOLE specified finite problem. A local
+(110) torus does not permit dropping noncoordinate families before (111)
+unless it extends to the entire coupled problem. Nor does a torus-limit
+argument decide an individual open Schubert chart or all later ideal degrees.
+Requested lines in higher-dimensional spaces are NOT the multiplicity-free
+ambient case. General quiver Grassmannians can realize every projective
+variety, even with acyclic quivers and requested dimensions <=1:
+https://arxiv.org/abs/1204.5730
+
+Legacy experimental code and validation
+
+get_linear_program2 and get_linear_program_preserved_subspaces now fail
+explicitly instead of entering uncertified code. The legacy implementations
+lose or fail on parallel edges, omit rank arguments, miscount nonzero frozen
+quotients, and use binary increments for arbitrary poset covers. Their
+sum-closed families need not have true meets, so a poset diamond need not
+justify a subspace inequality. The new helper uses actual intersections and
+sums, arbitrary integer dimensions, and separate monotonicity inequalities.
+
+Independent witness tests assign the ACTUAL dim(U intersect S) at every
+tracked space and check every generated row, including noncoordinate planes
+and a nonmonomial frozen core. Search tests compare all four SCIP strategies
+and exact Z3 lifting with exhaustive finite-field enumeration, including zero
+parameter fibers. Parallel-map certificates are checked on all 256 pairs of
+2x2 binary matrices. These are separate from the unchanged-default paper
+replay and the standalone M224 checks.
+
+Final validation: all 130 tests pass. A fresh five-case exact paper replay
+preserves all candidate counts and certified ranks. M224 additionally has an
+explicit Borel-fixed apolar ideal with the rank12 target Hilbert function in
+all multidegrees through total degree three; see M224-degree3.txt. This does
+not establish the higher-degree Hilbert function or smoothability.

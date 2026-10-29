@@ -1,0 +1,160 @@
+Exact combinatorial cases for the finite quiver problem
+=====================================================
+
+Scope
+-----
+audit/quiver_certificates.py is an optional audit utility, not an enabled
+search optimization.  Its objects are fixed exact arrow matrices F_a:V_s->V_t,
+requested dimensions d_v, and optional closed constraints L_v <= U_v <= H_v.
+The question is whether subspaces U_v of those dimensions obey every arrow.
+
+Every claim below concerns the WHOLE supplied finite problem.  A certificate
+for a local (110)/(210) quiver cannot justify keeping only its coordinate
+points before a later (111) test: the same torus must preserve the entire
+coupled problem.  A Schubert cell is locally closed, and a torus limit can
+leave that cell.  Arbitrary parameter-family or fixed-Jxi branches need their
+own invariant closed constraints.  Neither certificate establishes an ideal's
+full Hilbert function, saturation, or existence of later-degree extensions.
+
+1. Intrinsic bounds, and a complete residual-zero case
+----------------------------------------------------
+For each arrow F:s->t, update
+
+    L_t <- L_t + F(L_s),        H_s <- H_s intersect F^{-1}(H_t).
+
+Every possible solution remains between these bounds.  Reject if L_v is not
+contained in H_v, dim L_v>d_v, or dim H_v<d_v.  If dim L_v=d_v, pin H_v=L_v;
+if dim H_v=d_v, pin L_v=H_v.  Repeat to a fixed point.  Each strict update
+increases a lower dimension or decreases an upper dimension, so at most
+2*sum_v dim V_v strict updates occur.  The implementation accepts any exact
+field and returns an actual witness for every positive certificate.
+
+At a consistent fixed point, both L and H are subrepresentations.  If every
+induced map H_s/L_s -> H_t/L_t is zero, equivalently F(H_s)<=L_t, every choice
+
+    U_v/L_v in Gr(d_v-dim L_v, H_v/L_v)
+
+works independently.  Thus the dimension intervals decide existence exactly
+in this case.  Otherwise the result is UNKNOWN, not acceptance or rejection.
+These statements are elementary image/preimage and dimension arguments.
+
+Kernels, images, forced sums, intersections and preimages depend on the actual
+maps, not on a chosen coordinate flag.  They can be carried through basis
+changes, and can expose a forced noncoordinate line that monomial flags miss.
+They are intrinsic to the supplied map family and bounds; an unbounded closure
+of all sums/intersections is neither necessary nor promised to be finite.
+
+2. Distinct-weight diagonal torus certificate
+--------------------------------------------
+Choose integer weights lambda_v,i, distinct within each vertex, and an integer
+delta_a for every arrow.  Require, at every nonzero matrix entry,
+
+    lambda_t,j - lambda_s,i = delta_a.
+
+Then g_v(t)=diag(t^lambda_v,i) satisfies
+g_t(t) F_a g_s(t)^{-1}=t^delta_a F_a.  Hence it preserves the arrow conditions.
+The utility also requires the optional lower and upper bounds to be preserved.
+The solution variety is closed in a product of Grassmannians, hence projective.
+A nonempty invariant projective variety has a torus-fixed point, obtained by
+taking the limit of an orbit as t tends to zero.  Distinct vertex weights make
+each fixed subspace a sum of coordinate lines.  Consequently existence is
+equivalent to a coordinate solution: choose d_v basis vectors at each vertex,
+and require successor closure along every nonzero matrix entry, together with
+the frozen bounds.  This proves existence, not a parametrization of all points.
+
+The detector works over QQ.  The weight equations are rational linear equations.
+A distinct-weight solution exists precisely when no within-vertex difference
+vanishes on the whole nullspace: finitely many proper rational hyperplanes
+cannot cover it.  A moment-curve search with an explicit root-count bound finds
+a rational solution, which is scaled to integers.  A separate verifier checks
+all integer differences, all arrow entries, and every frozen bound directly.
+No certificate means no conclusion; another basis or a torus mixing parallel
+arrows might work.  Changing bases must respect the original weight-space
+decomposition when that remains part of the problem.
+
+This is the same compatible-grading mechanism used by Cerulli Irelli,
+Theorem 1 and its proof, for coordinate fixed points of quiver Grassmannians:
+https://www.math.unipd.it/~gcerulli/index_files/String.pdf
+
+Monomial matrices alone are insufficient: the parallel maps I and swap on
+k^2 have common eigenlines spanned by (1,1) (and (1,-1) in characteristic not
+two), but no common coordinate line.  The grading detector correctly fails.
+Even a successful local grading must be checked again after adding maps.
+
+An optional stronger certificate could ask a diagonal torus to normalize the
+SPAN of parallel arrows instead of rescaling each arrow separately.  Over QQ,
+the infinitesimal equations D_t A-A D_s in span(arrows) are linear, and integer
+diagonal D implies torus normalization by its eigenspace decomposition.  This
+stronger detector is not implemented.  A modular Lie-normalizer computation
+alone would be unsafe because distinct integer weights can coincide mod p.
+
+3. Thin summands, type A, and carefully restricted tree results
+--------------------------------------------------------------
+If a representation decomposes into thin summands (each summand has dimension
+at most one at every vertex), scale its summands by distinct weights.  This
+commutes with all arrows and gives distinct weights within each vertex.
+Therefore it gives the preceding complete existence test in a decomposition
+basis.  Every type-A representation is a sum of interval representations, so
+this applies to the full fixed type-A quiver problem.  It does not validate
+discarding noncoordinate intermediate solutions before later coupling maps.
+
+A tree-shaped coefficient graph or exceptionality alone does not make every
+chart coordinate-combinatorial.  Lorscheid's Theorem 4.1 proves a stronger
+per-chart result only under its ordered-polarization and unique-maximal-pair
+hypotheses: the cells are affine and nonempty exactly for EXTREMAL successor
+closed subsets.  These are stronger hypotheses and a different closure rule
+than ordinary support successor closure.  Example 4.6 demonstrates the latter
+distinction.  No such theorem is assumed by the current implementation.
+https://msp.org/ant/2015/9-6/ant-v9-n6-p02-s.pdf
+
+4. Optional rigid-representation criterion (not implemented)
+------------------------------------------------------------
+For a fixed representation M of an acyclic path quiver over an algebraically
+closed characteristic-zero field, Ext^1_Q(M,M)=0 implies that its orbit is open
+in the irreducible affine space Rep_Q(dim M).  The universal subrepresentation
+incidence projection is proper.  If its image contains that open orbit, it is
+all of Rep_Q(dim M).  Thus the subdimension vectors of a rigid M are exactly
+the generic, equivalently universal, subdimension vectors.
+
+Writing <x,y>=sum_v x_v*y_v-sum_(a:s->t) x_s*y_t, Schofield's recursive criterion
+is: e is a generic subdimension of d iff <f,d-e> >= 0 for every generic
+subdimension f of e.  Base cases are 0 and the full dimension vector.  This
+gives an exact combinatorial existence decision for rigid M, but its recursion
+can be exponential.  Rigidity itself is an exact rank test: the cokernel of
+
+    delta: direct_sum End(V_v) -> direct_sum Hom(V_s,V_t),
+    delta(X)_a = X_t F_a - F_a X_s
+
+is Ext^1_Q(M,M).  Failure of rigidity gives no conclusion.  Closed frozen bounds
+must be encoded and rigidity checked for that ENTIRE framed problem; rigidity
+of an unframed quiver does not settle arbitrary fixed bounds.  Ext vanishing
+for a relation algebra alone does not justify the affine-open-orbit argument.
+
+Primary sources: Caldero--Reineke, Section 4.2 (proper incidence/open orbit),
+and Franzen--Petrella--Webb, Theorem 2.6 (Schofield's recursion, with references
+to his original Theorems 3.3 and 5.4):
+https://math.univ-lyon1.fr/~caldero/quiver-grass.pdf
+https://borowiecki.dev/pdf/2506.20568
+https://doi.org/10.1112/plms/s3-65.1.46
+
+There can be no blanket geometric simplification from acyclicity, Schurian
+ambient representations, or a thin REQUESTED dimension vector: every projective
+variety occurs even under those conditions (Reineke, Theorem 0.1).  Thin ambient
+summands in Section 3 are a substantially stronger assumption.
+https://arxiv.org/abs/1204.5730
+
+Verification
+------------
+sage -python -m unittest discover -s tests -p test_quiver_certificates.py -v
+
+Twelve tests pass.  Independent GF(2) enumeration checks all 256 pairs of 2x2
+arrows at requested dimensions (1,1), all 144 pairs of consistent lower/upper
+intervals for a two-arrow 2-cycle (including noncoordinate bounds), and all
+nine requested dimension pairs for every 0/1 two-arrow representation receiving
+a rational grading certificate.  Positive certificates include explicit
+noncoordinate-bound residual-zero witnesses and interval-decomposition examples.
+
+On the existing benchmark core_bad and core_positive quotient quivers, the
+diagonal grading detector succeeds (2 vertices, respectively 3 and 2 arrows).
+On the M222 110/210/120 quiver it gives no certificate in the current bases
+(60 vertices, 116 arrows).  These observations do not alter production search.

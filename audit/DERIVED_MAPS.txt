@@ -1,0 +1,101 @@
+Exact derived-arrow supplements (experimental)
+=============================================
+
+audit/derived_maps.py is an isolated helper, not an enabled default or a
+change to the ordinary paper replay.  It discovers necessary additional
+containments from ordinary arrows: two-step products BA and sparse linear
+combinations A-cB of parallel maps.  Each map records exact provenance in the
+original arrows.  If A(U)<=V and B(V)<=W, then BA(U)<=W.  If A(U)<=W and
+B(U)<=W, then (A-cB)(U)<=W.  These facts apply over every extension of the
+ground field, including at parameter values equal to zero.  No square tests,
+Groebner completion, or probabilistic rank tests are involved.
+
+The prototype retains every original star unchanged.  Additional small stars
+are assembled separately for ordered endpoint pairs receiving a derived map.
+Appending maps to the old eager stars is unsafe as a strengthening strategy:
+the automatic search_bound=500 can lower the permitted relation size as the
+number of columns increases.  A fixed lazy node budget can likewise search
+less of an enlarged star.  Independent supplements avoid both regressions.
+
+The default policy tries at most 8192 original two-step paths and 4096 pairs
+of parallel original/path maps.  For each pair, it tries the finitely many
+coefficients c that cancel an overlapping nonzero entry.  It keeps products
+that lose rank across the middle vertex and combinations that reduce rank or
+support relative to both constituent maps.  Exact scalar-normalized matrix
+keys deduplicate proportional maps.  The selection caps are 64 new maps
+globally, 2 per ordered endpoint pair, and 8 per source/target vertex.  Maps
+whose full image and kernel already occur at those endpoints are skipped.
+These tests are heuristics for selecting valid extra maps, not completeness
+claims or equivalences between flag families.  In particular, identical full
+image and kernel do not imply identical flag cuts, and an important rank drop
+need not cancel an individual matrix entry.  No search over the whole span
+of a parallel arrow space is claimed.
+
+A concrete strict strengthening in an actual BA quotient
+-------------------------------------------------------
+
+Take T=(x+y)^3 in three variables, trivial torus and raising operators, and
+the valid homogeneous frozen core
+
+  K=((x-y)^2-yz, (x-y)z, z^2).
+
+For rank r=2, search degree 1 and check degree 2.  The actual ordered bases
+produced by JDat are [z,x-y] and [yz,xy-y^2].  Multiplication by y and x gives
+I and I+E12; multiplication by z is zero.  The unrestricted ordinary LP
+accepts source and target lines whose last pivot is the second basis vector.
+Writing these lines as (u,1) and (v,1), the two containment equations are
+u=v and u+1=v, so that chart is empty over every field extension.
+
+The parallel-map difference E12 has one nonzero entry.  Its flag cut excludes
+that chart immediately.  The genuine completion (z,(x-y)^2) remains, and
+both ordinary and supplemented searches return exactly that one ideal.  This
+test uses the production get_quiver_representation and get_vss order, not
+arbitrary coordinate changes.  It shows that the new cuts can be strictly
+stronger even when all original flag inequalities are generated.
+
+Fresh end-to-end performance
+---------------------------
+
+Run:
+
+  sage -python audit/benchmark_derived_maps.py
+
+The helper is not enabled in production; this driver adds eager cuts through
+modify_lp and temporarily adds supplemental stars to the optional oracle.
+The existing eager/hybrid stars and all ordinary algebra checks are retained.
+hybrid here uses node_limit=32, supplemental relation bound 1; eager uses
+supplemental relation bound 4.  Both use the default 64-map discovery policy.
+Native compilation was warmed up before timing.  Results include fresh
+quotient construction, map discovery, cut construction, and the full search.
+These are one-run exploratory measurements, not stable speedup claims.
+
+                 ordinary       supplemented       new maps
+  M333 eager        7.32 s          8.07 s              54
+  M333 hybrid      10.25 s         11.08 s              54
+  det3 eager       24.13 s         25.54 s              60
+  det3 hybrid      19.04 s         19.95 s              60
+
+All actual output-subspace signatures match: eight M333 candidates and four
+det3 candidates.  M333 hybrid branch-and-bound nodes decrease 80 to 70 and
+det3 decrease 235 to 190, but the numbers of bound-change solves remain 162
+and 218.  Discovery and extra checking exceed the saved work.  No new maps
+are selected for the existing core_bad/core_positive examples, whose outputs
+also match.  audit/derived-results.json records the full run statistics.
+
+The original M222/M333/det3 quivers have no parallel arrows, so original-arrow
+linear combinations alone cost little but cannot improve those paper cases.
+Path closure creates 167/4338/2109 novel projective maps respectively before
+selection.  Blindly adding all of them would be far larger than this bounded
+experiment.  A promising use is cheap parallel-arrow cancellation for a
+nonmonomial frozen core, or feeding a small selection of derived image/kernel
+subspaces into a separate dimension-variable relaxation.  The measured
+two-path policy should remain experimental rather than replacing the default.
+
+Validation
+----------
+
+tests/test_derived_maps.py checks projective deduplication and caps; exact
+recursive provenance; preservation of every compatible subspace triple over
+GF(3) in a small nontrivial quiver; the I/I+E12 obstruction over QQ, GF(2),
+and GF(3); a composition-only incompatibility at a shared middle line; and
+the actual nonmonomial BA quotient above with its retained valid completion.

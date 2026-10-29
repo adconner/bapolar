@@ -1,4 +1,4 @@
-"""Exact Boolean feasibility for auditing the search's integer inequalities."""
+"""Exact pivot feasibility, allowing bounded integer dimension auxiliaries."""
 import z3
 
 
@@ -11,6 +11,7 @@ class ExactBinaryProgram:
         self.keys = list(lp.default_variable().keys())
         self.variables = {}
         by_index = {}
+        backend = lp.get_backend()
         self.lower = {}
         self.upper = {}
         for key in self.keys:
@@ -18,22 +19,50 @@ class ExactBinaryProgram:
             if len(entries) != 1 or entries[0][1] != 1:
                 raise ValueError('expected a single binary variable')
             index = entries[0][0]
+            if not backend.is_variable_binary(index):
+                raise ValueError('expected binary pivot variables')
             self.variables[key] = by_index[index] = z3.Bool('x%d' % index)
             self.lower[key] = int(lp.get_min(lp[key]))
             self.upper[key] = int(lp.get_max(lp[key]))
         self.solver = z3.Solver()
+        # Auxiliary dimensions live in a separate MIP variable family. Keep
+        # them out of the pivot interface, but include every column exactly.
+        for index in range(backend.ncols()):
+            if index in by_index:
+                continue
+            if backend.is_variable_binary(index):
+                by_index[index] = z3.Bool('x%d' % index)
+            elif backend.is_variable_integer(index):
+                by_index[index] = z3.Int('d%d' % index)
+            else:
+                raise ValueError('exact audit requires integer variables')
+            variable = by_index[index]
+            value = z3.If(variable, 1, 0) if z3.is_bool(variable) else variable
+            for bound, lower_bound in ((backend.variable_lower_bound(index), True),
+                                       (backend.variable_upper_bound(index), False)):
+                if bound is not None:
+                    if int(bound) != bound:
+                        raise ValueError('nonintegral auxiliary bound')
+                    self.solver.add(value >= int(bound) if lower_bound else value <= int(bound))
         for lo, (indices, coefficients), hi in lp.constraints():
             if any(int(c) != c for c in coefficients):
                 raise ValueError('nonintegral Boolean constraint')
             terms = [(by_index[i], int(c)) for i, c in zip(indices, coefficients)]
+            boolean = all(z3.is_bool(variable) for variable, _ in terms)
+            if not boolean:
+                total = z3.Sum([coefficient*(z3.If(variable, 1, 0)
+                                             if z3.is_bool(variable) else variable)
+                                for variable, coefficient in terms])
             if lo is not None:
                 if int(lo) != lo:
                     raise ValueError('nonintegral lower bound')
-                self.solver.add(z3.PbGe(terms, int(lo)) if terms else z3.BoolVal(0 >= lo))
+                self.solver.add((z3.PbGe(terms, int(lo)) if terms else z3.BoolVal(0 >= lo))
+                                if boolean else total >= int(lo))
             if hi is not None:
                 if int(hi) != hi:
                     raise ValueError('nonintegral upper bound')
-                self.solver.add(z3.PbLe(terms, int(hi)) if terms else z3.BoolVal(0 <= hi))
+                self.solver.add((z3.PbLe(terms, int(hi)) if terms else z3.BoolVal(0 <= hi))
+                                if boolean else total <= int(hi))
 
     def get_min(self, key):
         return self.lower[key]
