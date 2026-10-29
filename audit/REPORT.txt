@@ -38,7 +38,7 @@ by Git; make pys regenerates it. Fixes were made in the literate source.
 The preexisting experimental get_linear_program3, previously present only in
 the generated file, was preserved in the literate source.
 
-make test runs 58 focused algebra/regression checks. make audit writes
+make test runs 59 focused algebra/regression checks. make audit writes
 results.json, local-results.json, and sparse rational candidate bases in
 *-candidates.json alongside this report. Search progress goes to ignored
 *.log files. Timings and source hashes are in results.json.

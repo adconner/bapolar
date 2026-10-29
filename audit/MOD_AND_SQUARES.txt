@@ -105,6 +105,37 @@ false exclusion. Quotienting by K for the square itself would lose important
 core products and would be incorrect. A possible future optimization is
 to build square information modulo K^2 with explicit mixed core products.
 
+The quotient-aware combinatorial square machinery is still unimplemented.
+In particular, get_linear_program_except_r still rejects square_tests with
+nonzero mod. The public get_linear_program deliberately passes an empty
+square-test list to that structural builder when the core is nonzero, then
+adds the ambient square-rank bounds itself. The fixed-point search checks
+those bounds using the full J^2. This is an ambient fallback, not an
+implementation of the missing quotient product inequalities.
+
+The distinction matters: in S/K the square of I/K is (I^2+K)/K. Its quotient
+has lost K/(K intersect I^2), as the exact sequence shows:
+
+  0 -> K/(K intersect I^2) -> S/I^2 -> S/(I^2+K) -> 0.
+
+The dimension of the missing term cannot be replaced by dim K or inferred
+from the ordinary quotient Hilbert function. Thus the cancellation of K in
+the ordinary mod dimension formula does not extend to square tests.
+
+A nonmonomial parameter regression checks this distinction. For T=ac+bd,
+take K=(a^2-b^2,c^2-d^2) and
+
+  J(t)=K+(ac-bd+t*(ad+bc),ad-bc).
+
+In degree (2,2), the actual full-square quotient has dimension six at t=0
+and five at t=1,2,-1; the rank-two jet bound is six. With or without mod,
+the ordinary (1,1) search retains the unrestricted parameter, while enabling
+square tests restricts its parameter scheme to support t=0. The zero fiber
+is preserved. Squaring only in S/K would instead give quotient dimension
+two at t=0 and would falsely reject this positive control with an ambient
+bound of six. tests/test_squares.py checks these ranks independently using
+unrestricted ordinary squares.
+
 The follow-up found a missed-condition bug: leading generators below a
 tested degree did not force their multiples in that degree. Both ordinary
 Hilbert-function tests and square tests now use all such leading multiples.

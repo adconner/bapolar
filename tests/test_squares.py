@@ -113,6 +113,57 @@ class SquareTests(unittest.TestCase):
                         rank, ((0, 0),), Jxi=(I, 0), mod=mod,
                         square_tests=((2, 2),)))), expected)
 
+    def test_nonmonomial_core_and_parameter_specialization(self):
+        problem = self.problem()
+        R0 = problem.R0
+        a, b, c, d = R0.gens()
+        K = R0.ideal(a*a-b*b, c*c-d*d)
+        g, h = a*c-b*d, a*d-b*c
+        values = (0, 1, 2, -1)
+        ideals = {}
+        for value in values:
+            I = K+R0.ideal(g+value*(a*d+b*c), h)
+            ideals[value] = I
+            with self.subTest(parameter=value):
+                # Unrestricted ordinary ideal products provide an independent
+                # check of the truncated, parameterized square calculation.
+                self.assertEqual(self.quotient_dimension(problem, I**2, (2, 2)),
+                                 6 if value == 0 else 5)
+        self.assertEqual(problem.square_codimension_lower_bound(2, (2, 2)), 6)
+        # Squaring in R/K loses core contributions: its lift is I^2+K.
+        self.assertEqual(self.quotient_dimension(
+            problem, ideals[0]**2+K, (2, 2)), 2)
+
+        R = problem.get_ring(1)
+        a, b, c, d, t = R.gens()
+        J = R.ideal(a*a-b*b, c*c-d*d,
+                    a*c-b*d+t*(a*d+b*c), a*d-b*c)
+        for case, mod in enumerate((problem.zero, code.JDat(problem, K))):
+            with self.subTest(case=case, square_tests=False):
+                untested = list(problem.get_ideals_for_tm(
+                    2, ((1, 1),), Jxi=(J, 1), mod=mod,
+                    simplify_existing=False))
+                self.assertEqual(len(untested), 1)
+                base, _ = problem.get_param_ideal(*untested[0])
+                self.assertTrue(base.is_zero())
+            with self.subTest(case=case, square_tests=True):
+                tested = list(problem.get_ideals_for_tm(
+                    2, ((1, 1),), Jxi=(J, 1), mod=mod,
+                    square_tests=((2, 2),), simplify_existing=False))
+                self.assertEqual(len(tested), 1)
+                ideal, xi = tested[0]
+                base, _ = problem.get_param_ideal(ideal, xi)
+                parameter = base.ring().gen()
+                # Allow a nonreduced equation supported at zero. Zero must
+                # survive, and every nonzero parameter value must be excluded.
+                self.assertEqual(base.radical(), base.ring().ideal(parameter))
+                for value in values:
+                    fiber = base+base.ring().ideal(parameter-value)
+                    self.assertEqual(fiber.ring().one() in fiber, value != 0)
+                specialization = ideal.ring().hom(R0.gens()+(R0.zero(),), R0)
+                self.assertEqual(R0.ideal([specialization(p) for p in ideal.gens()]),
+                                 ideals[0])
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
