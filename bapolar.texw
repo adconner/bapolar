@@ -48,46 +48,28 @@ ideals manipulated by the program are described in \S\ref{sec:representation}
 and called \emph{representable}. A representable family of ideals $I_t$ always
 satisfies conditions (\ref{Bfixed}) and (\ref{inTperp}) above, and $t$ ranges
 over an affine variety. Hence, the work of the program is to enumerate an
-exhaustive list of representable families satisfying condition (\ref{codim}). 
+exhaustive list of representable families satisfying condition (\ref{codim}).
 The program proceeds by exhaustively enlarging ideals so that condition (\ref{codim}) is
 satisfied one multidegree at a time.
 
 \subsection{Overview of algorithm}
 
-The fundamental unit of computation is the routine \code{enumerate_tm} which
-does this enlargement in a given multigraded component. More precisely, it takes
-as input a representable family $I_t$ and a multidegree $(ijk)$ and produces a list of
-representable families which together exhaust the set of ideals which (i)
-are of the form $I_t + (p_1,\ldots,p_l)$ for some $t$ and $p_1,\ldots,p_l \in
-S^i(A^*)\ot S^j(B^*) \ot S^k(C^*)$ and (ii) satisfy condition (\ref{codim}) in
-multidegree $(ijk)$. Moreover, the families output by \code{enumerate_tm} are
-parameterized combinatorially by the set of leading monomials of polynomials in
-this multidegree. In principle, this routine already is sufficient to perform
-full ideal enumeration, as one could fix a list of all the multidegrees and for
-each $k$ compute all representable families satisfying (\ref{codim}) in the
-first $k$ multidegrees with generators only in these multidegrees. Eventually,
-by the Hilbert basis theorem,
-% is there more here, some theorem about hilbert functions?
-condition (\ref{codim}) will be satisfied in all codimensions. This stopping
-condition can be checked computationally by computing the Hilbert series of the
-common leading term ideal of the family. 
-% this is a little imprecise, maybe I really have to pass to irreducible
-% parameter spaces and generic leading term ideals to fully justify the stopping
-% condition
-In practice, we make the enumeration
-more tractable via the use of two other routines \code{enumerate_tm_bounded} and
-\code{ideal_sum}.
+The fundamental unit of computation is \code{get_ideals_for_tm}. It takes a
+representable family $I_t$, a rank target $r$, searched multidegrees
+\code{tms}, and additional test multidegrees \code{tmcs}. In each searched
+component it adjoins generators to attain condition (\ref{codim}). In tested
+components it restricts parameters only when necessary for an extension to
+attain that condition. Since the current ideal must be contained in the
+extension, its component codimension must be at least the prescribed target.
+The output families are organized by their leading-monomial pivot patterns.
 
-The routine \code{enumerate_tm_bounded} takes as input a multidegree $(ijk)$ and
-a representable family $I_t$, say where $t$ ranges over $X$. It computes the
-family restricted to the subvariety $Y\subset X$ on which $\operatorname{codim}
-(I_t)_{ijk} \le r$. In other words, $t$ is restricted to the subvariety on which
-a necessary condition holds for $I_t$ in the family to be contained in one
-satisfying (\ref{codim}). We speak of \code{enumerate_tm_bounded} as applying
-the $(ijk)$ test.
-The routine \code{ideal_sum} takes a pair of families $I_t$ and $J_s$, say where
-$t\in X$ and $s\in Y$, and computes the family $I_t + J_s$, where $(t,s) \in X
-\times Y$.
+\code{sum_ideals} combines independently parameterized families, retaining any
+specified common parameters. \code{search_by_sequence} organizes staged
+extensions and can search separate components in batches before testing their
+sums. A finite search schedule produces candidates in the degrees checked.
+Completion in all degrees is certified separately: after computing a full
+Gr\"obner basis, both leading-ideal bounds must have the prescribed
+multigraded Hilbert series.
 
 A typical approach for border rank lower bounds is to enumerate representable
 families satisfying (\ref{codim}) in multidegree (110) and to apply the (210)
@@ -97,7 +79,7 @@ at least 7, this is already enough, as there are no candidates already at this
 stage when $r=6$. If we need to continue, we similarly compute the (101) and
 (011) candidates. For each triple of candidates in these multidegrees, we add
 them together and apply the (111) test. This approach shows that $3\times 3$
-matrix multiplication and the $3\times 3$ determinant polynomial each have 
+matrix multiplication and the $3\times 3$ determinant polynomial each have
 border rank at least 17.
 
 \subsection{Input description}\label{sec:input}
@@ -111,25 +93,26 @@ by distinguishing lie algebra generators $x_1,\ldots,x_k \in \mathfrak{n}$ and
 providing the matrices of the corresponding actions on the distinguished basis
 of $A\oplus B\oplus C$. This data describing the action of $B$ along with $T$
 expressed in the distinguished bases is the input to the routines in this file.
-% TODO make code correspond to this paragraph. Namely, xs act on primal not on dual
+The constructor converts the supplied primal matrices and weights to the
+contragredient action on dual variables.
 
 \subsection{Representable families of ideals}\label{sec:representation}
 
-\newcommand{\ba}{\textbf{a}} 
+\newcommand{\ba}{\textbf{a}}
 \newcommand{\bb}{\textbf{b}}
-\newcommand{\bc}{\textbf{c}} 
+\newcommand{\bc}{\textbf{c}}
 
 We wish to describe a computationally efficient
 representation of Borel fixed multigraded ideals which may depend on parameters.
 At core, ideals will be
 represented by Gr\"obner bases with homogeneous generators taken from
-$T^\perp$. Thus, condition (\ref{inTperp}) will be satisfied by construction. 
+$T^\perp$. Thus, condition (\ref{inTperp}) will be satisfied by construction.
 The issues which must be addressed then are how to efficiently require ideals
 are Borel fixed and how to represent parameter
-dependence. 
+dependence.
 
 
-\subsubsection{Borel fixed condition} 
+\subsubsection{Borel fixed condition}
 \label{sec:borelfixed}
 Torus invariance is enforced by taking weight-homogeneous generators.
 For the nilradical, write $y_1,\ldots,y_n$ for the tensor variables and let
@@ -160,14 +143,14 @@ variables or noncommutative Groebner bases are required.
   \label{sec:parameterized}
 
 Generators of a parameterized family $I_t \subset \CC[y_1,\ldots,y_n]$ are
-essentially represnted as having coefficients in some other polynomial ring, and
+represented as having coefficients in some other polynomial ring, and
 we imagine the family to be parameterized by the different choices of values for
 the new variables. In other words, a parameterized family $I_t$ is represented
 by an ideal $J \subset \CC[y_1,\ldots,y_n,t_1,\ldots,t_k]$. We take the new
 indeterminants $t_1,\ldots,t_k$ to have degree zero, so that a homogeneous
 family $I_t$ is represented by a homogeneous ideal $J$.
 
-For an family $I_t$ represented by $J$, if $t$ takes a value outside the variety
+For a family $I_t$ represented by $J$, if $t$ takes a value outside the variety
 $X$ cut out by $J\cap \CC[t_1,\ldots,t_k]$, then by the Nullstellensatz $I_t =
 (1)$. We therefore adopt the convention that the family $I_t$ corresponding to
 $J$ takes parameter values $t$ only inside $X$.
@@ -178,15 +161,13 @@ family, but $J'$ is restricted to $X' = V(I') \subset X$.
 For $t\in X$,
 write $J(t)$ for the ideal in $\CC[y_1,\ldots,y_n]$ resulting from substituting
 $t$ into each element of $J$, that is, $J(t)$ is the ideal $I_t$ of the
-corresponding family. 
-
-% TODO note semicontinuity of codim in t?
+corresponding family.
 
 Fix a monomial ordering on $\CC[y_1,\ldots,y_n]$.
 Condition (\ref{codim})
 requires us to reason about Hilbert series of homogeneous ideals, and we will do
 so by reducing to Hilbert series of the leading term ideal with respect to this
-monomial ordering. 
+monomial ordering.
 We wish to choose a monomial
 order on $\CC[y_1,\ldots,y_n,t_1,\ldots,t_k]$ so that the leading term ideal of
 $J$ gives us information about the leading term ideals of each $J(t)$ in the
@@ -196,179 +177,30 @@ with the variable block $y_1,\ldots,y_n$ greater than the variable block
 $t_1,\ldots,t_k$. In other words, we require that $y^{\alpha_1} t^{\beta_1} >
 y^{\alpha_2} t^{\beta_2}$ if and only if $y^{\alpha_1} > y^{\alpha_2} $ or
 $y^{\alpha_1} = y^{\alpha_2}$ and $t^{\beta_1} > t^{\beta_2}$ for some
-fixed monomial order on just the $t$ monomials. 
+fixed monomial order on just the $t$ monomials.
 
 This monomial order has the effect of grouping together monomials
-with the same exponent in the variables $y_1,\ldots,y_n$, so it is possible to 
+with the same exponent in the variables $y_1,\ldots,y_n$, so it is possible to
 read off the coefficient of a leading monomial in the variables $y_1,\ldots,y_n$
 as a polynomial in $\CC[t_1,\ldots,t_k]$. More precisely, for $p\in
 \CC[y_1,\ldots,y_n,t_1,\ldots,t_k]$, if $\LM(p) = y^\alpha t^\beta$, write
 $\Lm(p) = y^\alpha$, and denote by $\ltcoeff(p) \in
 \CC[t_1,\ldots,t_k]$ the coefficient of $y^\alpha$ in $p$.
 
-We need to understand how $\LT(J(t))$ can depend on $t$. Say that a
-monomial $y^\alpha$ is \emph{trivially missing} if $y^\alpha t^\beta \in \LT(J)$
-only if $t^\beta \in \LT(J)$. 
-If $J\cap \CC[t_1,\ldots,t_k]$ is prime (maximal), for
-instance, then $y^\alpha$ is trivially missing if and only if $y^\alpha \notin
-\LT(J(t))$ for generic $t$ (for the unique $t$). 
+The tensor-leading monomial of a generator can change when its parameter
+coefficient vanishes. Accordingly, the fixed point in
+\code{get_ideals_for_tm} examines leading coefficients after each restriction.
+If a pivot decision forbids $\Lm(p)$, then $\ltcoeff(p)$ must vanish; the
+routine adjoins that parameter equation and recomputes the relevant basis.
+Further leading terms may appear after this restriction, so the process is
+iterated. Positive pivot decisions introduce generators with leading
+coefficient one and free coefficients on the permitted lower basis vectors.
+No parameter coefficient is inverted.
 
-% two concerns here (1) how to restrict t to that subvariety so that y^alpha not
-% in LT(J(t)) (2) what happens under restriction
-
-
-% need restriction to not  break test already done. actually not a soundness issue though
-% (completeness)
-% can always just apply necessary tests
-% prove all ideals occur at some point in this process also need
-
-We need the following:
-\begin{observation}\label{missing}
-  Let $J'$ be a restriction of $J$. % other conditions?
-  If $s$ of the largest $m$ monomials in multidegree $(ijk)$ are trivially
-  missing from $J$, then at least $s$ of the largest $m$ monomials are trivially
-  missing from $J'$.
-
-  In particular, if $s$ of the largest $m$ monomials are trivially missing in
-  $J$, then at least $s$ of the largest $m$ monomials are not contained in
-  $\LM(J(t))$ for any $t$.
-\end{observation}
-\begin{proof}
-  Let $l = m-s$, $I = J\cap \CC[t_1,\ldots,t_k]$, and $I' = J'\cap
-  \CC[t_1,\ldots,t_k]$.
-  Suppose $p_1,\ldots,p_l\in J'$ have $\Lm(p_i)$ pairwise disjoint among the
-  largest $m$ monomials of multidegree $(ijk)$ and $\ltcoeff(p_i) \notin I'$.
-  It will be sufficient to show
-  there exist $l$ polynomials satisfying the same conditions with $J'$ and $I'$
-  replaced by $J$ and $I$, respectively. For each $i\le l$, there is $q_i$
-  in the extension of $I'$ so that $p_i' = p_i+q_i \in J$. 
-  We may assume $\ltcoeff(p_i') \notin I$.
-
-  If $\Lm(p_i')$ are not pairwise distinct, suppose $\Lm(p_i') = \Lm(p_j')$ with
-  $\Lm(p_i) > \Lm(p_j)$.
-  Replace $p_i'$ with $p_i' \ltcoeff(p_j') - p_j' \ltcoeff(p_i')$.
-  TODO maybe assume $I'$ maximal and argue we never get zero during this
-  procedure
-  % procedure assuming I' is maximal and considering smallest (I')^m
-  % coefficients in
-
-  % There are no $\CC[t_1,\ldots,t_k]$ syzygies between the $p_i'$. Indeed,
-  % suppose $c_1p_1' + \cdots c_l p_l' = 0$, $c_i \in \CC[t_1,\ldots,t_k]$.
-  % The coefficient of $\Lm(p_1)$ in each of $c_ip_i'$, $i > 1$ is contained in
-  % $I'$, hence also $c_1p_1' \in I'$. Since $I'$ is prime, we have $c_1\in I'$.
-  % We may argue similarly by induction that all $c_i \in I'$.
-\end{proof}
-
-Let $M$ be a set of monomials of multidegree $(ijk)$.
-If a family $J$ contains a polynomial $p$ with $\LT(p) = y^\alpha$ for each
-$y^\alpha\in M$ and all monomials of multidegree $(ijk)$ not in $M$
-are trivially missing, then in view of observation \ref{missing}, all
-ideals $J(t)$ have precisely the monomials of $M$ in the leading
-term ideal in multidegree $(ijk)$. 
-This fact is the basis of how \code{enumerate_tm} 
-will enumerate all ideals of required codimension in a prescribed multidegree.
-Central to this is the ability to restrict a given family to one where a
-certain monomial is trivially missing.
-If $y^\alpha$ is not trivially missing from $J$, then there is
-$p\in J$ so that $\Lm(p) = y^\alpha$ and $\ltcoeff(p) \notin J\cap
-\CC[t_1,\ldots,t_k]$. 
-In particular, in order that a restriction $J'$ of $J$ have $y^\alpha$ trivially
-missing, it is necessary for $\ltcoeff(p) \in J'$. Hence, the minimal
-restriction $J'$ of $J$ where $y^\alpha$ is trivially missing can be computed by
-recursively adjoining such leading terms to $J$. This is carried out in \code{minimal_relations_killing_leading_term}.
-
-
-
-% Given a parameterized family $J(t)$ and a monomial $y^\alpha$, let $J_\alpha^0 =
-% (\ltcoeff(p) \mid \Lm(p) \le \alpha \text{ and $p$ appears in the reduced
-% Gr\"obner basis of $J$}) \subset \CC[t_1,\ldots,t_k]$. For instance, $J_0^0 =
-% \CC[y_1,\ldots,y_n] \cap J$ is the set of defining equations of the domain of
-% $t$.
-% It is clear that $t \in V(J_\alpha^0)$ is a necessary condition that $y^\alpha
-% \notin \LT(J(t))$. It need not be sufficient, as under some parameter values,
-% $\ltcoeff$'s of polynomials in the ideal may vanish, promoting other monomials
-% dividing $y^\alpha$ to be leading. % this might be misleading
-
-% Write $J_\alpha = J+J_\alpha^0$, which corresponds to restricting the family $J(t)$
-% to $t\in V(J_\alpha^0)$. We can iterate this restriction process until
-% stabilization to obtain $J_\alpha^* = J_{\alpha\cdots\alpha}$.
-
-% However, we have the following, which will be sufficient for our purposes.
-
-% \begin{observation}
-%   Suppose $y^\alpha$ is a monomial satisfying the property that $y^\alpha
-%   t^\beta \in \LT(J) \implies t^\beta \in \LT(J)$ for every $\beta$. Then
-%   $y^\alpha \notin \LT(J(t))$ for generic $t$.
-% \end{observation}
-
-
-% \begin{observation}
-%   Let $y^\alpha$ be a monomial. If, for each monomial $y^\beta$ 
-%   of multidegree strictly smaller than that of $y^\alpha$, $\ltcoeff(y^\beta)$
-%   is either $J_0$ or $(1)$, then 
-
-  
-% \end{observation}
-
-% The hypotheses of the observation can be interpreted as saying $\LT(J)$ is
-% independent of parameters inside multigraded components
-
-% With this choice of monomial ordering, some facts will be useful.
-% Let $\Sigma$ be an order ideal of multidegrees, that is a set 
-% closed under taking smaller multidegrees, and let $R_\Sigma$ be the sum of the 
-% multigraded components corresponding to $\Sigma$.
-% We say a family $J(t)$ has
-% \emph{leading term ideal independent of parameters on $\Sigma$} if $\LT(J(t))
-% \cap R_\Sigma$ is independent of the choice of $t$. 
-
-% \begin{observation}
-%   $J(t)$ has leading term ideal independent of parameters on $\Sigma$
-%   if and only if $\LT(J)$ has a set of generators $y^{\alpha_i} t^{\beta_i}$
-%   where $\beta_i = 0$ when $\alpha_i \in \Sigma$.
-%   % In this case, $\LT(J(t)) \cap R_\Sigma = \LT(J)\cap R_\Sigma$.
-% \end{observation}
-
-% \begin{observation}
-%   Let $J\cap \CC[t_1,\ldots,t_k]$ be prime. Then $\LT(J(t))$ for a generic $t$
-%   depends only on $\LT(J)$. 
-% \end{observation}
-
-% \begin{observation}
-%   Let $y^\alpha$ be a monomial and let $\Sigma$ be the set of multidegrees
-%   stictly smaller than the multidegree of $y^\alpha$.
-%   If $J$ has leading term ideal independent of parameters on $\Sigma$, 
-
-%   Let $p$ be an element of the reduced Gr\"obner basis of $J$, and $\Sigma$ the
-%   set of multidegrees strictly smaller than the degree of $p$. 
-% \end{observation}
-
-% % For homogeneous ideals, this property of $I_t$ only depends on the elements of
-% % $I_t$ contained in those components
-
-
-% % Over the course of the ideal enumeration algorithm, it will be required to
-% % compute the parameter values $t$ for which a given monomial does not occur in
-% % the leading term ideal $I_t$ . 
-
-% % \begin{observation}
-% % If
-% %   Suppose $X$ is irreducible. Then 
-% %   $m t^\alpha \in \LT(J)$ for some $\alpha$ if and only if
-% %   $m \in \LT(J(t))$ for generic $t\in X$.
-% % \end{observation}
-% % \begin{observation}
-% %   Suppose $X$ is irreducible. Then 
-% %   $m t^\alpha \in \operatorname{LT}(J)$ for some $\alpha$ if and only if
-% %   $m \in \operatorname{LT}(J(t))$ for generic $t\in X$.
-% % \end{observation}
-
-% % TODO Are there natural conditions on J such that if $X$ is irreducible then
-% % the family has constant hilbert function on all of X or just an open subset?
-
-% This observation suggests an algorithm for the task.
-
-% (see, e.g.,
-% \code{minimal_relations_killing_leading_term})
+The earlier draft contained unfinished specialization observations and proof
+attempts here. Their intended role and limitations are recorded in
+\texttt{audit/DORMANT\_CODE.txt}; they are not claimed as established results
+by this implementation description.
 
 \subsubsection{Putting it together}\label{sec:representationlast}
 
@@ -377,9 +209,8 @@ $S=\CC[y_1,\ldots,y_n,t_1,\ldots,t_{k'}]$. The $y_i$ are the tensor
 variables and the $t_i$ are parameters of tensor degree and torus weight zero.
 The block monomial order places all tensor variables before all parameters.
 A representable family is described by a multigraded, weight-homogeneous
-ideal $J\subset S$ closed under the raising derivations. Restrictions,
-evaluation at parameters, and trivially missing monomials have the meanings
-of \S\ref{sec:parameterized}.
+ideal $J\subset S$ closed under the raising derivations. Parameter
+restrictions and evaluation have the meanings of \S\ref{sec:parameterized}.
 
 For a frozen, parameter-free core $K$, quotient coordinates are used only
 when $K$ is multigraded, weight homogeneous, raising invariant, and contained
@@ -389,52 +220,24 @@ starting family. Ordinary multiplication and raising maps are computed modulo
 $K$, while square tests are computed on the full ideal in $S$, since
 $(K+L)^2=K^2+KL+L^2$.
 
-In multidegree $(ijk)$ pick an ordering $(m_i)_i$ of the monomials $m_i =
-y^{\alpha_i}$ so that if $\wt(y^{\alpha_i}) \le \wt(y^{\alpha_j})$ in the
-partial order, then $i \ge j$ (note the order reversal), and if
-$\wt(y^{\alpha_i}) = \wt(y^{\alpha_j})$ and $y^{\alpha_i} < y^{\alpha_j}$,
-then $i \le j$. Hence, the last monomial on this list is the biggest monomial of
-the smallest weight.
-Note, there is no harm in choosing the monomial order on $y_1,\ldots,y_n$ so
-that it already satisfies these properties. However, this is not strictly
-necessary and could impact the performance of the implementation, so we do not
-make this requirement.
-
-This order has the property that
-adjoining a homogeneous polynomial $p$ to an
-ideal $J$ doesn't change the sets of leading coefficients corresponding to
-larger monomials than $\Lm(p)$ in $(m_i)_i$.
-That is, for $p$ with $\Lm(p) = m_i$ and $j>i$, the sets
-$\{\ltcoeff(q) : \Lm(q) = m_j\}$ corresponding to $J$ and $J+(p)$ are 
-identical. 
-For such an ordering, and under our new conditions on $J$ we have the following
-analogue of observation \ref{missing}:
-
-\begin{observation}\label{missing2}
-  Let $J'$ be a restriction of a representable family $J$. % other conditions?
-  If $s$ of the largest $m$ monomials of $(m_i)_i$ in multidegree $(ijk)$ are trivially
-  missing from $J$, then at least $s$ are trivially missing from $J'$.
-
-%   In particular, if $s$ of the largest $m$ monomials are trivially missing in
-%   $J$, then at least $s$ of the largest $m$ monomials are not contained in
-%   $\LM(J(t))$ for any $t$.
-\end{observation}
-
-The routine \code{get_vorder} chooses a weight basis of $(T^\perp)_{ijk}$ with
-pairwise distinct leading monomials and orders them according to the
-requirements for the $m_i$ (thus implicitly fixing such a list $(m_i)_i$). 
-These orderings are used to organize the calculations in \code{enumerate_tm} and
-\code{enumerate_tm_bounded}.
+For each multidegree, \code{JDat.get_vss} constructs weight-homogeneous
+bases of $T^\perp/K$ with distinct leading monomials. Multiplication and
+raising maps impose necessary relations on the pivot choices.
+\code{JDat.get_vs} provides an order compatible with those relations when a
+single ordered basis is needed. Within a weight space, the search uses the
+basis order to introduce the free coefficients of each pivot chart.
+The integer model supplies necessary combinatorial conditions; the polynomial
+fixed point checks the actual generators and their parameter equations.
 
 \subsection{Software used}
 
-The code is written in Python 3, using the libraries provided by SageMath.
-The implementation of $G$-algebras and their arithmetic and ideal computations
-is done under the hood by Plural, a kernel extension of the Singular computer
-algebra system.
+The code is written in Python 3 using SageMath. Polynomial computations use
+commutative rings and Singular standard bases, with a native multigraded
+S-pair filter for bounded searches. SCIP supplies integer feasibility and
+optional callback separation. The audit can independently use exact Z3
+feasibility. Borel raising is implemented by explicit derivations.
 
 \section{Program Listing}
-"
 
 <<complete=False>>=
 from itertools import *
@@ -455,14 +258,6 @@ def full_search(ba,r,deg_bound=2,tperp_codim_bound=0,Jxi=None,mode=('individual'
                 continue
             tm_groups.setdefault((sum(tm),ba.tm_codim_tperp(tm)),[]).append(tm)
     tmss = [tms for _,tms in sorted(tm_groups.items())]
-    # tmss = [[tm for tm in tms if all( e<=f for e,f in zip(tm,(3,1,1)))] for tms in tmss]
-    # tmss = [tms for tms in tmss if len(tms) > 0]
-    # tmss = [[(1,1,0),(1,0,1)]] + tmss
-    # tmss = [[(1,1,0)],[(1,0,1)]] + tmss
-    # tmss = [[(1,1,0)],[(1,0,1)]] + tmss
-    # tmss = [[(1,1,0)],[(1,0,1),(0,1,1)]] + tmss
-    # tmss = [[(1,1,0),(1,0,1),(0,1,1),(2,0,0)]] + tmss
-    # tmss = [[(1,1,0),(1,0,1),(0,1,1)],[(2,0,0)]] + tmss
     print(tmss)
     return search_by_sequence(ba,r,tmss,Jxi,mode=mode,test_squares=test_squares)
 
@@ -515,27 +310,23 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
                 bounds[ba.polynomial_tm(m)][1] += 1
         J,xi = Jxi
         core = ba.ideal_constant_generators(J)
-        mod = ba.zero if core.is_zero() else JDat(ba,core) 
-        tms = tuple(sorted([tm for tm in tms if 
+        mod = ba.zero if core.is_zero() else JDat(ba,core)
+        tms = tuple(sorted([tm for tm in tms if
             not all(bound == min(ba.tm_dim(tm),r) for bound in bounds.get(tm, (0, 0))) ]))
         if len(tms) == 0:
             for res in dfs(Jxi, tmsi+1):
                 yield res
             return
-        # maxdincrease = max(d-2,0) + max(ba.T.degree()-2,0)
         maxdincrease = max(0,min(max(d-1, ba.T.degree()-d),r-d))
-        # maxdincrease = d
-        # maxdincrease = max(1, min(d, 9-d))
         tmcs = tuple(sorted(set([tuple(map(add,tm,tma)) for tm in tms for k in range(1,maxdincrease+1)
                              for tma in IntegerVectors(k,len(ba.dims)) ])))
-        extra_square_increase = 0
         def get_square_tests(tms):
             if not test_squares:
                 return []
             existing_tms = list(set(list(tms)+[ba.polynomial_tm(p) for p in mod.J.gens() if not p.is_zero()]))
             mindegree = min(sum(tm) for tm in existing_tms)
             return tuple(set([ tuple(map(add,tm1,tm2)) for tm1,tm2 in combinations_with_replacement(existing_tms,2)
-                                     if sum(tm1) + sum(tm2) <= d + mindegree + extra_square_increase ]))
+                                     if sum(tm1) + sum(tm2) <= d + mindegree ]))
         square_tests = get_square_tests(tms)
         if together:
             for Jxiup in ba.get_ideals_for_tm(r, tms, tmcs, Jxi, mod=mod, square_tests=square_tests):
@@ -547,13 +338,13 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
                           for tm in tms]
             square_testss = [get_square_tests([tm]) for tm in tms]
             if J.is_zero():
-                tmcss = [tuple([tmc for tmc in tmcscur if all(e > 0 or f == 0 for e,f in zip(tm,tmc)) ]) 
+                tmcss = [tuple([tmc for tmc in tmcscur if all(e > 0 or f == 0 for e,f in zip(tm,tmc)) ])
                          for tmcscur,tm in zip(tmcss,tms)]
             tmcs_last_check = tuple([tmc for tmc in tmcs
                           if len([tm for tm in tms if all(e <= f for e,f in zip(tm,tmc))]) > 1 ])
-            square_tests_last_check = tuple([tm for tm in square_tests if 
+            square_tests_last_check = tuple([tm for tm in square_tests if
                                        [tm in square_tests_cur for square_tests_cur in square_testss ].count(True) != 1 ])
-            gens = [ba.get_ideals_for_tm(r,(tm,),tmcscur,Jxi,mod=mod,simplify_existing=False,square_tests=square_tests_cur) 
+            gens = [ba.get_ideals_for_tm(r,(tm,),tmcscur,Jxi,mod=mod,simplify_existing=False,square_tests=square_tests_cur)
                     for tm,tmcscur,square_tests_cur in zip(tms,tmcss,square_testss)]
             def constrs(tm,sols):
                 from sage.libs.singular.groebner_strategy import GroebnerStrategy
@@ -561,10 +352,10 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
                 pts = [ tuple(sorted([ x for x in xs if Jn.normal_form( liftR(x,J.ring()) ) == liftR(x,J.ring()) ]))
                         for J,_ in sols for Jn in [GroebnerStrategy(J)] ]
                 return (pts,get_positive_constraints(pts,xs))
-            
+
             batched_gen = lambda tm,gen: ((sols,)+ constrs(tm,sols) for sols in batched(gen,ibatch))
             gens = [batched_gen(tm,gen) for tm,gen in zip(tms,gens)]
-            
+
             for solss in lproduct(*map(enumerate,gens)):
                 print ('index choice %d' % tmsi,[i for i,_ in solss])
                 lp = mod.get_linear_program(r,(),tms+tmcs_last_check,square_tests=square_tests_last_check)
@@ -585,7 +376,7 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
                                 tmpt.setdefault(tm,[]).append(x)
                     for solscur in product(*[pttosol[(tm,tuple(sorted(tmpt[tm])))] for tm in tms]):
                         Ixi = ba.sum_ideals(solscur,xi)
-                        for Jxiup in ba.get_ideals_for_tm(r, (), tms+tmcs_last_check, Ixi, 
+                        for Jxiup in ba.get_ideals_for_tm(r, (), tms+tmcs_last_check, Ixi,
                                                           mod=mod, square_tests=square_tests_last_check):
                             for res in dfs(Jxiup,tmsi+1):
                                 yield res
@@ -620,7 +411,7 @@ class BorderApolarity:
         self.Tdeg = [0 for i in range(len(self.dims))]
         e = self.T.exponents()[0]
         for i,k in e.sparse_iter():
-            self.Tdeg[ next(j for j in range(len(self.dims)) 
+            self.Tdeg[ next(j for j in range(len(self.dims))
                             if i < sum(self.dims[:j+1])) ] += k
         self.Tdeg = tuple(self.Tdeg)
 
@@ -686,7 +477,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
         R = self.R0 if toR0 else p.parent()
         if p.is_zero():
             return R.zero()
-        return R.prod(R.gen(x)**k for x,k in 
+        return R.prod(R.gen(x)**k for x,k in
                 p.lm().exponents()[0][:self.nvars].sparse_iter())
 @
 
@@ -701,7 +492,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
             if not m.is_constant():
                 tss.add_set(emultiset(m),p.coefficient(m))
         return tss
-    
+
     def get_param_ideal(self,J,xi=None):
         if xi is None:
             xi = J.ring().ngens() - self.nvarsx
@@ -715,7 +506,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
             return substitution(t)
         I = R.ideal([coerce(p) for p in J.gens() if self.lm(p).is_constant()])
         return I,coerce
-    
+
     def family_dimension(self,J,xi):
         I,_ = self.get_param_ideal(J,xi)
         if I is None:
@@ -727,9 +518,9 @@ two and cached. The historical attribute \code{nvarsx} now equals
         Rg = R.ngens()-self.nvarsx
         assert Rg >= tg or all(next(tt.exponents()[0].sparse_iter())[0] < Rg for tt in t.variables())
         return t.parent().hom(R.gens()[self.nvarsx:self.nvarsx+tg]+(R.zero(),)*(tg-Rg),R)(t)
-    
-    def get_ideals_for_tm(self, r, tms=[], tmcs=[], Jxi = None, lp_interval_length_bound=oo, 
-                          preset_choices = {}, mod=None, simplify_existing=True, modify_lp = lambda lp: None, 
+
+    def get_ideals_for_tm(self, r, tms=[], tmcs=[], Jxi = None, lp_interval_length_bound=oo,
+                          preset_choices = {}, mod=None, simplify_existing=True, modify_lp = lambda lp: None,
                           square_tests=[], cut_strategy='eager', cut_statistics=None,
                           cut_node_limit=64, subspace_budget=0):
         if cut_strategy not in ('eager','lazy','hybrid','resolve'):
@@ -759,7 +550,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
             # can affect these tests. Parameters still have unbounded degree.
             degrees = tmsall or ((0,)*len(self.dims),)
             return J.ring().ideal(multigraded_groebner_basis(J,self.dims,degrees))
-        
+
         # JDat already certified the default core's Borel invariance.
         # Re-closing its generators can produce thousands of redundant
         # products, especially when no ordinary degree is being searched.
@@ -768,12 +559,10 @@ two and cached. The historical attribute \code{nvarsx} now equals
         core_start_generators = tuple(Jxi[0].gens()) if starts_from_core else None
         xiorig = Jxi[1]
 
-        # opts: 
-        # check lp before gb
 
         def vktolm(vk):
             return mod.get_vss(vk[0])[vk[1]][vk[2]].lm()
-                        
+
         if cut_strategy in ('eager','hybrid'):
             lp = mod.get_linear_program(r,tms,tmcs,
                  relation_size_bound=(lp_interval_length_bound if cut_strategy == 'eager' else 1),
@@ -790,7 +579,6 @@ two and cached. The historical attribute \code{nvarsx} now equals
             if cut_statistics is not None:
                 cut_statistics['subspaces'] = subspace_result.statistics
         modify_lp(lp)
-        # bp = BinaryProgramSCIPReopt(lp)
         if cut_strategy == 'eager':
             bp = BinaryProgram(lp)
         else:
@@ -800,17 +588,17 @@ two and cached. The historical attribute \code{nvarsx} now equals
                                    statistics=cut_statistics)
             bp = LazyBinaryProgram(lp,oracle,statistics=oracle.statistics,
                                    use_callback=cut_strategy != 'resolve')
-            
+
         def is_unset(vk):
             m = vktolm(vk)
             return bp.get_min(m) == 0 and bp.get_max(m) == 1
-        
+
         tss = self.leading_term_coefficients(Jxi)
         for tm in tms+tmcs:
             for m in monomials_by_tm[tm]:
                 if any(t.is_constant() for _,t in tss.iter_sets(Shi=emultiset(m))):
                     bp.set_min(m,1)
-        
+
         def fixed_point(Jxi,gb_needed=True,do_square_tests=False):
             J,yi = Jxi
             bp_restore = []
@@ -886,7 +674,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
                                 gb_needed = True
                             for m in ms:
                                 bp.set_min((m,2),0)
-                                    
+
                 J,_,yi = self.quick_simplify((J,[J.ring().one()],yi),0 if simplify_existing else xiorig)
                 yield (J,yi)
             finally:
@@ -907,34 +695,29 @@ two and cached. The historical attribute \code{nvarsx} now equals
         pr_st = []
         def dfs(Jxi):
             def vkremove(vk,added=None):
-                # print ('%sremove1'%(' '*processed[0]),vk)
                 vkstart.remove(vk)
                 for wk in wkabove[vk]:
                     vkbelowcnt[wk] -= 1
                     if vkbelowcnt[wk] == 0:
-                        # print ('%sadd2'%(' '*processed[0]),wk)
                         vkstart.add(wk)
                         if added is not None:
                             added.append(wk)
                 processed[0] += 1
                 return added
             def vkadd(vk,removed=None):
-                # print ('%sadd3'%(' '*processed[0]),vk)
                 for wk in wkabove[vk]:
                     if vkbelowcnt[wk] == 0:
-                        # print ('%sremove2'%(' '*processed[0]),wk)
                         vkstart.remove(wk)
                         if removed is not None:
                             removed.append(wk)
                     vkbelowcnt[wk] += 1
-                # print ('%sadd1'%(' '*processed[0]),vk)
                 vkstart.add(vk)
                 processed[0] -= 1
                 return removed
-            
+
             num_in = {tm: sum(bp.get_min(m) == 1 for m in monomials_by_tm[tm]) for tm in tmsall}
             num_out = {tm: sum(bp.get_max(m) == 0 for m in monomials_by_tm[tm]) for tm in tmsall}
-                    
+
             set_stack = []
             set_to_process = [vk for vk in vkstart if not is_unset(vk)]
             while len(set_to_process) > 0:
@@ -944,14 +727,13 @@ two and cached. The historical attribute \code{nvarsx} now equals
                 for wk in added:
                     if not is_unset(wk):
                         set_to_process.append(wk)
-                        
+
             def heuristic(vk):
                 tm, wt, vi = vk
                 tmlast, wtlast, vilast = chosen_vks[-1] if len(chosen_vks) > 0 else (None, None, None)
-                # return (0 if tm == tmlast else 1, sum(tm), max(tm)
-                return (sum(tm), max(tm), self.tm_dim_tperp(tm)-num_in[tm]-num_out[tm], 
+                return (sum(tm), max(tm), self.tm_dim_tperp(tm)-num_in[tm]-num_out[tm],
                         0 if tm == tmlast and wt == wtlast else 1, sum(wt))
-                
+
             try:
                 vk = min(vkstart,key=heuristic)
             except ValueError:
@@ -960,7 +742,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
                     vkadd(vk)
                 yield Jxi
                 return
-            
+
             set_stack.append(vk)
             vkremove(vk)
             chosen_vks.append(vk)
@@ -974,9 +756,9 @@ two and cached. The historical attribute \code{nvarsx} now equals
                     if len(sqtest) == 0:
                         return
                     Jxi = sqtest[0]
-                
+
                 assert is_unset(vk)
-                
+
                 def printstep(extra=''):
                     remhi = len(monomials_by_tm[tm]) - self.tm_target_out(r,tm) - num_in[tm]
                     remlo = self.tm_target_out(r,tm) - num_out[tm]
@@ -1000,10 +782,8 @@ two and cached. The historical attribute \code{nvarsx} now equals
                     # finite-dimensional Lie action before the commutative GB.
                     # This avoids a costly two-sided GB with parameter variables.
                     return (R.ideal(list(J.gens())+self.lie_orbit(p)),yi)
-                
-                # rem = self.tm_dim_tperp(tm)-num_in[tm]-num_out[tm]
-                # assert rem > 0
-                        
+
+
                 if preset_choices.get(v.lm(),False) == False:
                     bp.set_max(v.lm(),0)
                     pr_st.append(' ')
@@ -1012,17 +792,16 @@ two and cached. The historical attribute \code{nvarsx} now equals
                             yield res
                     pr_st.pop()
                     bp.set_max(v.lm(),1)
-                                    
+
                 if preset_choices.get(v.lm(),True):
                     bp.set_min(v.lm(),1)
                     pr_st.append('.')
                     for Jxip in fixed_point(plus_cur(Jxi)):
-                    # for Jxip in fixed_point(plus_cur(Jxi),do_square_tests = rem==1):
                         for res in dfs(Jxip):
                             yield res
                     pr_st.pop()
                     bp.set_min(v.lm(),0)
-                        
+
             finally:
                 chosen_vks.pop()
                 while len(set_stack) > 0:
@@ -1088,15 +867,15 @@ two and cached. The historical attribute \code{nvarsx} now equals
 
     def tm_codim_tperp(self, tm):
         return self.tm_dim(tm) - self.tm_dim_tperp(tm)
-    
-    def tm_target_out(self, r, tm): 
+
+    def tm_target_out(self, r, tm):
         return min(self.tm_dim_tperp(tm),r-self.tm_codim_tperp(tm))
 
     def polynomial_tm(self, p):
         if p.is_zero():
             return (0,)*len(self.Tdeg)
         e = p.exponents()[0]
-        return tuple(sum(k for _,k in e[a:b].sparse_iter()) 
+        return tuple(sum(k for _,k in e[a:b].sparse_iter())
                 for a,b in zip(self.vixs,self.vixs[1:]))
 
     def polynomial_weight(self, p):
@@ -1108,9 +887,9 @@ two and cached. The historical attribute \code{nvarsx} now equals
     def all_monomials(self, tm, R=None):
         if R is None:
             R = self.get_ring()
-        for y in cartesian_product([IntegerVectors(a,d) 
+        for y in cartesian_product([IntegerVectors(a,d)
                 for a,d in zip(tm,self.dims) ]):
-            yield R.prod(x**k for k,x in 
+            yield R.prod(x**k for k,x in
                     zip((k for e in y for k in e),R.gens()) if k>0)
 
     def sum_ideals(self,Jxis,xi_common=0):
@@ -1118,7 +897,6 @@ two and cached. The historical attribute \code{nvarsx} now equals
         sxis = xi_common + sum(xi-xi_common for J,xi in Jxis)
         R = self.get_ring(sxis)
         gens = []
-        Sgens = []
         xcum = xi_common
         for J,xi in Jxis:
             xi_new = xi - xi_common
@@ -1135,17 +913,16 @@ two and cached. The historical attribute \code{nvarsx} now equals
         assert xi >= starti
         if xi == 0:
             return (J,[J.ring().one()],0)
-        
-        # if variables never occur, add a relation for them so they will be
-        # eliminated in the next step. Missing variables should only be
-        # produced with complete=True searches
+
+        # Parameters absent from every generator do not change the family of
+        # ideals; specialize them to zero before compacting the parameter ring.
         tis = set()
         for p in J.gens():
-            for e in p.exponents(): 
+            for e in p.exponents():
                 for ti,_ in e[self.nvarsx:].sparse_iter():
                     tis.add(ti)
         J += [J.ring().gen(self.nvarsx+ti) for ti in set(range(starti,xi)).difference(tis)]
-        
+
         I,coerce = self.get_param_ideal(J)
         subs = list(I.ring().gens()[:xi]) + [I.ring().zero()]*(I.ring().ngens()-xi)
         for ti,t in enumerate(I.ring().gens()[:xi]):
@@ -1166,7 +943,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
         R = self.get_ring(len(tis))
         S = [self.lift_param(R,I.reduce(coerce(s)(subs))) for s in S]
         S = [R.one()] + [s for s in S if not s.is_constant()]
-        
+
         subs = list(R.gens()[:self.nvarsx]) + [self.lift_param(R,t) for t in subs]
         substitution = J.ring().hom(subs,R)
         Jg = [substitution(p) for p in J.gens()]
@@ -1183,7 +960,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
             if not m.is_constant():
                 ltIub.append(m)
         return R.ideal(ltIub)
-            
+
     def contained_leading_term_ideal(self,Jxi):
         J,xi = Jxi
         if xi == 0:
@@ -1198,7 +975,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
                 if 1 in I + coerce(t):
                     ltIlb.append(m(R.gens()+(R.zero(),)*(p.parent().ngens()-R.ngens())))
         return R.ideal(ltIlb)
-    
+
     def trivially_contained_leading_term_ideal(self,Jxi):
         J,xi = Jxi
         R = PolynomialRing(self.F,self.R0.gens()[:self.nvars])
@@ -1223,7 +1000,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
         for m in ltIlb.normal_basis(total_degree):
             res.setdefault(self.polynomial_tm(m),[0,0])[1] += 1
         return res,ltIlb,ltIub
-    
+
     def apolar_to(self,Jxi,tm,action = 'partial_derivative'):
         J,xi = Jxi
         R = PolynomialRing(self.F,self.T.parent().gens()+tuple('t%d' % i for i in range(xi)))
@@ -1247,7 +1024,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
                         raise ValueError("action must be 'partial_derivative' or 'divided_power'")
                     mr -= n*t
         return list(ps.values())
-    
+
     def ideal_constant_generators(self,J):
         core = self.R0.ideal([liftR(p,self.R0) for p in J.gens() if
                all(e[self.nvars:].is_constant() for e in p.exponents())])
@@ -1255,7 +1032,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
         # Its raising closure is still contained in every fiber of a B-fixed J.
         core = self.borel_closure(core)
         return self.R0.ideal(core.groebner_basis(algorithm='libsingular:std'))
-        
+
     def target_hilbert_series(self,r):
         ts = FractionField(PolynomialRing(QQ,'t',len(self.dims))).gens()
         # One-dimensional factors contribute a geometric series in all degrees.
@@ -1334,8 +1111,13 @@ two and cached. The historical attribute \code{nvarsx} now equals
         J = self.R0.ideal([v for tm in tms for vs in
                           self.zero.get_vss(tm).values() for v in vs])
         return self.R0.ideal(J.groebner_basis(algorithm='libsingular:std'))
-        
+
     def bounded_tangent_space_equations(self, Jxi, tms):
+        """Experimental graded tangent matrix, with tangent in its right kernel.
+
+        Parameter bases and scalar degree truncation need further work before
+        using this as a family obstruction. See audit/DORMANT_CODE.txt.
+        """
         J,xi = Jxi
         J = J.ring().ideal([p for p in J.gens() if self.polynomial_tm(p) in tms])
         Jxi = JxiDat(self,(J,xi))
@@ -1349,10 +1131,10 @@ two and cached. The historical attribute \code{nvarsx} now equals
         degsyz = lambda s: next(tuple(map(lambda a,b: a+b, self.polynomial_tm(p), self.polynomial_tm(e)))
                       for p,e in zip(J.gens(),s) if not e.is_zero())
         syz = [(degsyz(s),s) for s in syz if degsyz(s) in tms]
-        # eqs := (syz, nb(deg s)), vars = (gi, nb(tm))
-        vari = {(gi,m) : i for i,(gi,m) in enumerate((gi,m) for gi,g in enumerate(J.gens()) 
+        # Rows index syzygy coefficients; columns index generator images.
+        vari = {(gi,m) : i for i,(gi,m) in enumerate((gi,m) for gi,g in enumerate(J.gens())
                                                      for m in Jxi.normal_basis_tm(self.polynomial_tm(g)) ) }
-        eqsi = {(si, m) : i for (i,(si,m)) in enumerate((si,m) for si,(tm,_) in enumerate(syz) 
+        eqsi = {(si, m) : i for (i,(si,m)) in enumerate((si,m) for si,(tm,_) in enumerate(syz)
                                                              for m in Jxi.normal_basis_tm(tm)) }
         R = self.F if xi == 0 else PolynomialRing(self.F,'t',xi,implementation='singular')
         Rsubs = (R.zero(),)*self.nvarsx+(R.gens() if R is not self.F else ())+\
@@ -1370,13 +1152,16 @@ two and cached. The historical attribute \code{nvarsx} now equals
                         eqs[(eqsi[(si,lm)], vari[(gi,m)])] = t(Rsubs)
                         me -= t*lm
         return matrix(R,len(eqsi),len(vari),eqs)
-    
-    # returns the chain complex Hom(F_i, R/(J+B))_0, where F_i is a free resolution of (J+B)/I, of length k
-    # where B is empty in all degree less or equal to one in tms, and full otherwise (if tms is None, B is 0)
-    # Use k=0 to get a matrix whose left kernel is the tangent space (B=0), and
-    # use k=1 to get matrices m1 and m2 for which 
-    # lker m2 / rim m1 = Ext_1((J+B)/I, R/(J+B))_0
+
     def bounded_Hom_complex0(self, Jxi, tms=None, Ixi=None, k=0):
+        """Experimental degree-zero Hom complex of (J+B)/I into S/(J+B).
+
+        B kills degrees outside the downset of tms; tms=None means B=0.
+        Ixi=None means I=0. For k=0 the left kernel is Hom; k=1 also gives
+        Ext^1 as the next left kernel modulo the first row image.
+        Parameter specialization and truncated syzygies remain experimental;
+        this is not called by the certified search. See audit/DORMANT_CODE.txt.
+        """
         J,xi = Jxi
         tm_in = (lambda tm: True) if tms is None else (lambda tm: any( all(e<=f for e,f in zip(tm, tmh)) for tmh in tms))
         J = J.ring().ideal([p for p in J.gens() if tm_in(self.polynomial_tm(p))])
@@ -1410,10 +1195,9 @@ two and cached. The historical attribute \code{nvarsx} now equals
         rels = [c for c in rels if not c.is_zero() and tm_in(syz_deg(c,Jgendegs))]
         ms = [matrix(rels).T]
         degs.append([ syz_deg(c,Jgendegs) for c in rels ])
-        
+
         for _ in range(k):
             with opt_ctx:
-                # opt['deg_bound'] = self.nonparam_weight*(deg+1)-1
                 opt['deg_bound'] = 0 if tms is None else self.nonparam_weight*(deg-min(sum(tm) for tm in degs[-2])+1)-1
                 opt['returnSB'] = False
                 rels = ff.syz(ms[-1])
@@ -1421,18 +1205,17 @@ two and cached. The historical attribute \code{nvarsx} now equals
             ms.append(matrix(rels).T)
             degs.append([ syz_deg(c,degs[-1]) for c in rels ])
         ms = [m.apply_map(lambda e: e(subs), subs[0].parent()) for m in ms]
-        
+
         @cache
         def canonical_index(m,tm):
             return Jxi.normal_basis_tm(tm).index(m)
-        
+
         R = self.F if xi == 0 else PolynomialRing(self.F,'t',xi,implementation='singular')
         Rsubs = (R.zero(),)*self.nvarsx+(R.gens() if R is not self.F else ())+\
                 (R.zero(),)*(J.ring().ngens()-self.nvarsx-xi)
         from sage.libs.singular.groebner_strategy import GroebnerStrategy
         Jn = GroebnerStrategy(J)
         def mult_mapT(e, tm_to, tm_from, row_offset, cur_col_offset, M):
-            emat = {}
             for mi,m in enumerate(Jxi.normal_basis_tm(tm_from)):
                 me = Jn.normal_form(liftR(m,J.ring())*e)
                 while not me.is_zero():
@@ -1440,7 +1223,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
                     t = me.coefficient(lm)
                     M[ (row_offset + mi, cur_col_offset + canonical_index(lm,tm_to)) ] = t(Rsubs)
                     me -= t*lm
-        
+
         out = []
         for m,dsr,dsc in zip(ms,degs,degs[1:]):
             if len(dsc) == 0:
@@ -1461,15 +1244,14 @@ two and cached. The historical attribute \code{nvarsx} now equals
                 row_offset += len(Jxi.normal_basis_tm(dr))
             out.append(matrix(R,row_offset,col_offset,M))
         return out
-                
-        
-    # For testing purposes
-    # This gives the monomials not in the leading term ideal for a generic point
-    # in the family of ideals corresponding to J. If the family J is not
-    # irreducible, this gives the intersection of this set of monomials over all
-    # the irreducible components of J
-    # it is assumed that the family J is nonempty (1 not in J)
+
+
     def generic_codim(self,J,tm):
+        """Diagnostic monomials absent from the tensor-leading ideal of a GB.
+
+        Parameter factors are ignored. This need not describe every fiber of
+        a reducible parameter family; see audit/DORMANT_CODE.txt.
+        """
         msin = set()
         for p in J.gens():
             m = self.lm(p,True)
@@ -1477,7 +1259,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
                 for n in self.all_monomials(map(sub,tm,self.polynomial_tm(m))):
                     msin.add(m*n)
         return [m for m in self.all_monomials(tm) if m not in msin]
-    
+
 class JDat:
     def __init__(self, ba, J):
         if not all(e[ba.nvars:].is_constant() for p in J.gens() for e in p.exponents()):
@@ -1516,10 +1298,10 @@ class JDat:
         self.get_quiver_representation = cache(self.get_quiver_representation)
         self.get_linear_program_except_r = cache(self.get_linear_program_except_r)
         self.get_core_square = cache(self.get_core_square)
-        
+
     def normal_basis(self,d):
         return [liftR(m,self.ba.R0) for m in self.J.normal_basis(d)]
-    
+
     def get_vss(self,tm):
         vs = self.normal_basis(sum(tm))
         vss = {}
@@ -1553,12 +1335,12 @@ class JDat:
         for wt in todel:
             del vss[wt]
         return vss
-    
+
     def get_vs(self, tm):
         vss = self.get_vss(tm)
         P = self.get_poset((),(tm,))
         return [vss[wt][i] for _,wt,i in P.linear_extension()]
-    
+
     def get_poset(self, tms=(), tms_high_to_low=(), tms_low_to_high=()):
         vsix = {}
         lmtov = {}
@@ -1593,7 +1375,7 @@ class JDat:
             for vs in self.get_vss(tm).values():
                 for v,w in zip(vs,vs[1:]):
                     g.add_edge(vsix[v],vsix[w])
-                            
+
         tmposet = Poset((tms,lambda a,b: all(i<=j for i,j in zip(a,b))))
         for tm,tmr in tmposet.cover_relations():
             for vs in self.get_vss(tm).values():
@@ -1606,9 +1388,9 @@ class JDat:
                             continue
                         wk = vsix[lmtov[w.lm()]]
                         g.add_edge(vk,wk)
-                    
+
         return Poset(g)
-    
+
     def get_poset_info_for_search(self, tms, tms_high_to_low = (), tms_low_to_high = ()):
         P = self.get_poset(tms,tms_high_to_low,tms_low_to_high)
         wkabove = {wk : [] for wk in P}
@@ -1621,14 +1403,11 @@ class JDat:
             if vkbelowcnt[vk] == 0:
                 vkstart.add(vk)
         return vkstart,vkbelowcnt,wkabove
-    
+
     def get_quiver_representation(self,tms,tmcs=()):
         Q = DiGraph(multiedges=True)
         P = Poset((tms+tmcs,lambda a,b: all(i<=j for i,j in zip(a,b))))
         for tm,tmr in P.cover_relations():
-        # for tm,tmr in product(tms+tmcs,tms+tmcs):
-            # if tm == tmr or not all(i<=j for i,j in zip(tm,tmr)) or (tm not in tms and tmr not in tms):
-            #     continue
             for wt,vs in self.get_vss(tm).items():
                 for m in self.ba.all_monomials(tuple(map(sub,tmr,tm))):
                     vms = [liftR(self.J.reduce(liftR(v*m,self.R)),self.ba.R0)
@@ -1648,79 +1427,16 @@ class JDat:
                     wtup = self.ba.polynomial_weight(next(vm for vm in xvs if not vm.is_zero()))
                     Q.add_edge((tm,wt),(tm,wtup),get_matrix_for_submodule(self.get_vss(tm)[wtup],xvs))
         return Q
-    
-    def get_linear_program2(self, tms, tmcs=(), relation_size_bound=oo, square_tests=()):
-        raise NotImplementedError('legacy subspace LP has invalid lattice assumptions; use get_linear_program(r,...) and subspace_cuts.add_subspace_constraints')
-        Q = copy(self.get_quiver_representation(tms,tmcs))
-        for v in Q:
-            Q.set_vertex(v,set())
-        for v,w,m in Q.edges(sort=False):
-            Q.set_edge_label(v,w,linear_transformation(m,side='right'))
-        queue = []
-        def queue_add(v,M,unconditionally=False):
-            assert M.degree() == len(self.get_vss(v[0])[v[1]])
-            if unconditionally or M not in Q.get_vertex(v):
-                print(v)
-                print(M.matrix())
-                Q.get_vertex(v).add(M)
-                queue.append((v,M))
-        distinguished_pairs = {}
-        for v in Q:
-            dim = len(self.get_vss(v[0])[v[1]])
-            I = identity_matrix(self.ba.F,dim)
-            F = [VectorSpace(self.ba.F,dim).subspace(I[:i]) for i in range(dim+1)]
-            for i,(V1,V2) in enumerate(zip(F,F[1:])):
-                distinguished_pairs[(v,V1,V2)] = self.get_vss(v[0])[v[1]][i].lm()
-            for V in F:
-                queue_add(v,V)
-                # for _,w,f in Q.outgoing_edges(v):
-                #     queue_add(w,f(V))
-        while queue:
-            v,M = queue.pop()
-            for N in list(Q.get_vertex(v)):
-            #     queue_add(v,M.intersection(N))
-                queue_add(v,M + N)
-            for _,w,f in Q.outgoing_edges(v):
-                queue_add(w,f(M))
-            # for w,_,f in Q.incoming_edges(v):
-            #     queue_add(w,f.inverse_image(M))
-        lp = MixedIntegerLinearProgram(solver='SCIP')
-        lp.set_binary(lp.default_variable())
-        def x(v,V,W):
-            # assert V.ambient_vector_space().dimension() == W.ambient_vector_space().dimension() and \
-            #     W.ambient_vector_space().dimension() == len(self.get_vss(v[0])[v[1]])
-            # assert V.is_subspace(W) and V.dimension() + 1 == W.dimension()
-            return lp[distinguished_pairs.get((v,V,W),(v,V,W))]
-        tmsummands = {}
-        for v,V1,V2 in distinguished_pairs:
-            tmsummands.setdefault(v[0],[]).append( x(v,V1,V2) )
-        for tm, summands in tmsummands.items():
-            lp.add_constraint(lp.sum(summands) == self.ba.tm_dim_tperp(tm) - self.ba.tm_target_out(tm))
-        for v in Q:
-            P = Poset([Q.get_vertex(v),lambda a,b: a.is_subspace(b)])
-            print(v,len(self.get_vss(v[0])[v[1]]), P)
-            diamonds, all_completable = P.diamonds()
-            assert all_completable
-            for W,X,Y,Z in diamonds:
-                lp.add_constraint( x(v,W,X) + x(v,X,Z) == x(v,W,Y) + x(v,Y,Z))
-                lp.add_constraint( x(v,X,Z) >= x(v,W,Y) )
-                lp.add_constraint( x(v,Y,Z) >= x(v,W,X) )
-            for _,w,f in Q.outgoing_edges(v):
-                for V,W in P.cover_relations_iterator():
-                    fV,fW = f(V), f(W)
-                    if fV != fW:
-                        lp.add_constraint( x(w,fV,fW) >= x(v,V,W) )
-        return lp
-                
+
     def get_linear_program(self, r, tms, tmcs=(), relation_size_bound=oo, square_tests=(), search_bound=500):
-        lp = self.get_linear_program_except_r(tms, tmcs, relation_size_bound, 
+        lp = self.get_linear_program_except_r(tms, tmcs, relation_size_bound,
                                               square_tests, search_bound)
         lp = copy(lp)
-        
+
         for tm in tms + tmcs:
-            lp.add_constraint(lp.sum(1-lp[v.lm()] 
+            lp.add_constraint(lp.sum(1-lp[v.lm()]
                     for vs in self.get_vss(tm).values() for v in vs) == self.ba.tm_target_out(r,tm))
-            
+
         self.add_square_bounds(lp,r,square_tests)
         return lp
 
@@ -1728,7 +1444,7 @@ class JDat:
         # Square pivots live in Ann(T), even when ordinary pivots live in
         # Ann(T)/K. There is no subtraction of the frozen core here.
         for tm in square_tests:
-            lp.add_constraint(lp.sum(1-lp[(v.lm(),2)] 
+            lp.add_constraint(lp.sum(1-lp[(v.lm(),2)]
                     for vs in self.ba.zero.get_vss(tm).values() for v in vs) >=
                     self.ba.square_codimension_lower_bound(r,tm)-self.ba.tm_codim_tperp(tm))
 
@@ -1749,7 +1465,12 @@ class JDat:
             core_square=self.get_core_square(tuple(square_tests)))
 
     def get_linear_program3(self, r, tms, tmcs=(), relation_size_bound=oo, square_tests=(), search_bound=500):
-        # Experimental rank optimizer; the square bound is not linear in rank.
+        """Experimental rank-variable relaxation, unused by certified searches.
+
+        Dimension saturation is incomplete and square bounds require a fixed
+        rank. The argument r chooses the constant branches of the relaxation;
+        see audit/DORMANT_CODE.txt before using this for a rank bound.
+        """
         if square_tests:
             raise NotImplementedError('square tests require a fixed rank')
         lp = copy(self.get_linear_program_except_r(tms,tmcs,relation_size_bound,(),search_bound))
@@ -1784,7 +1505,7 @@ class JDat:
                     else:
                         colvks1.append(vk)
                 if kerdim-len(colvks) >= sum(kerdim1 for _,kerdim1 in ciks)-len(colvks1):
-                    # this condition is one we have added plus conditions 
+                    # this condition is one we have added plus conditions
                     # x <= 1 or 0 <= x
                     return False
             if deduplp is not None:
@@ -1808,10 +1529,10 @@ class JDat:
             nconstraints += 1
             lp.add_constraint(lp.sum(lp[self.get_vss(tm)[wt][i].lm()]
                                          for tm,wt,i in colvks)
-                             <= lp.sum(lp[self.get_vss(tm)[wt][i].lm()] 
+                             <= lp.sum(lp[self.get_vss(tm)[wt][i].lm()]
                                          for tm,wt,i in rowvks) + kerdim)
             return True
-        
+
         def relation_size_bound_ncols(ncols):
             if 2**ncols <= search_bound:
                 bound = ncols
@@ -1836,7 +1557,7 @@ class JDat:
                 graph.add_edges((offset+i,offset+i+1) for i in range(size-1))
                 offset += size
             return graph
-        
+
         Q = self.get_quiver_representation(tms,tmcs)
         for alpha in Q.vertices(sort=True):
             print(alpha)
@@ -1847,7 +1568,6 @@ class JDat:
                 g = arrow_copy_chains(es)
                 M = block_matrix([[m for _,m in es]])
                 deduplp = MixedIntegerLinearProgram(solver='SCIP',maximization=False)
-                # deduplp = None
                 for rows,cols in sorted(get_flag_inequalities2(M,g,relation_size_bound=relation_size_bound_ncols(M.ncols())),key=lambda f: len(f[0])):
                     rowvkscur = [rowvks[i] for i in rows]
                     colvkscur = [colvks[j] for j in cols]
@@ -1859,507 +1579,15 @@ class JDat:
                 g = arrow_copy_chains(es)
                 M = block_matrix([[m.T[::-1,::-1] for _,m in es]])
                 deduplp = MixedIntegerLinearProgram(solver='SCIP',maximization=False)
-                # deduplp = None
                 for rows,cols in sorted(get_flag_inequalities2(M,g,relation_size_bound=relation_size_bound_ncols(M.ncols())),key=lambda f: len(f[0])):
                     rowvkscur = [rowvks[i] for i in rows]
                     colvkscur = [colvks[j] for j in cols]
                     add_constraint(colvkscur, rowvkscur, 0, deduplp)
-            
+
         if square_tests:
             self.add_square_constraints(lp,tms,tmcs,square_tests,
                                         relation_size_bound,search_bound)
 
-        # subspace_pairs = {}
-        # for alpha in Q.topological_sort():
-        #     U = VectorSpace(self.ba.F, len(self.get_vss(alpha[0])[alpha[1]]))
-        #     Uflag = [U.subspace(U.basis()[:i]) for i in range(U.dimension()+1)]
-        #     def VWstats(V,W):
-        #         Wpos = [i for i in range(U.dimension()) if 
-        #                 Uflag[i].intersection(W).dimension() < Uflag[i+1].intersection(W).dimension()]
-        #         Vpos = [i for i in Wpos if
-        #                 Uflag[i].intersection(V).dimension() < Uflag[i+1].intersection(V).dimension()]
-        #         Wpos = sorted(set(Wpos) - set(Vpos))
-        #         return Wpos,Vpos
-        #     subspace_pairs[alpha] = []
-        #     for i in range(U.dimension()):
-        #         subspace_pairs[alpha].append(([alpha+(i,)],Uflag[i],Uflag[i+1]))
-        #     from_below = []
-        #     for beta,_,f in Q.incoming_edges(alpha):
-        #         for vks,V,W in subspace_pairs.get(beta,[]):
-        #             fV = f(V)
-        #             fW = f(W)
-        #             if fW.dimension() - fV.dimension() != W.dimension() - V.dimension():
-        #                 continue
-        #             from_below.append( (vks, fV, fW) )
-        #     queue = copy(from_below)
-        #     while queue:
-        #         vks, V, W = queue.pop(0)
-        #         Wpos,Vpos = VWstats(V,W)
-        #         target_vks = [alpha+(i,) for i in Wpos+Vpos if i >= Wpos[0]]
-        #         # if (len(vks) > 1):
-        #         # print(alpha,vks)
-        #         add_constraint(target_vks,vks,0)
-        #         # if Wpos[-1]+1 != W.dimension():
-        #         #     subspace_pairs[alpha].append((vks,V,W))
-        #         for vks2, V2, W2 in from_below:
-        #             # if W.is_subspace(V2):
-        #             # if W2.intersection(W).is_subspace(V2):
-        #                 # V3 = V + (W+V2).intersection(U.subspace([U.basis()[i] for i in set(range(U.dimension())) - set(Wpos)]))
-        #                 # W3 = W + W2
-        #             if V2.is_subspace(W) and not W2.is_subspace(W):
-        #                 W3 = W + W2
-        #                 V3 = V
-        #                 try:
-        #                     assert W3 != W and \
-        #                             W3.dimension() - V3.dimension() == W.dimension() - V.dimension() + W2.dimension() - V2.dimension()
-        #                 except:
-        #                     embed()
-        #                     raise
-        #                 queue.append((vks+vks2,V3,W3))
-        # # return lp
-        # print("STARTING SECOND\n"*50)
-        
-        
-        # Q = self.get_quiver_representation(tms,tmcs)
-        # for (tmr,wtr) in Q:
-        #     es = [(beta,m) for beta,_,m in Q.incoming_edges((tmr,wtr))]
-        #     # queue = [(e,1) for e in es]
-        #     # while len(queue) > 0:
-        #     #     (alpha,m),rem = queue.pop()
-        #     #     tt = [max(c.nonzero_positions()) for c in m.columns() if not c.is_zero()]
-        #     #     if tt == sorted(tt) and len(set(tt)) == len(tt):
-        #     #         print('skipping 1')
-        #     #         continue
-        #     #     escur = [(beta,m*m2) for beta,_,m2 in Q.incoming_edges(alpha)]
-        #     #     es.extend(deepcopy(escur))
-        #     #     if rem > 1:
-        #     #         for (beta,m2) in escur:
-        #     #             queue.append(((beta,m2),rem-1))
-        #     deduplp = MixedIntegerLinearProgram(solver='SCIP',maximization=False)
-        #     # deduplp = None
-        #     for rows,cols in get_flag_inequalities([m for _,m in es],relation_size_bound=relation_size_bound):
-        #         rowvks = [(tmr,wtr,i) for i in rows]
-        #         colvks = [es[i][0]+(j,) for i,j in cols]
-        #         add_constraint(rowvks,colvks,0,deduplp)
-        #     es = [(beta,m) for _,beta,m in Q.outgoing_edges((tmr,wtr))]
-        #     # queue = [(e,1) for e in es]
-        #     # while len(queue) > 0:
-        #     #     (alpha,m),rem = queue.pop()
-        #     #     tt = [max(c.nonzero_positions()) for c in m.T[::-1,::-1].columns() if not c.is_zero()]
-        #     #     if tt == sorted(tt) and len(set(tt)) == len(tt):
-        #     #         print('skipping 2')
-        #     #         continue
-        #     #     escur = [(beta,m2*m) for _,beta,m2 in Q.outgoing_edges(alpha)]
-        #     #     es.extend(deepcopy(escur))
-        #     #     if rem > 1:
-        #     #         for (beta,m2) in escur:
-        #     #             queue.append(((beta,m2),rem-1))
-        #     deduplp = MixedIntegerLinearProgram(solver='SCIP',maximization=False)
-        #     # deduplp = None
-        #     for rows,cols in get_flag_inequalities([m.T[::-1,::-1] for _,m in es],relation_size_bound=relation_size_bound):
-        #         rowvks = [(tmr,wtr,len(self.get_vss(tmr)[wtr])-1-i) for i in rows]
-        #         colvks = [(tmu,wtu,len(self.get_vss(tmu)[wtu])-1-j) for i,j in cols for (tmu,wtu) in [es[i][0]] ]
-        #         add_constraint(colvks,rowvks,len(rowvks)-len(colvks),deduplp)
-                
-        # print(tms,tmcs,lp.number_of_constraints(),'constraints')
-        # if precise:
-            # ms = dict([(next(iter(v.dict().keys())),m) for m,v in lp.default_variable().items()])
-            # msix = dict([(m,next(iter(v.dict().keys()))) for m,v in lp.default_variable().items()])
-            # for tm in tms:
-                # xs = [p.lm() for p in self.get_vs(tm)]
-                # if len(xs) == 0 or len(xs) == self.ba.tm_dim(tm):
-                #     continue
-                # curxis = set(msix[m.lm()] for tmcur in (tm,)+tmcs for m in self.get_vs(tmcur))
-                # lpcur = MixedIntegerLinearProgram(solver='SCIP')
-                # for lo,(xis,cs),hi in lp.constraints():
-                #     if all(xi in curxis for xi in xis):
-                #         lpcur.add_constraint(lpcur.sum(c*lpcur[ms[xi]] for xi,c in zip(xis,cs)),min=lo,max=hi)
-                # lpcur.set_real(lpcur.default_variable())
-                # lpcur.set_min(lpcur.default_variable(),0)
-                # lpcur.set_max(lpcur.default_variable(),1)
-                # xs = [p.lm() for p in self.get_vs(tm)]
-                # from sage.numerical.mip import MIPSolverException
-
-                # contains_at_least = SetSystem()
-                # for size in range(1,3):
-                #     for ys in combinations(xs,size):
-                #         print(ys)
-                #         lpcur.set_objective( lpcur.sum(-lpcur[x] for x in ys) )
-                #         at_least = -floor(lpcur.solve() + 1e-10)
-                #         if at_least > 0 and all(sum(at_least2) < at_least for _,at_least2 in contains_at_least.iter_unions(Shi=ys)):
-                #             print('adding', ys, at_least)
-                #             lpcur.add_constraint(lpcur.sum(lpcur[x] for x in ys) >= at_least)
-                #             lp.add_constraint(lp.sum(lp[x] for x in ys) >= at_least)
-                #             contains_at_least.add_set(ys,at_least)
-                        
-                
-                # sols = SetSystem()
-                # def extends_to_solution(psol):
-                #     if any(True for _ in sols.iter_sets(Slo=psol)):
-                #         return True
-                #     for x in psol:
-                #         lpcur.set_max(lpcur[x],0)
-                #     res = list(islice(lp_integer_points(lpcur,xs,fullsol=False),1))
-                #     for x in psol:
-                #         lpcur.set_max(lpcur[x],1)
-                #     if len(res) == 0:
-                #         return False
-                #     else:
-                #         sol = [x for x,v in res[0].items() if v==0]
-                #         sols.add_set(sol)
-                #         return True
-                # constraints = SetSystem()
-                # ix = []
-                # def dfs(size_target):
-                #     if len(ix) > size_target or any(True for _ in constraints.iter_sets(Shi=ix)):
-                #         return
-                #     print(size_target,ix)
-                #     if extends_to_solution([xs[i] for i in ix]):
-                #         for i in range(0 if len(ix) == 0 else ix[-1]+1, len(xs)):
-                #             ix.append(i)
-                #             dfs(size_target)
-                #             ix.pop()
-                #     elif len(ix) == size_target:
-                #         print('adding',ix)
-                #         constraints.add_set(ix)
-                #         lp.add_constraint(lp.sum(lp[xs[i]] for i in ix) >= 1)
-                #         lpcur.add_constraint(lpcur.sum(lpcur[xs[i]] for i in ix) >= 1)
-                # for size_target in range(1, min(2,self.ba.tm_target_out(tm))+1):
-                #     dfs(size_target)
-                
-
-                # st = []
-                # cur = []
-                # bads = SetSystem()
-                # def dfs(check_solvable=True):
-                #     try:
-                #         if check_solvable:
-                #             lpcur.solve()
-                #     except MIPSolverException:
-                #         return False
-                #     csol = lpcur.get_values(lpcur.default_variable())
-                #     remxs = [x for x in xs if lpcur.get_min(lpcur[x]) < lpcur.get_max(lpcur[x])]
-                #     if len(remxs) == 0:
-                #         return True
-                #     x = min(remxs, key=lambda x: abs(csol[x]-round(csol[x])))
-                #     print('%s%s' % (''.join(st),str(x)))
-                #     # hi_first = csol[x] < 0.5
-                #     hi_first = csol[x] >= 0.5
-                #     if hi_first:
-                #         st.append(' ')
-                #         lpcur.set_min(lpcur[x],1)
-                #         cur.append((x,True))
-                #         solhi = dfs(csol[x] < 1-1e-10)
-                #         cur.pop()
-                #         lpcur.set_min(lpcur[x],0)
-                #         st[-1] = '.'
-                #     else:
-                #         st.append(' ')
-                #     lpcur.set_max(lpcur[x],0)
-                #     cur.append((x,False))
-                #     sollo = dfs(csol[x] > 1e-10)
-                #     cur.pop()
-                #     lpcur.set_max(lpcur[x],1)
-                #     if not hi_first:
-                #         st[-1] = '.'
-                #         lpcur.set_min(lpcur[x],1)
-                #         cur.append((x,True))
-                #         solhi = dfs(csol[x] < 1-1e-10)
-                #         cur.pop()
-                #         lpcur.set_min(lpcur[x],0)
-                #     st.pop()
-                #     if sollo != solhi:
-                #         bad = cur + [(x,sollo)]
-                #         lpcur.set_min(lpcur[x],1 if sollo else 0)
-                #         lpcur.set_max(lpcur[x],1 if sollo else 0)
-                #         for xcur in lpcur.default_variable().keys():
-                #             lpcur.set_min(lpcur[xcur],0)
-                #             lpcur.set_max(lpcur[xcur],1)
-                #         for xcur,v in bad:
-                #             lpcur.set_min(lpcur[xcur],v)
-                #             lpcur.set_max(lpcur[xcur],v)
-                #         i = 0
-                #         while i < len(bad):
-                #             xcur,v = bad[i]
-                #             lpcur.set_min(lpcur[xcur],0)
-                #             lpcur.set_max(lpcur[xcur],1)
-                #             # if any(True for _ in lp_integer_points(lpcur,xs)):
-                #             #     lpcur.set_min(lpcur[xcur],1 if v else 0)
-                #             #     lpcur.set_max(lpcur[xcur],1 if v else 0)
-                #             #     i += 1
-                #             # else:
-                #             #     assert len(bad) == 1 or i < len(bad) - 1
-                #             #     if len(bad) == 1:
-                #             #         i += 1
-                #             #     else:
-                #             #         bad = bad[:i]+bad[i+1:]
-                #             try:
-                #                 lpcur.solve()
-                #                 lpcur.set_min(lpcur[xcur],1 if v else 0)
-                #                 lpcur.set_max(lpcur[xcur],1 if v else 0)
-                #                 i += 1
-                #             except MIPSolverException:
-                #                 try:
-                #                     assert len(bad) == 1 or i < len(bad) - 1
-                #                 except:
-                #                     embed()
-                #                     raise
-                #                 if len(bad) == 1:
-                #                     i += 1
-                #                 else:
-                #                     bad = bad[:i]+bad[i+1:]
-                #         if not any(True for _ in bads.iter_sets(Shi=bad)):
-                #             print(bad)
-                #             bads.add_set(bad)
-                #             lpcur.add_constraint(lpcur.sum(lpcur[xcur] if v else 1-lpcur[xcur] for xcur,v in bad) <= len(bad)-1)
-                #             lp.add_constraint(lp.sum(lp[xcur] if v else 1-lp[xcur] for xcur,v in bad) <= len(bad)-1)
-                #         lpcur.set_min(lpcur[x],0)
-                #         lpcur.set_max(lpcur[x],1)
-                #         for xcur,v in cur:
-                #             lpcur.set_min(lpcur[xcur],1 if v else 0)
-                #             lpcur.set_max(lpcur[xcur],1 if v else 0)
-                #     return sollo or solhi
-                # dfs()
-        
-        
-        #     ms = dict([(next(iter(v.dict().keys())),m) for m,v in lp.default_variable().items()])
-        #     msix = dict([(m,next(iter(v.dict().keys()))) for m,v in lp.default_variable().items()])
-        #     for tm in tms:
-        #         xs = [p.lm() for p in self.get_vs(tm)]
-        #         if len(xs) == 0 or len(xs) == self.ba.tm_dim(tm):
-        #             continue
-        #         curxis = set(msix[m.lm()] for tmcur in (tm,)+tmcs for m in self.get_vs(tmcur))
-                
-        #         # import islpy as isl
-        #         # space = isl.Space.create_from_names(isl.DEFAULT_CONTEXT, set=['x%d' % i for i in curxis])
-        #         # constrs = []
-        #         # for xi in curxis:
-        #         #     constrs.append(isl.Constraint.ineq_from_names(space, {1:1, 'x%d' % xi: -1}))
-        #         #     constrs.append(isl.Constraint.ineq_from_names(space, {'x%d' % xi: 1}))
-        #         # for lo,(xis,cs),hi in lp.constraints():
-        #         #     if all(xi in curxis for xi in xis):
-        #         #         if lo is not None:
-        #         #             constr = {1: -int(lo)} | {'x%d' % xi : int(c) for xi,c in zip(xis,cs) }
-        #         #             constrs.append(isl.Constraint.ineq_from_names(space,constr))
-        #         #         if hi is not None:
-        #         #             constr = {1: int(hi)} | {'x%d' % xi : -int(c) for xi,c in zip(xis,cs) }
-        #         #             constrs.append(isl.Constraint.ineq_from_names(space,constr))
-        #         # bset = isl.BasicSet.universe(space).add_constraints(constrs)
-        #         # # return bset, 
-        #         # tmxis = [msix[m] for m in xs]
-        #         # print('projecting...')
-        #         # bset = bset.project_out_except(['x%d' % xi for xi in tmxis],[isl.dim_type.out]*len(tmxis))
-        #         # print(bset)
-        #         # print(tmxis)
-        #         # ixs = [s.get_var_dict()['x%d'%xi][1] for xi in tmxis]
-        #         # R = PolynomialRing(QQ,'x',len(xs))
-        #         # bad_condition = R.ideal(1)
-        #         # def process_point(pt):
-        #         #     print(pt)
-        #         #     nonlocal bad_condition
-        #         #     bad_condition = bad_condition.intersection(R.ideal(
-        #         #         [R.gen(i) for i in ixs if pt.get_coordinate_val(isl.dim_type.set,i).is_zero()]))
-        #         # bset.foreach_point(process_point)
-                                        
-        #         lp = MixedIntegerLinearProgram(solver='GLPK')
-        #         for lo,(xis,cs),hi in lp.constraints():
-        #             if all(xi in curxis for xi in xis):
-        #                 lp.add_constraint(lp.sum(c*lp[ms[xi]] for xi,c in zip(xis,cs)),min=lo,max=hi)
-        #         lp.set_real(lp.default_variable())
-        #         lp.set_min(lp.default_variable(),0)
-        #         lp.set_max(lp.default_variable(),1)
-        #         R = PolynomialRing(QQ,'x',len(xs))
-        #         bad_condition = R.ideal(1)
-        #         for si,sol in enumerate(lp_integer_points(lp,xs,fullsol=False)):
-        #             print(tm,si)
-        #             sol = [m for m,v in sol.items() if v==0]
-        #             bad_condition = bad_condition.intersection(R.ideal([
-        #                 R.gen(xs.index(m)) for m in sol]))
-                
-        #         print(bad_condition)
-        #         for bad in bad_condition.gens():
-        #             assert len(bad.exponents()) == 1
-        #             assert all(k==1 for i,k in bad.exponents()[0].sparse_iter())
-        #             lp.add_constraint(lp.sum(lp[xs[i].lm()] for i,_ in bad.exponents()[0].sparse_iter()) <= bad.degree()-1)
-                    
-        return lp
-    
-    def get_quiver_representation_with_preserved_subspaces(self,tms,tmcs=()):
-        queue = []
-        Q = DiGraph()
-        def queue_add(v,M,unconditionally=False):
-            assert M.degree() == len(self.get_vss(v[0])[v[1]])
-            if unconditionally or M not in Q.get_vertex(v):
-                print(M.matrix())
-                queue.append((v,M))
-        for v in self.get_quiver_representation(tms,tmcs).vertices(sort=False):
-            Q.add_vertex(v)
-            Q.set_vertex(v, set())
-            dim = len(self.get_vss(v[0])[v[1]])
-            queue_add(v,VectorSpace(self.ba.F,dim).subspace(identity_matrix(self.ba.F,dim)))
-            queue_add(v,VectorSpace(self.ba.F,dim).zero_subspace())
-        for v,w,f in self.get_quiver_representation(tms,tmcs).edges(sort=False):
-            Q.add_edge(v,w,linear_transformation(f,side="right"))
-        while queue:
-            v,M = queue.pop()
-            Q.get_vertex(v).add(M)
-            for N in Q.get_vertex(v):
-                queue_add(v,M.intersection(N))
-            #     queue_add(v,M + N)
-            # for _,w,f in Q.outgoing_edges(v):
-            #     queue_add(w,f(M))
-            for w,_,f in Q.incoming_edges(v):
-                queue_add(w,f.inverse_image(M))
-        # for v in Q:
-        #     for V in Q.get_vertex(v):
-        #         queue_add(v,V,True)
-        # while queue:
-        #     v,M = queue.pop()
-        #     Q.get_vertex(v).add(M)
-        #     # for N in Q.get_vertex(v):
-        #     #     queue_add(v,M.intersection(N))
-        #     #     queue_add(v,M + N)
-        #     for _,w,f in Q.outgoing_edges(v):
-        #         queue_add(w,f(M))
-        #     # for w,_,f in Q.incoming_edges(v):
-        #     #     queue_add(w,f.inverse_image(M))
-        return Q
-    
-    def get_linear_program_preserved_subspaces(self,tms,tmcs=()):
-        raise NotImplementedError('legacy preserved-subspace LP loses parallel maps and miscounts frozen quotients; use subspace_cuts.add_subspace_constraints')
-        def subspaces_to_graph(Vs):
-            g = DiGraph()
-            cols = []
-            tops = {}
-            P = Poset([Vs,lambda a,b: a.is_subspace(b)])
-            c = 0
-            contained_vectors = {}
-            # pair_intervals = {}
-            for W in P.linear_extension():
-                tops[W] = []
-                for V,_,_ in P.hasse_diagram().incoming_edges(W):
-                    nvert = len(g)
-                    ixs = block_matrix([ [V.matrix()], [W.matrix()[::-1]] ]).pivot_rows()
-                    ixs = [V.dimension()+W.dimension()-1-i for i in ixs[V.dimension():]]
-                    ixs.reverse()
-                    for i in ixs:
-                        cols.append(W.matrix().row(i))
-                    g.add_vertex(c)
-                    for i in range(len(ixs)-1):
-                        g.add_edge(c+i,c+i+1)
-                    for i in tops[V]:
-                        g.add_edge(i,c)
-                    tops[W].append(c+len(ixs)-1)
-                    for W2 in P.order_filter([W]):
-                        contained_vectors.setdefault(W2,[]).extend(range(c,c+len(ixs)))
-                    # pair_intervals[(V,W)] = (c,c+len(ixs))
-                    c += len(ixs)
-            M = matrix(self.ba.F,cols).T
-            return M,g,contained_vectors,P
-                    
-        Q = self.get_quiver_representation_with_preserved_subspaces(tms,tmcs)
-        lp = MixedIntegerLinearProgram(solver='SCIP')
-        lp.set_binary(lp.default_variable())
-        vertex_data = {}
-        for alpha in Q:
-            print(alpha)
-            Vs = Q.get_vertex(alpha)
-            M,g,contained_vectors,P = subspaces_to_graph(Vs)
-            banned_sets = []
-            Vdim = {}
-            for V in sorted(Vs,key=lambda V: V.dimension()):
-                print(V)
-                gcur = g.subgraph(vertices=contained_vectors.get(V,[]))
-                jxscurrev = gcur.relabel(return_map=True)
-                jxscur = [None for i in range(len(gcur))]
-                for j,i in jxscurrev.items():
-                    jxscur[i] = j
-                Mcur = M[:,jxscur]
-                try:
-                    assert len(gcur) >= V.dimension() and Mcur.rank() == V.dimension()
-                except:
-                    embed()
-                    raise
-                banned_sets_cur = [[jxscurrev[i] for i in s] for s in banned_sets if set(s).issubset(jxscurrev)]
-                banned_sets_indices = [[] for j in range(Mcur.ncols())]
-                for si,s in enumerate(banned_sets_cur):
-                    for j in s:
-                        banned_sets_indices[j].append(si)
-                def prunef(jxs,jxsmissing):
-                    banned_sets_remaining = [len(s) for s in banned_sets_cur]
-                    for j in jxs:
-                        for si in banned_sets_indices[j]:
-                            banned_sets_remaining[si] -= 1
-                            if banned_sets_remaining[si] == 0:
-                                return False
-                    return True
-                for kxs in get_fillings(Mcur,gcur,prunef=prunef):
-                    jxs = [jxscur[j] for j in kxs]
-                    assert len(jxs) == V.dimension()
-                    print(jxs)
-                    if V not in Vdim:
-                        Vdim[V] = lp.sum(lp[alpha+(j,)] for j in jxs)
-                    else:
-                        banned_sets.append(jxs)
-                        lp.add_constraint(lp.sum(lp[alpha+(j,)] for j in jxs) == Vdim[V])
-            vertex_data[alpha] = (Vdim, P)
-        for tm in tms+tmcs:
-            lp.add_constraint(lp.sum(Vdim[P.maximal_elements()[0]] for wt in self.get_vss(tm) 
-                                     for Vdim,P in [vertex_data[(tm,wt)]]) == self.ba.tm_dim_tperp(tm) - self.ba.tm_target_out(tm))
-        for alpha,beta,f in Q.edges(sort=False):
-            print(alpha,beta)
-            Vdim2,P2 = vertex_data[beta]
-            Vdim1,P1 = vertex_data[alpha]
-            for V,W in P2.cover_relations_iterator():
-                fiV = f.inverse_image(V)
-                fiW = f.inverse_image(W)
-                if fiV != fiW:
-                    lp.add_constraint(Vdim2[W] - Vdim2[V] >= Vdim1[fiW] - Vdim1[fiV])
-                    
-            
-            # g.add_vertices(['bottom','top'])
-            # for i in g:
-            #     if i != 'bottom' and i != 'top':
-            #         if g.in_degree(i) == 0:
-            #             g.add_edge('bottom',i)
-            #         if g.out_degree(i) == 0:
-            #             g.add_edge(i,'top')
-            # for c in g.to_undirected().cycle_basis():
-            #     cons = 0
-            #     for i,v in enumerate(c):
-            #         prev = c[(i-1+len(c)) % len(c)] in g.neighbors_out(v)
-            #         nex = c[(i+1) % len(c)] in g.neighbors_out(v)
-            #         if not prev and nex:
-            #             cons += lp[alpha + (v,)]
-            #         elif prev and not nex:
-            #             cons -= lp[alpha + (v,)]
-            #     lp.add_constraint(cons == 0)
-            # space_dim[alpha] = lp.sum(lp[alpha+(v,)] for v in next(g.all_paths_iterator(['bottom'],['top']))[1:-1])
-            # g.delete_vertices(['bottom','top'])
-        # for tm in tms+tmcs:
-        #     lp.add_constraint(lp.sum(space_dim[(tm,wt)] for wt in self.get_vss(tm)) == self.ba.tm_dim_tperp(tm) - self.ba.tm_target_out(tm))
-        # def combine_graphs(gs):
-        #     gout = DiGraph()
-        #     map_back = [None for _ in range(sum(len(g) for g in gs))]
-        #     c = 0
-        #     for gi,g in enumerate(gs):
-        #         for i in g:
-        #             gout.add_vertex(c+i)
-        #             map_back[c+i] = (gi,i)
-        #         for i,j,_ in g.edges(sort=False):
-        #             gout.add_edge(c+i,c+j)
-        #         c += len(g)
-        #     return gout,map_back
-        # for alpha in Q:
-        #     print(alpha)
-        #     es = Q.incoming_edges(alpha)
-        #     M = block_matrix([[space_graphs[alpha][0]] + [f.matrix(side='right') * space_graphs[beta][0] for beta,_,f in es]])
-        #     g,map_back = combine_graphs([space_graphs[alpha][1]] + [space_graphs[beta][1] for beta,_,_ in es])
-        #     alphas = [alpha] + [beta for beta,_,_ in es]
-        #     curcols = space_graphs[alpha][0].ncols()
-        #     for jxs in get_fillings(M,g,[0]*curcols+[1]*(M.ncols()-curcols),relation_size_bound):
-        #         print([alphas[gi]+(i,) for j in jxs for gi,i in [map_back[j]]])
-        #         lp.add_constraint(space_dim[alpha] >= lp.sum([lp[alphas[gi]+(i,)] for j in jxs for gi,i in [map_back[j]]]))
         return lp
 
 class JxiDat:
@@ -2372,13 +1600,13 @@ class JxiDat:
 
     def ltI(self):
         return self.ba.trivially_contained_leading_term_ideal((self.J,self.xi))
-    
+
     def normal_basis(self, deg):
         return [liftR(m,self.ba.R0) for m in self.ltI().normal_basis(deg)]
-    
+
     def normal_basis_tm(self, tm):
         return [m for m in self.normal_basis(sum(tm)) if self.ba.polynomial_tm(m) == tm]
-    
+
     def forget_xs(self,simple_weights=False):
         """Compatibility view: all computation rings are now commutative."""
         if not simple_weights:
@@ -2388,97 +1616,6 @@ class JxiDat:
                            order='degrevlex')
         substitutions = R.gens()+(R.zero(),)*(self.J.ring().ngens()-self.ba.nvars)
         return R.ideal([p(substitutions) for p in self.J.gens()]),self.J.ring().gens()[:self.ba.nvars]
-
-    # def __init__(self, ba, Jxi):
-    #     J,xi = Jxi
-    #     self.ba = ba
-    #     self.R0 = PolynomialRing(ba.F,J.ring().gens()[:ba.nvars])
-    #     order = TermOrder('degrevlex',sum(ba.dims))
-    #     if xi > 0:
-    #         order = order + TermOrder('degrevlex',xi)
-    #     self.R = PolynomialRing(ba.F,J.ring().gens()[:ba.nvars]+J.ring().gens()[ba.nvarsx:ba.nvarsx+xi],order=order)
-    #     subs = self.R.gens()[:ba.nvars] + (self.R.zero(),)*(ba.nvarsx-ba.nvars) + self.R.gens()[ba.nvars:]
-    #     self.J = self.R.ideal([p(subs) for p in J.gens()])
-    #     self.ltI = ba.trivially_contained_leading_term_ideal(Jxi)
-    #     self.polynomial_tm = ba.polynomial_tm
-    #     self.normal_basis = cache(self.normal_basis)
-    #     self.normal_basis_tm = cache(self.normal_basis_tm)
-    #     # self.bounded_syz = cache(self.bounded_syz)
-    #     # self.syz_tm = cache(self.syz_tm)
-        
-    # def lm(self, p, toR0 = False):
-    #     R = self.R0 if toR0 else p.parent()
-    #     if p.is_zero():
-    #         return R.zero()
-    #     return R.prod(R.gen(x)**k for x,k in 
-    #             p.lm().exponents()[0][:self.ba.nvars].sparse_iter())
-    
-    # def bounded_syz(self, deg):
-    #     # ltI = self.trivially_contained_leading_term_ideal(Jxi)
-    #     # codims = {}
-    #     # for d in degs:
-    #     #     for m in ltI.normal_basis(d):
-    #     #         if self.polynomial_tm(m) in tms:
-    #     #             codims[self.polynomial_tm(m)] = codims.get(self.polynomial_tm(m),0) + 1
-    #     # if any(r != ba.r for r in codims.values()):
-    #     #     print("warn: Jxi has wrong codimensions in some tms")
-    #     #     print(codims)
-    #     # return ltI
-    #     from sage.libs.singular.option import opt,opt_ctx
-    #     with opt_ctx:
-    #         opt['deg_bound'] = self.ba.nonparam_weight*(deg+1)-1
-    #         return ff.syz(self.J)
-    #     return res
-    
-    # def syz_tm(self, tm):
-    #     res = []
-    #     for s in self.bounded_syz(sum(tm)):
-    #         tmcur = next(tuple(map(lambda a,b: a+b, self.polynomial_tm(p), self.polynomial_tm(e)))
-    #                   for p,e in zip(self.J.gens(),s) if not e.is_zero())
-    #         if tmcur == tm:
-    #             res.append(s)
-    #     return res
-
-    # def bounded_tangent_space_equations(self, tms):
-    #     # eqs = (syz, nb(deg s)), vars = (gi, nb(tm))
-    #     J = self.J.ring().ideal([p for p in self.J.gens() if self.polynomial_tm(p) in tms])
-    #     deg = max(sum(tm) for tm in tms)
-    #     from sage.libs.singular.option import opt,opt_ctx
-    #     with opt_ctx:
-    #         opt['deg_bound'] = self.ba.nonparam_weight*(deg+1)-1
-    #         syz = ff.syz(J)
-    #     degsyz = lambda s: next(tuple(map(lambda a,b: a+b, self.polynomial_tm(p), self.polynomial_tm(e)))
-    #                   for p,e in zip(J.gens(),s) if not e.is_zero())
-    #     syz = [(degsyz(s),s) for s in syz if degsyz(s) in tms]
-    #     vari = {(gi,m) : i for i,(gi,m) in enumerate((gi,m) for gi,g in enumerate(self.J.gens()) 
-    #                                                  for m in self.normal_basis_tm(self.polynomial_tm(g)) ) }
-    #     eqsi = {(si, m) : i for (i,(si,m)) in enumerate((si,m) for si,(tm,_) in enumerate(syz) 
-    #                                                          for m in self.normal_basis_tm(tm)) }
-    #     R = ba.F if self.ba.nvars == self.R.ngens() else \
-    #         PolynomialRing(self.ba.F,self.R.gens()[self.ba.nvars:],implementation='singular')
-    #     Rsubs = (R.zero(),)*self.ba.nvars+R.gens()
-    #     eqs = {}
-    #     for si,(tm,s) in enumerate(syz):
-    #         for gi, e in s.dict().items():
-    #             for m in self.normal_basis_tm(self.polynomial_tm(self.J.gen(gi))):
-    #                 me = ff.reduce(m*e,self.J)
-    #                 while not me.is_zero():
-    #                     lm = self.lm(me)
-    #                     t = me.coefficient(lm)
-    #                     eqs[(eqsi[(si,lm)], vari[(gi,m)])] = ba.F(t) if R is ba.F else t(Rsubs)
-    #                     me -= t*lm
-    #     return matrix(R,len(eqsi),len(vari),eqs)
-    #     # ltI = self.trivially_contained_leading_term_ideal(Jxi)
-    #     # SmodJ = {}
-    #     # for d in degs:
-    #     #     for m in ltI.normal_basis(d):
-    #     #         SmodJ.setdefault(self.polynomial_tm(m),[]).append(liftR(m,ba.R0))
-    #     # if any(len(SmodJ[tm]) != ba.r for tm in tms):
-    #     #     print("warn: Jxi has wrong codimensions in some tms")
-    #     #     print(codims)
-    #     # return ltI
-        
-                    
 
 @cache
 def _ring_lift(source,R):
@@ -2494,20 +1631,8 @@ def liftR(p,R):
 def emultiset(p):
     return [xi for xi,e in p.exponents()[0].sparse_iter() for _ in range(e)]
 
-def bounded_gb(J, d):
-    """Commutative basis; parameter blocks must not be degree-truncated."""
-    order = J.ring().term_order()
-    if len(order.blocks()) > 1:
-        return J.ring().ideal(J.groebner_basis(algorithm='libsingular:std'))
-    weight = order.weights()[0]
-    saved = [p for p in J.gens() if p.degree() >= weight*(d+1)]
-    computed = J.groebner_basis(deg_bound=weight*(d+1)-1,algorithm='libsingular:std')
-    return J.ring().ideal(list(computed)+saved)
-
-# ps in span of qs, find matrix expressing each 
-# p as a linear combination of the qs
 def get_matrix_for_submodule(qs,ps):
-    # return ff.lift(self.ba.R0.ideal(qs), self.ba.R0.ideal(ps)).apply_map(lambda e: e.constant_coefficient())
+    """Column coordinates of ps in the independent basis qs."""
     ms = []
     mdict = {}
     A = {}
@@ -2563,7 +1688,7 @@ def write_JS(J,S,f):
     for p in J.gens():
         f.write(str(p)+'\n')
     f.close()
-    
+
 def read_JS(ba,f):
     f = open(f).read()
     import re
@@ -2615,15 +1740,7 @@ def square(ba,Jxi,tms=None):
     return J.ring().ideal(multigraded_groebner_basis(JJ,ba.dims,degrees,
                                                   preserve_outside=False))
 
-# remove when added to itertools
-def batched(iterable, n):
-    "Batch data into tuples of length n. The last batch may be shorter."
-    if n < 1:
-        raise ValueError('n must be at least one')
-    it = iter(iterable)
-    while batch := tuple(islice(it, n)):
-        yield batch
-    
+
 @
 
 
@@ -2631,7 +1748,7 @@ def batched(iterable, n):
   \bibitem{levendovsky}
   Levandovskyy, V. Non-commutative Computer Algebra for polynomial algebras:
   Gr\"obner bases, applications and implementation. Doctoral Thesis,
-  Universit\"at Kaiserslautern, 2005. Available online at http://kluedo.ub.uni-kl.de/volltexte/2005/1883/.articular 
+  Universit\"at Kaiserslautern, 2005. Available online at http://kluedo.ub.uni-kl.de/volltexte/2005/1883/.articular
 \end{thebibliography}
 \end{document}
 % vim: ft=python

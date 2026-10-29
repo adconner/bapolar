@@ -216,13 +216,21 @@ https://arxiv.org/abs/1204.5730
 
 Legacy experimental code and validation
 
-get_linear_program2 and get_linear_program_preserved_subspaces now fail
-explicitly instead of entering uncertified code. The legacy implementations
-lose or fail on parallel edges, omit rank arguments, miscount nonzero frozen
-quotients, and use binary increments for arbitrary poset covers. Their
-sum-closed families need not have true meets, so a poset diamond need not
-justify a subspace inequality. The new helper uses actual intersections and
-sums, arbitrary integer dimensions, and separate monotonicity inequalities.
+The unused get_linear_program2 and get_linear_program_preserved_subspaces
+methods and their preserved-subspace graph builder have been removed, together
+with the large commented LP experiments. See DORMANT_CODE.txt for the original
+ideas, equations, concrete defects, and links to their current successors.
+Definite legacy implementation failures included lost or unsupported parallel
+edges, missing rank arguments, and ambient counts used for frozen quotients.
+
+The interval-increment idea in get_linear_program2 is meaningful when covers
+have ambient codimension one and diamonds are genuine meet/join squares;
+we do not claim its particular sum/image closure was mathematically unsound.
+The other preserved-subspace LP's shared-basis encoding DOES falsely exclude
+valid subspaces: three distinguished lines in a plane force all pairwise
+binary sums equal to dim U, excluding every one-dimensional U. The new
+helper uses actual intersection dimensions, integer variables, supermodularity,
+and separate monotonicity inequalities instead of that basis-additivity rule.
 
 Independent witness tests assign the ACTUAL dim(U intersect S) at every
 tracked space and check every generated row, including noncoordinate planes
@@ -232,7 +240,7 @@ parameter fibers. Parallel-map certificates are checked on all 256 pairs of
 2x2 binary matrices. These are separate from the unchanged-default paper
 replay and the standalone M224 checks.
 
-Final validation: all 130 tests pass. A fresh five-case exact paper replay
+Initial validation: all 130 tests passed. A fresh five-case exact paper replay
 preserves all candidate counts and certified ranks. M224 additionally has an
 explicit Borel-fixed apolar ideal with the rank12 target Hilbert function in
 all multidegrees through total degree three; see M224-degree3.txt. This does

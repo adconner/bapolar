@@ -17,6 +17,8 @@ SQUARE_CUTS.txt documents ambient square cuts with nonzero frozen cores;
 M224-squares.txt gives an independent obstruction to the saved M224 ideal.
 M224.txt and M224-degree3.txt record an additional lower12/upper13 check and
 an explicit rank12 Borel-fixed apolar ideal through total degree three.
+DORMANT_CODE.txt records the mathematical ideas behind the removed legacy
+LP experiments, their concrete defects, and the retained successor features.
 
 The corrected implementation reproduces the five finite lower-bound
 computations below. It also reproduces all 21 finite M_<2nn> bounds for
@@ -49,7 +51,7 @@ by Git; make pys regenerates it. Fixes were made in the literate source.
 The preexisting experimental get_linear_program3, previously present only in
 the generated file, was preserved in the literate source.
 
-make test runs 130 focused algebra/regression checks. make audit writes
+make test runs 143 focused algebra/regression checks. make audit writes
 results.json, local-results.json, and sparse rational candidate bases in
 *-candidates.json alongside this report. Search progress goes to ignored
 *.log files. Timings and source hashes are in results.json.
@@ -205,14 +207,21 @@ requested degrees. Exhausting a user-provided schedule is not a certificate of
 the entire Hilbert function, and a nonempty candidate list is not a border-rank
 upper bound. Smoothability remains a separate issue.
 
-Several exploratory functions remain outside the verified path:
-get_linear_program2 and get_linear_program_preserved_subspaces contain calls
-to tm_target_out without a rank argument; get_linear_program3 is an experimental
-optimizer with rank-dependent saturation choices, and explicitly rejects square
-tests. bounded_Hom_complex0 and bounded_tangent_space_equations were not
-certified for parameterized families; their cutoffs also require care with
-parameter degree. Do not use these routines as independent proof certificates
-on the strength of this audit.
+Unused legacy LP methods get_linear_program2 and
+get_linear_program_preserved_subspaces, their preserved-subspace graph builder,
+and the large commented projection/conflict-learning experiments have been
+removed. DORMANT_CODE.txt preserves their intended mathematics and explains
+the concrete implementation failures. The obsolete bounded_gb wrapper and
+commented duplicate JxiDat implementation were also removed; the active JxiDat
+compatibility view remains. These deletions do not remove an enabled search
+path or certify the remaining exploratory routines.
+
+Several retained exploratory functions remain outside the verified path:
+get_linear_program3 is an experimental optimizer with rank-dependent saturation
+choices and explicitly rejects square tests. bounded_Hom_complex0 and
+bounded_tangent_space_equations were not certified for parameterized families;
+their cutoffs also require care with parameter degree. Do not use these
+routines as independent proof certificates on the strength of this audit.
 
 slpart111 has no internal callers and lacks a precise documented target map.
 For n=2 it sends a01*b01*c01 to zero, although none of the three pairwise index

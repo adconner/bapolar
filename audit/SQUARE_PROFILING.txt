@@ -108,8 +108,8 @@ with no new square calls.  The reproducible post-extension driver records
 current timings rather than treating either single observation as a stable
 performance guarantee.
 
-Final post-extension snapshot
------------------------------
+Final post-extension snapshot, before dormant-code cleanup
+--------------------------------------------------------
 
 The final square-profile-results.json records the following square-enabled
 times, after early degree filtering avoids constructing irrelevant products:
@@ -133,5 +133,7 @@ are unchanged.
 
 The final frozen-square-results.json records .454s for the positive square-
 only control, .207s for repeated eager rejection, and .100-.112s for the other
-strategies, with exactly one K^2 computation across all six calls. Source
-hashes in both final artifacts match the tested implementation.
+strategies, with exactly one K^2 computation across all six calls. The source
+hashes identify the tested square-extension snapshot. The later dormant-code
+cleanup is recorded in DORMANT_CODE.txt; these historical performance
+artifacts were not regenerated or assigned replacement hashes for it.

@@ -1,5 +1,5 @@
 
-from copy import deepcopy, copy
+from copy import copy
 from collections import Counter
 
 # reimplementation of product from itertools which reorders its output to
@@ -119,8 +119,6 @@ class BinaryProgram:
         import pyscipopt
         self.lp.get_backend()._get_model().freeTransform()
         self.lp.get_backend()._get_model().setEmphasis(pyscipopt.SCIP_PARAMEMPHASIS.FEASIBILITY)
-        # self.lp.get_backend()._get_model().setPresolve(pyscipopt.SCIP_PARAMSETTING.OFF)
-        # self.lp.get_backend()._get_model().setPresolve(pyscipopt.SCIP_PARAMSETTING.FAST)
         self.psol = set()
         self.has_solution = False
     def set_min(self, x, v):
@@ -159,7 +157,6 @@ class BinaryProgram:
     def feasible(self):
         from sage.numerical.mip import MIPSolverException
         try:
-            # self.lp.get_backend()._get_model().hideOutput(False)
             self.has_solution = True
             self.lp.solve()
             return True
@@ -167,69 +164,12 @@ class BinaryProgram:
             # A solver failure or resource limit is not an infeasibility proof.
             if str(self.lp.get_backend()._get_model().getStatus()) != 'infeasible':
                 raise
-            # self.lp.get_backend()._get_model().freeTransform()
-            # self.lp.add_constraint( self.lp.sum(self.lp[x] if v==1 else 1-self.lp[x] for x,v in self.psol) 
-            #                        <= len(self.psol) - 1 )
             return False
     def make_modifiable(self):
         if self.has_solution:
             self.lp.get_backend()._get_model().freeTransform()
             self.has_solution = False
         
-class BinaryProgramSCIPReopt:
-    def __init__(self,lp):
-        self.M = copy(lp).get_backend()._get_model()
-        vs = self.M.getVars()
-        self.vars = { x : vs[next(iter(lp[x].dict().keys()))] for x in lp.default_variable().keys() }
-        self.M.enableReoptimization()
-        self.psol = set()
-    def set_min(self, x, v):
-        assert x in self.vars
-        if v == 1:
-            assert (x,1) not in self.psol
-            assert (x,0) not in self.psol
-            self.psol.add((x,1))
-        elif v == 0:
-            self.psol.remove((x,1))
-        else:
-            raise ValueError("set_min: v needs to be 0 or 1")
-    def set_max(self, x, v):
-        assert x in self.vars
-        if v == 0:
-            assert (x,0) not in self.psol
-            assert (x,1) not in self.psol
-            self.psol.add((x,0))
-        elif v == 1:
-            self.psol.remove((x,0))
-        else:
-            raise ValueError("set_max: v needs to be 0 or 1")
-    def get_min(self, x):
-        assert x in self.vars
-        return 1 if (x,1) in self.psol else 0
-    def get_max(self, x):
-        assert x in self.vars
-        return 0 if (x,0) in self.psol else 1
-    def extend(self):
-        from pyscipopt import quicksum
-        self.M.freeReoptSolve()
-        self.M.chgReoptObjective(quicksum( self.vars[x] if v == 1 else -self.vars[x] for x,v in self.psol),"maximize")
-        target = len([_ for _,v in self.psol if v==1])
-        # self.M.hideOutput(False)
-        self.M.optimize()
-        if self.M.getStatus() != 'optimal' or int(self.M.getObjVal()) < target:
-            return
-        else:
-            sol = self.M.getBestSol()
-            sol = [ (x, int(sol[v])) for x, v in self.vars.items() ]
-            return sol
-    def feasible(self):
-        from pyscipopt import quicksum
-        self.M.freeReoptSolve()
-        self.M.chgReoptObjective(quicksum( self.vars[x] if v == 1 else -self.vars[x] for x,v in self.psol),"maximize")
-        target = len([_ for _,v in self.psol if v==1])
-        # self.M.hideOutput(False)
-        self.M.optimize()
-        return not (self.M.getStatus() != 'optimal' or int(self.M.getObjVal()) < target)
     
 def bp_integer_points(bp,xs=None):
     xs = xs or list(bp.lp.default_variable().keys())
@@ -258,97 +198,13 @@ def bp_integer_points(bp,xs=None):
         st.pop()
     return dfs({})
         
-# function to enumerate integer points of a polytope defined by input linear program
-# (sage MixedIntegerLinearProgram). If xs, a subset of variables, is provided,
-# this problem is solved for the projection of the polytope away from the
-# variables not in xs (solutions with integer values for the xs and possibly
-# noninteger values for the rest, achieving all the possible xs values).
-def lp_integer_points(lp,xs=None,fullsol=True,prunef=lambda psol: True):
-    from copy import deepcopy
-    from sage.numerical.mip import MIPSolverException
-    lp = deepcopy(lp)
-    if xs is None:
-        xs = list(lp.default_variable().keys())
-    sol = {x : lp.get_min(lp[x]) for x in xs 
-           if lp.get_min(lp[x]) == lp.get_max(lp[x])}
-    st = []
-    def dfs(check_solvable=True):
-        try:
-            if check_solvable:
-                lp.solve()
-        except MIPSolverException:
-            backend = lp.get_backend()
-            if not hasattr(backend, '_get_model') or str(backend._get_model().getStatus()) != 'infeasible':
-                raise
-            return
-        csol = lp.get_values(lp.default_variable())
-        remxs = [x for x in xs if lp.get_min(lp[x]) < lp.get_max(lp[x])]
-        if len(remxs) == 0:
-            if fullsol:
-                yield csol
-            else:
-                yield copy(sol)
-            return
-        x = max(remxs, key=lambda x: abs(csol[x]-round(csol[x])))
-        v = math.floor(csol[x]+1e-10)
-        omin = lp.get_min(lp[x])
-        omax = lp.get_max(lp[x])
-        if v == omax:
-            v -= 1
-        assert v >= lp.get_min(lp[x])
-        assert v+1 <= lp.get_max(lp[x])
-        print('%s%s %d %.2f %d' % (''.join(st),str(x),lp.get_min(lp[x]),
-                                 csol[x],lp.get_max(lp[x])))
-        hi_first = csol[x] - v >= 0.5
-        if hi_first:
-            lp.set_min(lp[x],v+1)
-            st.append(' ')
-            if v+1 == lp.get_max(lp[x]):
-                sol[x] = v+1
-                if prunef(sol):
-                    for res in dfs(abs(csol[x]-(v+1)) > 1e-10):
-                        yield res
-                del sol[x]
-            else:
-                for res in dfs(abs(csol[x]-(v+1)) > 1e-10):
-                    yield res
-            lp.set_min(lp[x],omin)
-            st[-1] = '.'
-        else:
-            st.append(' ')
-        lp.set_max(lp[x],v)
-        if v == lp.get_min(lp[x]):
-            sol[x] = v
-            if prunef(sol):
-                for res in dfs(abs(csol[x]-v) > 1e-10):
-                    yield res
-            del sol[x]
-        else:
-            for res in dfs(abs(csol[x]-v) > 1e-10):
-                yield res
-        lp.set_max(lp[x],omax)
-        if not hi_first:
-            st[-1] = '.'
-            lp.set_min(lp[x],v+1)
-            if v+1 == lp.get_max(lp[x]):
-                sol[x] = v+1
-                if prunef(sol):
-                    for res in dfs(abs(csol[x]-(v+1)) > 1e-10):
-                        yield res
-                del sol[x]
-            else:
-                for res in dfs(abs(csol[x]-(v+1)) > 1e-10):
-                    yield res
-            lp.set_min(lp[x],omin)
-        st.pop()
-    return dfs()
 
 def get_positive_constraints(points,xs):
+    """Compress missing-coordinate patterns into their minimal hitting sets."""
     xsix = {x:i for i,x in enumerate(xs)}
     n = len(xsix)
     R = PolynomialRing(QQ,'x',n)
     return frobby.alexander_dual(R.ideal([prod(R.gen(xsix[m]) for m in pt if m in xsix) for pt in points]))
-    # return R.ideal(1).intersection(*[R.ideal([R.gen(xsix[m]) for m in pt if m in xsix]) for pt in points])
 
 def add_positive_constraints(lp,xs,constraints):
     assert len(xs) == constraints.ring().ngens()
@@ -407,7 +263,3 @@ def ideal_to_borel_fixed(ba,I):
         if J == I:
             return J
         I = J
-
-            
-    
-    

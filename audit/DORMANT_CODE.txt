@@ -1,0 +1,525 @@
+Dormant code, deformation-theory prototypes, and cleanup record
+2026-10-29
+
+Scope and historical anchors
+
+This records the discussion preceding the authorized cleanup. It separates
+explicit source/history evidence, mathematical reconstruction, and observed
+limitations. It does not promote the retained experimental routines into the
+validated weak-border-apolarity search.
+
+All original line numbers below refer to commit 7d0496c, "combinatorial cuts
+for square tests", before the cleanup. Recover an original block with, e.g.,
+
+  git show 7d0496c:bapolar.texw
+
+The cleanup changes subsequent line numbers. Relevant original anchors are:
+
+  bapolar.texw:183-365   parameter-specialization observations and proof drafts
+  bapolar.texw:396-425   ordered-monomial argument and observation missing2
+  bapolar.texw:449       full_search and alternative search schedules
+  bapolar.texw:473       search_by_sequence and its look-ahead tests
+  bapolar.texw:1338      bounded_tangent_space_equations
+  bapolar.texw:1374      comments specifying the Hom/Ext complex
+  bapolar.texw:1379      bounded_Hom_complex0
+  bapolar.texw:1652      disabled get_linear_program2 and its old body
+  bapolar.texw:1751      experimental get_linear_program3
+  bapolar.texw:1872      long commented alternative constraint constructions
+  bapolar.texw:2187      preserved-subspace quiver builder
+  bapolar.texw:2228      disabled preserved-subspace LP and its old body
+  bapolar.texw:2365      current JxiDat compatibility/helper class
+  bapolar.texw:2392      commented older JxiDat implementation
+  bapolar.texw:2497      obsolete bounded_gb compatibility helper
+  bapolar.texw:2551      irrelevant_tm_generators
+  bapolar.texw:2588      current square implementation
+  misc.py:179            BinaryProgramSCIPReopt
+  misc.py:266            older lp_integer_points enumeration
+  quiver_ip.py:3         unused echelonize_graph experiment
+  quiver_ip.py:26        current get_flag_inequalities2
+  quiver_ip.py:203       older get_flag_inequalities
+  quiver_ip.py:292       unused SciPy MILP adapter
+
+The larger design
+
+The source introduction describes exhaustive parameterized families of
+B-fixed apolar ideals with the generic r-point multigraded Hilbert function.
+The active search first imposes selected component dimensions and ideal/Borel
+compatibility. Its public orchestration can build components individually,
+join their parameter families, and apply mixed-degree tests afterward.
+
+The tangent and Hom methods are live, callable definitions, not just the
+commented sketch near the bottom. No automatic search invocation was found.
+The commented JxiDat version is their predecessor, including an old change of
+ring that removed the historical Plural variables before doing ordinary
+commutative deformation theory. All working rings are commutative now, so
+that older constructor and conversion layer have been superseded.
+
+History explicitly supports this progression:
+
+  eca0319, 2024-06-18: "tangent space calculation first work"
+  7352c84, 2025-04-28: "form Hom(-,R/J) complex for computation of tangent
+                      space and Ext groups"
+  cf4dd32, 2025-04-28: "improvements to Hom chain complex"
+  ccfa4af, 2025-05-04: "add I as possible modulo to complex computation"
+
+Interpreting these as possible additional semicontinuous smoothability tests
+is a mathematical reconstruction consistent with the user's explanation and
+the implemented maps. The source does not contain a completed generic-point
+benchmark, determinantal restriction step, or integration of these tests into
+the production search.
+
+Parameter-family prose and unfinished proof drafts
+
+The original discussion at lines 183-365 used a tensor-before-parameter block
+order so that every leading tensor monomial has a polynomial leading
+coefficient in the parameters. To force a monomial absent on a pivot branch,
+that coefficient must vanish on the parameter base. Adding its equation and
+recomputing a basis may expose another leading term or coefficient, requiring
+iteration to a fixed point. This is the operational idea that survives in
+the active coefficient/GB fixed point.
+
+The old observation named missing tried to establish monotonicity of the
+number of "trivially missing" monomials among the largest m under restriction
+of a parameter family. Its proof explicitly contains a TODO at line 250:
+the proposed elimination procedure still needed an argument that it would
+not become zero, perhaps with additional hypotheses on the parameter ideal.
+The later missing2 observation at lines 413-421 attempted the same role with
+the weight-compatible monomial ordering, without supplying a complete proof.
+The surrounding large commented alternatives discuss generic leading ideals,
+irreducible parameter bases, and constancy on degree downsets, but are drafts.
+
+The cleanup archives that intent and replaces the unsupported presentation
+with an explanation of the operations actually performed. It does NOT claim
+to have completed the missing proof, proved the stated observations in their
+original generality, or found a counterexample to each draft. Existing
+independent search tests and the narrower arguments in the other audit files
+are evidence for the implemented routines, not a substitute for the omitted
+general theorem.
+
+Several prose names had outlived their implementations:
+
+  enumerate_tm / enumerate_tm_bounded -> get_ideals_for_tm, with searched and
+                                        check-only degree lists
+  ideal_sum                          -> sum_ideals
+  get_vorder                         -> get_vss / get_vs and the degree poset
+  minimal_relations_killing_leading_term -> coefficient equations iterated in
+                                            the active GB fixed point
+
+The old software paragraph still described Plural G-algebras. The current
+implementation uses ordinary commutative Singular computations and explicit
+raising derivations, so that paragraph is updated accordingly. Removing the
+orphan literal quote after Program Listing is a typography correction only.
+The overview also now states the containment test in the correct direction:
+if a partial ideal J is contained in an extension I, then codim J_d is at
+least codim I_d. The deleted legacy bounded-test description stated the
+opposite inequality; the executable search was not changed by this correction.
+
+Intrinsic subspaces instead of one arbitrary flag
+
+The two legacy LP implementations pursued related but distinct ideas. At a
+quiver vertex v, let U_v be the unknown ideal component inside the known
+ambient quotient space. A principled extra variable is
+
+  d_(v,H) = dim(U_v intersect H)
+
+for a known subspace H, such as a kernel, image, or inverse image. Coordinate
+flag prefixes already encode such numbers as partial sums of ordinary pivot
+bits. The intended generalization was to use subspaces intrinsic to the
+multiplication and raising maps as well.
+
+get_linear_program2 started with full coordinate flags, then closed under
+sums and forward images. Its x(V,W) variables were intended to be increments
+d(W)-d(V). Diamond path-sum equations made increments consistent along two
+chains, while inequalities expressed supermodularity and transport through
+maps. These mathematical interpretations are reconstructed from the rows.
+They are sensible when covers have ambient codimension one and the diamonds
+are actual meet/join squares. The review did not establish a false-exclusion
+example for that precise sum/image closure, and does not claim its entire
+underlying mathematical idea is invalid. Its implementation nevertheless had
+stale rank arguments, frozen-quotient counts, and parallel-arrow handling.
+
+get_quiver_representation_with_preserved_subspaces instead generated kernels,
+intersections, and inverse images, with a commented later pass for images.
+The associated preserved-subspace LP tried to represent dimensions by binary
+labels giving the same total across every compatible ambient basis.
+That shared-basis representation is concretely unsound. In a plane with
+three distinct distinguished lines it forces
+
+  b1+b2 = b1+b3 = b2+b3 = q.
+
+Binary labels force q to be even, excluding every one-dimensional U. Such an
+arrangement can arise from three outgoing rank-one maps with full target
+subspaces, even though every source line is then legal. Intersection dimension
+is supermodular and is not additive over arbitrary ambient bases.
+
+The present subspace_cuts.py retains the intrinsic-subspace idea with bounded
+integer dimension variables, exact field arithmetic, valid dimension
+inequalities, and a global generation budget. quiver_maps.py adds implications
+from linear combinations of parallel maps. These replace the old encodings;
+they do not make ideal existence universally combinatorial.
+
+Packets, paths, and flag-inequality generation
+
+The commented subspace_pairs block stored packets (pivot keys,V,W). A packet
+recorded the independent quotient directions W/V guaranteed by selected
+pivots. It was transported through a map when the quotient dimension survived,
+and combined with another packet when the new directions remained independent.
+The dimension assertion in the source makes that intent explicit. Its final
+translation to target pivot inequalities was an experimental construction;
+the old code also expected callable transformation labels rather than the
+matrices now stored on the quiver.
+
+The next commented block composed short paths, then applied incoming and
+reversed-transposed outgoing flag inequalities. Every true subrepresentation
+respects a composed map, so the idea can produce valid additional cuts. A
+bounded version survives as audit/derived_maps.py. This is distinct from
+quiver_maps.py's linear combinations of parallel arrows. The old calls used
+an obsolete keyword for the older interval-based flag generator.
+
+That old generator, get_flag_inequalities, considered contiguous target
+intervals and compatible source prefixes and suppressed decomposable rows.
+get_flag_inequalities2 is the active graph-based successor.
+
+Two commented MIP formulations inside the newer generator modeled possible
+column-to-row pivot placements, support limits, and ordering constraints.
+They were intended as pruning tests for filling enumeration, not complete
+replacements for numerical linear-independence checks. The optional graph
+echelonization experiment was disabled too. Actual filling enumeration now
+uses exact elimination; lazy_flag_cuts.FlagStar pursues bounded separation
+directly from a proposed Boolean assignment.
+
+Boolean projection, learned conflicts, and batching
+
+The large commented precise-pruning block contained several alternative ways
+to describe the feasible pivot patterns after forgetting check-only variables:
+
+* Optimize small sums of bits and round their minima to obtain cardinality
+  inequalities.
+* Find sets that cannot all be zero and emit hitting inequalities.
+* Minimize an infeasible mixed partial assignment and exclude its conjunction
+  with a no-good inequality.
+* Use ISL projection or enumerate projected integer patterns.
+* Encode feasible zero sets by intersections of monomial ideals, whose
+  generators identify forbidden all-one subsets.
+
+These mostly derive consequences of an existing integer model. They are not
+the same as constructing new geometric necessities. The experiments were
+unfinished: the precise switch had disappeared, floating-point rounding had
+no independent certificate, and one block replaced its LP before copying the
+constraints. Current lazy separation discovers witnessed flag inequalities
+and preserves valid cuts across backtracking, rather than implementing the
+generic conflict-minimization experiment.
+
+The Alexander-dual positive-cut helpers are DIFFERENT: they are live in
+search_by_sequence's individual batching mode. A batch supplies missing-pivot
+sets P. Alexander duality finds minimal hitting sets H meeting every P, and
+the cut sum_(i in H) pivot_i <= |H|-1 says H cannot all be present. With equal
+missing-set sizes fixed by the Hilbert function, these constraints select a
+pattern represented in the batch. bp_integer_points, lproduct, and SetSystem
+also remain active infrastructure.
+
+BinaryProgramSCIPReopt was another solver experiment. It kept the feasible
+region fixed and changed an objective maximizing agreement with the current
+partial Boolean assignment, hoping to reuse solver work during DFS. Commit
+03698f4 says only "dont use reopt by default"; no reason for that decision was
+recorded there. Its limit/error handling did not match the current interface.
+The current callbacks add inequalities and are not a revival of this class.
+
+The tangent linear map
+
+Write S for the tensor-variable polynomial ring, Q=S/J, and g_i for chosen
+multihomogeneous generators of J, of multidegrees a_i. For every syzygy
+
+  sum_i s_ji g_i = 0,
+
+an S-linear map phi:J -> Q must satisfy
+
+  sum_i s_ji phi(g_i) = 0 in Q.
+
+For degree-preserving phi, write
+
+  phi(g_i) = sum_{m in a basis of Q_(a_i)} c_(i,m) m.
+
+The old live method forms these linear equations by reducing s_ji*m modulo
+J. Its matrix entry indexed by equation (j,n) and variable (i,m) is the
+coefficient of n in that normal form. Equations are rows and unknowns are
+columns, so its RIGHT kernel is Hom_S(J,S/J)_0 when the presentation and
+quotient bases are complete for the problem being computed.
+
+This is the multidegree-zero embedded Hilbert-scheme tangent space. The code
+does not restrict images to the generator's torus weight, to Ann(T)/J, or to
+Borel-equivariant maps. It is not a tangent space to the B-fixed apolar
+search charts, and it is not the full ungraded affine tangent space. Keeping
+the unrestricted multigraded tangent is appropriate when studying the full
+component of point ideals: a smoothing need not remain B-fixed or apolar.
+
+Hom complexes, relative ideals, and truncation
+
+bounded_Hom_complex0 generalizes the preceding construction. It computes
+successive syzygies, records their multidegrees, applies Hom(-,Q)_0, and
+expresses multiplication by the resolution entries in quotient bases.
+
+Its matrix convention is transposed relative to the older tangent routine.
+For output M0, M1, ... a row vector h maps to h*M0, and M0*M1=0. Thus
+
+  Hom dimension  = nrows(M0) - rank(M0),
+  Ext^1 dimension = ncols(M0) - rank(M0) - rank(M1).
+
+The comments explicitly describe a resolution of (J+B)/I with target
+S/(J+B). Ixi supplies the relative ideal I; it requires compatible rings and
+parameters and the appropriate containment I subset J+B. With Ixi absent
+and tms=None, the intended object is Hom_S(J,S/J)_0 and its higher Exts.
+
+For finite tms the newer method takes the union D of the componentwise
+downward closures of those multidegrees. B is the monomial ideal containing
+all components outside D. Its generators and target spaces outside D have
+zero contribution to degree-zero Hom, which explains why the implementation
+can omit them rather than explicitly adjoin B. This is a different truncated
+deformation problem, not automatically the full tangent space. The older
+tangent method only tests exact membership in tms for generators and syzygy
+degrees; it does not itself take that downward closure.
+
+What a sound semicontinuous cut would require
+
+On a flat stratum with fixed free quotient/presentation coordinates, a matrix
+D(t) with n columns has kernel dimension n-rank D(t). Kernel dimension can
+increase at specialization. Requiring dimension at least d is the closed
+condition rank D(t) <= n-d, expressible by vanishing minors. For Ext^1 in a
+fixed free complex, the analogous condition is
+
+  rank M0(t) + rank M1(t) <= n1-e;
+
+the sum of ranks is the rank of their block-diagonal matrix. These statements
+explain a possible determinantal parameter filter. They are not currently
+implemented as search tests.
+
+A benchmark must describe the same grading, truncation, and relative problem.
+For the full multigraded Hilbert component of general r points on
+X=product_i P^(dims_i-1), the point-configuration component has dimension
+r*dim(X). Every point of that component has full tangent dimension at least
+that value. This does not justify applying that threshold to an arbitrary
+partial ideal or a differently truncated or relative tangent calculation.
+
+In particular, tangent dimension is not monotone under ideal enlargement:
+J=0 has tangent dimension zero and can still extend to any point ideal.
+This differs from square tests, where J subset I gives J^2 subset I^2 and a
+useful monotonicity of square-quotient dimensions.
+
+Nor does a nonzero Ext^1 prove that an ideal is obstructed or nonsmoothable.
+The graded Ext group computed here can be a nonzero obstruction SPACE even
+when all actual obstruction maps vanish. A reduced point already supplies
+a concrete counterexample to treating nonvanishing as rejection.
+
+Read-only probe results
+
+These were exploratory commands, not added tests or claims of comprehensive
+validation. All computations used QQ and the current commutative code.
+
+1. For J=(x,y) in QQ[x,y,z], the older tangent method, retaining degrees one
+   and two, produces a 1-by-2 matrix with right-kernel dimension two. The
+   unbounded Hom method produces 2-by-1 and 1-by-0 matrices for k=1, with
+   tangent dimension two, Ext^1 dimension ONE, and M0*M1=0. This is a reduced
+   projective point, so the nonzero Ext^1 is not a smoothability obstruction.
+
+2. For J=(x,y)^2, the length-three fat point in P^2, the older method gives a
+   6-by-9 matrix and tangent dimension six. The unbounded Hom method gives
+   9-by-6 and 6-by-0 matrices, also tangent dimension six.
+
+3. For the reduced point K=(b,d) in QQ[a,b,c,d] with the P^1 x P^1 grading,
+   bounded_Hom_complex0 gives tangent dimension two with either tms=None or
+   the full downset through (2,2), and k=0 or k=1. Setting Ixi=(K,0) instead
+   gives relative tangent dimension ZERO, as Hom(K/K,S/K)=0 requires.
+   Comparing that relative answer with the unrestricted benchmark two would
+   falsely reject a reduced point. A frozen core in the apolar extension
+   search need not remain fixed along an unrestricted smoothing.
+
+Parameter and degree-bound limitations observed in the prototypes
+
+The routines do not yet constitute a validated family-wise tangent filter.
+
+* The matrix must describe the fibers over the intended parameter base.
+  For J=(x,y,t), xi=1, whose parameter base is t=0, both live methods report
+  tangent dimension THREE. The fiber ideal (x,y) has dimension TWO. The raw
+  presentation allows the parameter equation itself to deform; it has not
+  fixed that base relation. A relative construction over the quotient base,
+  with the base equations fixed, is needed for the intended fiber tangent.
+
+* Componentwise flatness and actual quotient bases are necessary. JxiDat's
+  trivially-contained leading monomials do not by themselves establish that
+  its normal monomials give a free quotient basis over every parameter base.
+  Nonconstant leading coefficients and special-fiber syzygies require proper
+  strata or a presentation whose base-change properties have been proved.
+  Inverting parameters without retaining the complementary strata would lose
+  fibers, including parameter zero.
+
+* The tangent prototypes still use scalar Singular deg_bound settings. They
+  do not use the parameter-safe native multigraded GB helper now used by the
+  search. The flat family
+
+    J=((x-t^25*z)^2, (x-t^25*z)*y, y^2), xi=1,
+
+  has length-three fat-point fibers. The older method, retaining degrees
+  zero through three, returned a 0-by-9 matrix and nullity NINE, having lost
+  the needed syzygies. The bounded Hom method with tms=((3,),), k=1 errored
+  with Singular syz(intmat). The UNBOUNDED Hom construction returned matrices
+  of sizes 9-by-6 and 6-by-0; specialization at t=0,1,2 gave tangent dimension
+  SIX and Ext^1 dimension three, with zero matrix composition in each case.
+  Singular also warned about minbase on these parameter-dependent inputs.
+
+* A matrix over a polynomial parameter ring need not support matrix.rank()
+  directly in Sage. The moving-fat-point probe encountered an unsupported
+  echelon/rank calculation over QQ[t]; field fibers or a fraction field can
+  supply ranks, but a generic fraction-field answer does not include special
+  fibers. The construction and the interpretation of its ranks are separate
+  steps.
+
+Omitting syzygies can inflate an apparent tangent dimension. The observations
+above are reasons not to identify the returned matrices blindly with exact
+fiber tangents; they do not assert that every such omission causes a false
+exclusion. No tangent/Ext result from these prototypes is used by the current
+paper replay or weak-border-apolarity exclusions.
+
+Power invariants and public search orchestration
+
+Commit 6aa22de, 2024-06-20, explicitly added square(...,k=2) with products of
+k generators. This is evidence of experiments with higher ideal powers.
+The current function supports squares only. A future higher-power invariant
+would need its own certified generic degree-wise benchmark; eventual fat-point
+length is not a safe substitute in low degrees. Current square tests and
+their full frozen-core support are documented in MOD_AND_SQUARES.txt and
+SQUARE_CUTS.txt.
+
+The public search routines remain useful orchestration, rather than dead
+code. full_search groups degrees by total degree and apolar codimension;
+full_search_by_deg groups by total degree alone. search_by_sequence supports
+together and individual/batched construction, subsequent mixed-degree tests,
+and optional square tests. The old commented alternative degree schedules,
+look-ahead formulas, and local debugging paths recorded hand tuning, not
+separate mathematical algorithms that must be preserved as commented code.
+
+Exhausting a finite schedule yields candidates satisfying the requested
+checks. The explicit full multigraded Hilbert-series and full-GB completion
+branch has the stronger meaning of certifying completion. The name full_search
+alone does not turn a finite degree bound into a proof in every degree.
+
+The manual get_linear_program3 rank optimizer is retained as experimental.
+It introduces an integer rank variable and minimizes it, seeking the strongest
+combinatorial lower bound in one optimization. At the baseline 7d0496c it HAS
+an explicit r argument, so the earlier discussion's undefined-r observation
+does not apply to this baseline. Dimension saturation is incomplete and the
+square bound depends on rank. Its status is distinct from the fixed-r
+production search; this cleanup establishes no new guarantees for it.
+
+Interactive utilities deliberately retained
+
+all.py attaches the sources into one live Sage namespace. Absence of internal
+call sites is therefore not sufficient to classify a scientific API as dead.
+
+* symmetry.py and hyperplane.py find stabilizer weight spaces and a functional
+  positive on many of them, to construct a large solvable symmetry algebra.
+  The hyperplane search is not flag-polytope facet generation. Its bounded
+  search is heuristic rather than a proof of maximal symmetry dimension.
+* get_ideal_from_points intersects projective point ideals. ideal_to_borel_fixed
+  alternates torus degenerations and exponentiated raising actions to explore
+  Borel-fixed limits of explicit examples.
+* apolar_to reconstructs degree-wise inverse-system spaces from quotient
+  normal forms, with differential or divided-power conventions. get_ring_order
+  supplies a weight-compatible term order for manual analysis.
+* Koszul tools form a separate lower-bound workflow using restrictions and
+  exterior-power flattening ranks. Tensor catalogs, polarization, direct sums,
+  Kronecker products, and coordinate transformations support both workflows.
+* generic_codim is a diagnostic on tensor-leading monomials, not a guaranteed
+  Hilbert function for every fiber. family_dimension reports the parameter
+  base's dimension. Textual read_JS/write_JS remain manual serialization tools.
+* irrelevant_tm_generators encodes the minimal multidegrees outside a union
+  of downward boxes. For targets (2,1) and (1,2), these are (3,0), (2,2), and
+  (0,3). This is the region now enforced directly by native GB pruning.
+
+The tested binary ip_to_z3 adapter remains available. The unused SciPy
+adapter assumed integral columns and transferred only default-family bounds;
+it was not a general adapter for the current auxiliary-variable models.
+
+Cleanup inventory and modern replacements
+
+Removed as obsolete or misleading experiments:
+
+* The disabled get_linear_program2 and the preserved-subspace quiver/LP
+  definitions. These had unverified lattice hypotheses, an unsound shared-basis
+  encoding in the preserved-subspace LP, loss of parallel arrows, and incorrect
+  frozen-quotient counts. The LP entry points were already disabled.
+  Their mathematical aims are now represented by bounded, validated
+  intersection-dimension cuts in subspace_cuts.py, with parallel-map spans in
+  quiver_maps.py. See FOUNDATION.txt and SUBSPACE_CUTS.txt for the reasoning
+  and independent witness tests.
+
+* Long commented alternative LP/constraint constructions after the ordinary
+  LP, the commented JxiDat predecessor, and schedule/debugging comments.
+  Useful mathematical intentions are recorded here instead of keeping large
+  inactive implementations in the main program listing.
+
+* Unused scratch locals and the custom batched implementation. The current
+  Python environment supplies itertools.batched, already imported by the
+  listing, with the same tuple-batching behavior used by the search. This
+  standard-library API requires Python >=3.12; the pinned/current Sage
+  environment uses Python 3.13.8. No older-Python compatibility promise was
+  found. Positive batch sizes, including Sage integers, were checked.
+
+* The incomplete missing/missing2 proof presentation and long alternative
+  proof drafts, along with stale routine names and the obsolete Plural backend
+  description. Their intent and the explicit missing-proof qualification are
+  recorded above; this is documentation cleanup, not a new theorem.
+
+* bounded_gb, the unreferenced scalar-cutoff compatibility helper. It retained
+  original generators above its bound and used a full GB for parameter-block
+  rings. The modern search uses multigraded_groebner_basis from
+  multigraded_gb.py / _multigraded_gb.pyx. The retained tangent prototypes do
+  not automatically inherit that modern helper's safeguards.
+
+* BinaryProgramSCIPReopt, older lp_integer_points, the older flag generator,
+  unused echelonize_graph, the SciPy MILP adapter, and commented experimental
+  MIP formulations. Current ordinary flag generation uses
+  get_flag_inequalities2; current binary feasibility and optional lazy/hybrid
+  separation use BinaryProgram, scip_lazy.py, lazy_combinatorics.py, and
+  lazy_flag_cuts.py. See LAZY_CUTS.txt for the measured strategies and limits.
+
+* The unused RoundingSat and Exact package definitions and commented package
+  alternatives in shell.nix. These were solver-comparison experiments: both
+  were commented out of the actual shell inputs. The active package inputs,
+  pinned versions, and live derivations are unchanged. The Nix expression
+  passes nix-instantiate --parse; no software was installed or upgraded.
+
+Retained deliberately:
+
+* The two live tangent/Hom prototypes, with experimental status made clear.
+* get_linear_program3 as an interactive experimental rank optimizer.
+* The active ordinary and square search, frozen-core logic, and public staged
+  search orchestration.
+* Interactive inverse-system/apolar helpers, point-ideal construction and
+  Borel degeneration, symmetry/Lie-algebra utilities, Koszul tools, and the
+  useful multidegree-complement helper irrelevant_tm_generators.
+
+Lack of an automatic call from the main search is not sufficient reason to
+remove an interactive mathematical utility. The cleanup distinguishes those
+tools and the live research prototypes from superseded implementations and
+large commented experiments. The removed text remains recoverable in Git.
+
+Cleanup validation
+
+The retained function bodies were compared structurally against 7d0496c,
+ignoring comments and docstrings. The only executable edits inside retained
+functions are removal of unused Sgens and emat locals and inlining the
+extra_square_increase=0 term. The custom batched function is replaced by the
+standard-library implementation described above. Auxiliary imports now omit
+unused deepcopy/cache imports and explicitly import copy where needed.
+
+After tangling the cleaned literate source:
+
+  make test                         143 tests passed
+  sage -python audit/reproduce.py    five cases reproduced unchanged
+  make pdfs                         compiled the 28-page literate listing
+  nix-instantiate --parse shell.nix  passed
+  git diff --check                  passed
+
+The exact five-case replay refreshes audit/results.json. Previous performance
+artifacts remain historical snapshots with their original source hashes;
+they were not silently relabeled as measurements of this cleanup.
