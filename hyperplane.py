@@ -4,6 +4,8 @@
 # For all routines here, the vectors v are given as the columns of a matrix M
     
 def best_hyperplane(M,stop_better_than=None,search_bound=None):
+    if M.is_zero():
+        return [(0,)*M.nrows()]
     from sage.numerical.mip import MIPSolverException
     def get_lp(include, exclude):
         lp = MixedIntegerLinearProgram(maximization=True)
@@ -83,6 +85,8 @@ def best_hyperplane(M,stop_better_than=None,search_bound=None):
     
 # This solves the problem approximately but fast
 def best_hyperplane_approx(M,iters = 30,lambda_final=0.4):
+    if M.is_zero():
+        return vector(RDF,M.nrows())
     vs = M.columns()
     vs = [v for v in vs if not v.is_zero()]
     d = len(vs[0])

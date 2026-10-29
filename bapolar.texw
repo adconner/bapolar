@@ -528,14 +528,16 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
         d = sum(tms[0])
         bounds, ltIlb, ltIub = ba.codimension_bounds(Jxi,d)
         if ltIlb.hilbert_series() == ba.target_hilbert_series_td(r) and \
-                ltIub.hilbert_series() == ba.target_hilbert_series_td(r):
+                ltIub.hilbert_series() == ba.target_hilbert_series_td(r) and \
+                ba.multigraded_hilbert_series(ltIlb) == ba.target_hilbert_series(r) and \
+                ba.multigraded_hilbert_series(ltIub) == ba.target_hilbert_series(r):
             yield Jxi
             return
         J,xi = Jxi
         core = ba.ideal_constant_generators(J)
         mod = ba.zero if core.is_zero() else JDat(ba,core) 
         tms = tuple(sorted([tm for tm in tms if 
-            not all(bound == min(ba.tm_dim(tm),r) for bound in bounds[tm]) ]))
+            not all(bound == min(ba.tm_dim(tm),r) for bound in bounds.get(tm, (0, 0))) ]))
         if len(tms) == 0:
             for res in dfs(Jxi, tmsi+1):
                 yield res
@@ -591,16 +593,17 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
                     xs = [x.lm() for x in mod.get_vs(tm) ]
                     add_positive_constraints(lp,xs,curconstrs)
                     for sol,pt in zip(sols,pts):
-                        pttosol.setdefault(pt,[]).append(sol)
+                        pttosol.setdefault((tm,pt),[]).append(sol)
                 bp = BinaryProgram(lp)
                 for sol in bp_integer_points(bp,[x.lm() for tm in tms for x in mod.get_vs(tm)]):
-                    tmpt = {}
+                    # An empty complement still selects a candidate component.
+                    tmpt = {tm: [] for tm in tms}
                     for x,v in sol.items():
                         if v == 0:
                             tm = ba.polynomial_tm(x)
                             if tm in tms:
                                 tmpt.setdefault(tm,[]).append(x)
-                    for solscur in product(*[pttosol[tuple(sorted(pt))] for _,pt in tmpt.items()]):
+                    for solscur in product(*[pttosol[(tm,tuple(sorted(tmpt[tm])))] for tm in tms]):
                         Ixi = ba.sum_ideals(solscur,xi)
                         for Jxiup in ba.get_ideals_for_tm(r, (), tms+tmcs_last_check, Ixi, 
                                                           mod=mod, square_tests=square_tests_last_check):
@@ -717,12 +720,12 @@ caches the results for the future.
                 xyv = sum(e*yv for e,yv in zip(xy.list(),yvs))
                 rels[xv*yv] = yv*xv + xyv
                 
-        Ax = block_matrix([ [matrix(1,ba.nvarsx-ba.nvars,lambda i,j: 1)], 
-                      [-identity_matrix(ba.nvarsx-ba.nvars)[::-1] ] ])
-        Ax = block_matrix([[ matrix(Ax.nrows(), ba.nvars) , Ax ]])
-        Aa = block_matrix([ [ba.vwts], [matrix(1, ba.nvars, lambda i,j: 1)], 
-                          [-identity_matrix(ba.nvars)[::-1]] ])
-        Aa = block_matrix([[ Aa, matrix(Aa.nrows(),ba.nvarsx-ba.nvars) ]])
+        Ax = block_matrix([ [matrix(1,self.nvarsx-self.nvars,lambda i,j: 1)],
+                      [-identity_matrix(self.nvarsx-self.nvars)[::-1] ] ])
+        Ax = block_matrix([[ matrix(Ax.nrows(), self.nvars) , Ax ]])
+        Aa = block_matrix([ [self.vwts], [matrix(1, self.nvars, lambda i,j: 1)],
+                          [-identity_matrix(self.nvars)[::-1]] ])
+        Aa = block_matrix([[ Aa, matrix(Aa.nrows(),self.nvarsx-self.nvars) ]])
         Aorder = block_matrix([ [Ax], [Aa ]])
         Aorder = Aorder[Aorder.pivot_rows(),:]
         return A.g_algebra(rels,order=TermOrder(Aorder))
@@ -767,9 +770,10 @@ $(T^\perp)_{ijk}$ as described at the end of \S\ref{sec:representationlast}.
         if J.ring().ngens() == self.nvarsx:
             assert xi == 0
             return None,None
-        R = PolynomialRing(ba.F,J.ring().gens()[self.nvarsx:self.nvarsx+xi],implementation='singular')
+        R = PolynomialRing(self.F,J.ring().gens()[self.nvarsx:self.nvarsx+xi],implementation='singular')
         def coerce(t):
-            return t((R.zero(),)*self.nvarsx+R.gens())
+            return t((R.zero(),)*self.nvarsx+R.gens()+
+                     (R.zero(),)*(J.ring().ngens()-self.nvarsx-xi))
         I = R.ideal([coerce(p) for p in J.gens() if self.lm(p).is_constant()])
         return I,coerce
     
@@ -802,8 +806,21 @@ $(T^\perp)_{ijk}$ as described at the end of \S\ref{sec:representationlast}.
         def gb(J):
             xi = J.ring().ngens() - self.nvarsx
             I,subs = JxiDat(self,(J,xi)).forget_xs()
-            I = I.groebner_basis(deg_bound = self.nonparam_weight*(gbbound+1)-1,algorithm='libsingular:std') + \
-                    [p for p in I.gens() if p.degree() >= self.nonparam_weight*(gbbound+1)]
+            original = list(I.gens())
+            if xi:
+                # Singular's degree bound also counts parameter degree. A
+                # low-multidegree relation can have arbitrarily high parameter
+                # degree, so a weighted cutoff is unsafe for families.
+                computed = I.groebner_basis(algorithm='libsingular:std')
+            else:
+                computed = I.groebner_basis(deg_bound=self.nonparam_weight*(gbbound+1)-1,algorithm='libsingular:std')
+            # Singular can return consequences beyond the requested degree.
+            # The full parameter GB handles all low-multidegree originals,
+            # including parameter-heavy ones. Retaining obsolete originals
+            # could resurrect a coefficient already zero on the family base.
+            preserved = ([p for p in original if sum(self.polynomial_tm(p)) > gbbound] if xi else
+                         [p for p in original if p.degree() >= self.nonparam_weight*(gbbound+1)])
+            I = [p for p in computed if sum(self.polynomial_tm(p)) <= gbbound] + preserved
             return J.ring().ideal([p(subs) for p in I],side='twosided')
         
         Jxi = (gb(Jxi[0]), Jxi[1])
@@ -847,7 +864,8 @@ $(T^\perp)_{ijk}$ as described at the end of \S\ref{sec:representationlast}.
                     if gb_needed:
                         J = gb(J)
                         gb_needed = False
-                    if len(J.gens()) == 1 and J.gens()[0] == J.ring().one():
+                    # A bounded basis can retain high-degree generators beside 1.
+                    if any(p.is_one() for p in J.gens()):
                         return
                     leading_coefficient_by_monomial = {}
                     for p in J.gens():
@@ -870,12 +888,17 @@ $(T^\perp)_{ijk}$ as described at the end of \S\ref{sec:representationlast}.
                                 for tma in tmabove.get(tm,()):
                                     for n in self.all_monomials( map(sub,tma,tm) ):
                                         n *= m
+                                        if liftR(n,mod.R) in mod.ltJ:
+                                            continue
                                         if bp.get_min(n) == 0:
+                                            if bp.get_max(n) == 0:
+                                                return
                                             bp.set_min(n,1)
                                             bp_restore.append((n,1))
                             else:
-                                leading_coefficient_by_monomial.setdefault(t,[]).append(m)
+                                leading_coefficient_by_monomial.setdefault(t,set()).add(m)
                     for t, ms in leading_coefficient_by_monomial.items():
+                        ms = [m for m in ms if bp.get_min(m) == 0]
                         for m in ms:
                             bp.set_min(m,1)
                         if not bp.feasible():
@@ -889,7 +912,7 @@ $(T^\perp)_{ijk}$ as described at the end of \S\ref{sec:representationlast}.
                         if gb_needed:
                             J = gb(J)
                             gb_needed = False
-                        II = square(ba,(J,yi),square_tests)
+                        II = square(self,(J,yi),square_tests)
                         leading_coefficient_by_monomial = {}
                         for p in II.gens():
                             if p.is_zero():
@@ -908,8 +931,9 @@ $(T^\perp)_{ijk}$ as described at the end of \S\ref{sec:representationlast}.
                                     bp_restore.append(((m,2),1))
                                     newrel = True
                                 else:
-                                    leading_coefficient_by_monomial.setdefault(t,[]).append(m)
+                                    leading_coefficient_by_monomial.setdefault(t,set()).add(m)
                         for t, ms in leading_coefficient_by_monomial.items():
+                            ms = [m for m in ms if bp.get_min((m,2)) == 0]
                             for m in ms:
                                 bp.set_min((m,2),1)
                             if not bp.feasible():
@@ -1028,23 +1052,10 @@ $(T^\perp)_{ijk}$ as described at the end of \S\ref{sec:representationlast}.
                     R = J.ring()
                     p = liftR(v,R) + R.sum([liftR(w,R)*R.gen(self.nvarsx+xi+wi)
                                 for wi,w in enumerate(w for w in vs[:vi] if bp.get_min(w.lm()) == 0)])
-                    ptm = self.polynomial_tm(p)
-                    return (bounded_gb(J+p, gbbound),yi)
-                    I,_ = JxiDat(self,(J,xi)).forget_xs()
-                    toI = I.ring().gens()[:self.nvars]+(I.ring().zero(),)*(self.nvarsx-self.nvars)+I.ring().gens()[self.nvars:]
-                    I = Sequence([q for q in I.gens() if self.polynomial_tm(q) == ptm])
-                    queue = [p]
-                    while queue: 
-                        p = queue.pop()
-                        Ilast = I
-                        I = Sequence(I + [p(toI)]).reduced()
-                        if I != Ilast:
-                            J += p
-                            for x in R.gens()[self.nvars:self.nvarsx]:
-                                xp = x*p - p*x
-                                if not xp.is_zero():
-                                    queue.append(xp)
-                    return (J,yi)
+                    # J is already B-fixed. Close the new generator under the
+                    # finite-dimensional Lie action before the commutative GB.
+                    # This avoids a costly two-sided GB with parameter variables.
+                    return (R.ideal(list(J.gens())+self.lie_orbit(p),side='twosided'),yi)
                 
                 # rem = self.tm_dim_tperp(tm)-num_in[tm]-num_out[tm]
                 # assert rem > 0
@@ -1078,6 +1089,29 @@ $(T^\perp)_{ijk}$ as described at the end of \S\ref{sec:representationlast}.
             for Jxi in dfs(Jxif):
                 for Jxis in fixed_point(Jxi,gb_needed=False,do_square_tests=True):
                     yield Jxis
+
+    def lie_orbit(self,p):
+        """A basis over the ground field of the raising orbit of p.
+
+        Parameters are central and fixed by the Lie action. Their monomials
+        are included in the vector-space coordinates; no parameter coefficient
+        is ever inverted. Thus specializations, including zero, are preserved.
+        """
+        pivots = {}
+        queue = [p]
+        result = []
+        xs = p.parent().gens()[self.nvars:self.nvarsx]
+        while queue:
+            q = queue.pop()
+            while q and q.lm() in pivots:
+                q -= q.monomial_coefficient(q.lm())*pivots[q.lm()]
+            if not q:
+                continue
+            q /= q.monomial_coefficient(q.lm())
+            pivots[q.lm()] = q
+            result.append(q)
+            queue.extend(x*q-q*x for x in xs)
+        return result
 
     def tm_dim(self, tm):
         return prod(binomial(d+t-1,t) for t,d in zip(tm,self.dims))
@@ -1215,11 +1249,15 @@ $(T^\perp)_{ijk}$ as described at the end of \S\ref{sec:representationlast}.
     def codimension_bounds(self,Jxi,total_degree):
         J,xi = Jxi
         I,subs = JxiDat(self,(J,xi)).forget_xs()
-        I = I.ring().ideal(I.groebner_basis(deg_bound = 10*(total_degree+1)-1,algorithm='libsingular:std'))
+        computed = (I.groebner_basis(algorithm='libsingular:std') if xi else
+                    I.groebner_basis(deg_bound=self.nonparam_weight*(total_degree+1)-1,
+                                     algorithm='libsingular:std'))
+        I = I.ring().ideal(list(computed) +
+            [p for p in I.gens() if p.degree() >= self.nonparam_weight*(total_degree+1)])
         J = J.ring().ideal([p(subs) for p in I.gens()],side='twosided')
-        ltIlb = self.contained_leading_term_ideal(Jxi)
-        ltIub = self.containing_leading_term_ideal(Jxi)
-        res = {}
+        ltIlb = self.contained_leading_term_ideal((J,xi))
+        ltIub = self.containing_leading_term_ideal((J,xi))
+        res = {tuple(tm): [0,0] for tm in IntegerVectors(total_degree,len(self.dims))}
         for m in ltIub.normal_basis(total_degree):
             res.setdefault(self.polynomial_tm(m),[0,0])[0] += 1
         for m in ltIlb.normal_basis(total_degree):
@@ -1238,7 +1276,7 @@ $(T^\perp)_{ijk}$ as described at the end of \S\ref{sec:representationlast}.
                 ps[m] = ps.get(m,R.zero()) + liftR(m)
             else:
                 while not mr.is_zero():
-                    n = ba.lm(mr)
+                    n = self.lm(mr)
                     t = mr.coefficient(n)
                     if action == 'partial_derivative':
                         ps[n] = ps.get(n, R.zero()) + liftR(t) * liftR(m) * prod(factorial(k) for _,k in n.exponents()[0].sparse_iter()) /\
@@ -1256,24 +1294,74 @@ $(T^\perp)_{ijk}$ as described at the end of \S\ref{sec:representationlast}.
         
     def target_hilbert_series(self,r):
         ts = FractionField(PolynomialRing(QQ,'t',len(self.dims))).gens()
-        hs = r/prod(1-t for t in ts)
-        k = 0
-        while True:
+        # One-dimensional factors contribute a geometric series in all degrees.
+        active = [i for i,d in enumerate(self.dims) if d > 1]
+        hs = r/prod(1-ts[i] for i in active)
+        for k in count():
             done = True
-            for tm in IntegerVectors(k,len(self.dims)):
-                tm = tuple(tm)
+            for degrees in IntegerVectors(k,len(active)):
+                tm = tuple(degrees[active.index(i)] if i in active else 0
+                           for i in range(len(self.dims)))
                 if self.tm_dim(tm) < r:
-                    hs -= (r-self.tm_dim(tm))*prod(t**e for t,e in zip(ts,tm))
+                    hs -= (r-self.tm_dim(tm))*prod(ts[i]**tm[i] for i in active)
                     done = False
-            if done:
+            if done or not active:
                 break
-            k += 1
-        return hs
+        return hs/prod(1-ts[i] for i,d in enumerate(self.dims) if d == 1)
+
+    @cache
+    def square_codimension_lower_bound(self,r,tm):
+        """A certified lower bound for the generic value of dim(S/I^2)_tm.
+
+        Evaluate values and first derivatives at explicit integral points on an
+        affine chart. Their rank bounds the generic double-point Hilbert
+        function from below, hence also dim(S/I^2) for any flat limit of general
+        r-point ideals. Finite-field rank only lowers this characteristic-zero
+        bound. The eventual length r*(1+dim X) is unsafe in small degrees.
+        """
+        if self.F.characteristic() != 0:
+            raise NotImplementedError('square bounds currently require characteristic zero')
+        if r == 0:
+            return 0
+        from random import Random
+        field = GF(32003)
+        rng = Random(0)
+        coordinates = [i for j,d in enumerate(self.dims) if tm[j] > 0
+                       for i in range(self.vixs[j]+1,self.vixs[j+1])]
+        exponents = [tuple(e[i] for i in coordinates)
+                     for m in self.all_monomials(tm) for e in m.exponents()]
+        rows = []
+        for _ in range(r):
+            pt = [field(rng.randrange(1,32003)) for _ in coordinates]
+            values = [prod(x**k for x,k in zip(pt,e)) for e in exponents]
+            rows.append(values)
+            rows.extend([[e[j]*v/pt[j] for e,v in zip(exponents,values)]
+                         for j in range(len(coordinates))])
+        return matrix(field,rows).rank()
 
     def target_hilbert_series_td(self,r):
         t = FractionField(PolynomialRing(QQ,'t')).gen()
         hs = self.target_hilbert_series(r)
         return hs((t,)*hs.parent().ngens())
+
+    def multigraded_hilbert_series(self,monomial_ideal):
+        """Preserve factor degrees when checking the stopping condition.
+
+        Read Frobby's coefficient/exponent output directly: Sage 10.7's
+        frobby.hilbert wrapper adds coefficients to monomials instead of
+        multiplying them.
+        """
+        ts = FractionField(PolynomialRing(QQ,'t',len(self.dims))).gens()
+        output = frobby('hilbert',input=frobby._ideal_to_string(monomial_ideal)).splitlines()
+        nterms,ncolumns = map(int,output[0].split())
+        if ncolumns != self.nvars+1:
+            raise ValueError('unexpected Frobby Hilbert numerator format')
+        numerator = 0
+        for line in output[1:nterms+1]:
+            coefficient,*exponents = map(int,line.split())
+            numerator += coefficient*prod(t**sum(exponents[a:b]) for t,a,b in
+                                          zip(ts,self.vixs,self.vixs[1:]))
+        return numerator/prod((1-t)**d for t,d in zip(ts,self.dims))
 
     def Tperp(self):
         tms = [(0,)*i+(e+1,)+(0,)*(len(self.Tdeg)-i-1)
@@ -1441,24 +1529,24 @@ class JDat:
         self.get_linear_program_except_r = cache(self.get_linear_program_except_r)
         
     def normal_basis(self,d):
-        return [liftR(m,ba.R0) for m in self.J.normal_basis(d)]
+        return [liftR(m,self.ba.R0) for m in self.J.normal_basis(d)]
     
     def get_vss(self,tm):
         vs = self.normal_basis(sum(tm))
         vss = {}
         for v in vs:
-            if ba.polynomial_tm(v) == tm:
-                vss.setdefault(ba.polynomial_weight(v),[]).append(v)
+            if self.ba.polynomial_tm(v) == tm:
+                vss.setdefault(self.ba.polynomial_weight(v),[]).append(v)
         todel = []
         for wt in vss:
             vs = vss[wt]
             vs.sort(reverse=True)
-            if all(a <= b for a,b in zip(tm,ba.Tdeg)): # restrict to Tperp
+            if all(a <= b for a,b in zip(tm,self.ba.Tdeg)): # restrict to Tperp
                 ms = []
                 msix = {}
                 eqs = {}
                 for vi,v in enumerate(vs):
-                    Td = ba.T
+                    Td = self.ba.T
                     for i,k in v.exponents()[0].sparse_iter():
                         for _ in range(k):
                             Td = Td.derivative(Td.parent().gen(i))
@@ -1467,7 +1555,7 @@ class JDat:
                             msix[m] = len(ms)
                             ms.append(m)
                         eqs[(msix[m], vi)] = c
-                eqs = matrix(ba.F, len(ms), len(vs), eqs)
+                eqs = matrix(self.ba.F, len(ms), len(vs), eqs)
                 K = eqs.right_kernel_matrix()
                 vs = [sum(e*vs[i] for i,e in enumerate(r)) for r in K]
             vss[wt] = list(reversed(vs))
@@ -1496,11 +1584,11 @@ class JDat:
                     g.add_vertex(vk)
         for tm in tms:
             for vs in self.get_vss(tm).values():
-                for x in ba.R0.gens()[ba.nvars:ba.nvars+len(ba.xs)]:
+                for x in self.ba.R0.gens()[self.ba.nvars:self.ba.nvars+len(self.ba.xs)]:
                     wi = 0
                     for v in vs:
                         vk = vsix[v]
-                        w = liftR(self.J.reduce(liftR(x*v-v*x,self.R)),ba.R0)
+                        w = liftR(self.J.reduce(liftR(x*v-v*x,self.R)),self.ba.R0)
                         if w.is_zero():
                             continue
                         _,wt,wicur = vsix[lmtov[w.lm()]]
@@ -1522,9 +1610,9 @@ class JDat:
             for vs in self.get_vss(tm).values():
                 for v in vs:
                     vk = vsix[v]
-                    for m in ba.all_monomials(tuple(map(sub,tmr,tm))):
+                    for m in self.ba.all_monomials(tuple(map(sub,tmr,tm))):
                         w = v*m
-                        w = liftR(self.J.reduce(liftR(v*m,self.R)),ba.R0)
+                        w = liftR(self.J.reduce(liftR(v*m,self.R)),self.ba.R0)
                         if w.is_zero():
                             continue
                         wk = vsix[lmtov[w.lm()]]
@@ -1553,22 +1641,22 @@ class JDat:
             # if tm == tmr or not all(i<=j for i,j in zip(tm,tmr)) or (tm not in tms and tmr not in tms):
             #     continue
             for wt,vs in self.get_vss(tm).items():
-                for m in ba.all_monomials(tuple(map(sub,tmr,tm))):
-                    vms = [liftR(self.J.reduce(liftR(v*m,self.R)),ba.R0)
+                for m in self.ba.all_monomials(tuple(map(sub,tmr,tm))):
+                    vms = [liftR(self.J.reduce(liftR(v*m,self.R)),self.ba.R0)
                             for v in vs]
                     if all(vm.is_zero() for vm in vms):
                         continue
-                    wtup = ba.polynomial_weight(next(vm for vm in vms if not vm.is_zero()))
+                    wtup = self.ba.polynomial_weight(next(vm for vm in vms if not vm.is_zero()))
                     ws = self.get_vss(tmr)[wtup]
                     Q.add_edge((tm,wt),(tmr,wtup),get_matrix_for_submodule(ws,vms))
         for tm in tms:
             for wt,vs in self.get_vss(tm).items():
-                for x in ba.R0.gens()[ba.nvars:]:
-                    xvs = [liftR(self.J.reduce(liftR(x*v-v*x,self.R)),ba.R0)
+                for x in self.ba.R0.gens()[self.ba.nvars:]:
+                    xvs = [liftR(self.J.reduce(liftR(x*v-v*x,self.R)),self.ba.R0)
                             for v in vs]
                     if all(xv.is_zero() for xv in xvs):
                         continue
-                    wtup = ba.polynomial_weight(next(vm for vm in xvs if not vm.is_zero()))
+                    wtup = self.ba.polynomial_weight(next(vm for vm in xvs if not vm.is_zero()))
                     Q.add_edge((tm,wt),(tm,wtup),get_matrix_for_submodule(self.get_vss(tm)[wtup],xvs))
         return Q
     
@@ -1644,11 +1732,26 @@ class JDat:
                     for v in self.get_vs(tm)) == self.ba.tm_target_out(r,tm))
             
         def square_tm_bound(tm):
-            return (1+sum(d-1 for d,k in zip(ba.dims,tm) if k>0))*r
+            return self.ba.square_codimension_lower_bound(r,tm) - self.ba.tm_codim_tperp(tm)
         for tm in square_tests:
             lp.add_constraint(lp.sum(1-lp[(v.lm(),2)] 
                     for v in self.ba.zero.get_vs(tm)) >= square_tm_bound(tm))
             
+        return lp
+
+    def get_linear_program3(self, r, tms, tmcs=(), relation_size_bound=oo, square_tests=(), search_bound=500):
+        # Experimental rank optimizer; the square bound is not linear in rank.
+        if square_tests:
+            raise NotImplementedError('square tests require a fixed rank')
+        lp = copy(self.get_linear_program_except_r(tms,tmcs,relation_size_bound,(),search_bound))
+        lp.set_integer(lp['r'])
+        lp.set_min(lp['r'],0.0)
+        lp.set_max(lp['r'],None)
+        lp.set_objective(-lp['r'])
+        for tm in tms + tmcs:
+            lp.add_constraint(lp.sum(1-lp[v.lm()] for v in self.get_vs(tm)) ==
+                              (0 if r-self.ba.tm_codim_tperp(tm) < 0 else
+                               lp['r']-self.ba.tm_codim_tperp(tm)))
         return lp
 
     def get_linear_program_except_r(self, tms, tmcs=(), relation_size_bound=oo, square_tests=(), search_bound=500):
@@ -1775,7 +1878,7 @@ class JDat:
                 print(prows,pcols,kerdim)
             pair_constraints.add_set(S, kerdim)
             lp.add_constraint(lp.sum(lp[(self.get_vss(tm)[wt][i].lm(),2)] for tm,wt,i in colvks) + \
-                              lp.sum(lp[conjunction_variable(vks)] for vks in colvkss)
+                              lp.sum(conjunction_variable(vks) for vks in colvkss)
                              <= lp.sum(lp[(self.get_vss(tm)[wt][i].lm(),2)] for tm,wt,i in rowvks) + kerdim)
             return True
 
@@ -2566,12 +2669,12 @@ def square(ba,Jxi,tms=None):
             JJ.append(p)
     from operator import add
     for (tm1,ps1),(tm2,ps2) in combinations_with_replacement(gs.items(), 2):
-        if tms is None or tuple(map(add,tm1,tm2)) in tms:
+        if tms is None or any(all(a+b <= c for a,b,c in zip(tm1,tm2,tm)) for tm in tms):
             for e,f in product(ps1,ps2):
                 JJ.append(e*f)
     JJ = J.ring().ideal(JJ,side='twosided')
     II,subs = JxiDat(ba,(JJ,xi)).forget_xs()
-    return J.ring().ideal([p(subs) for p in II.interreduced_basis()],side='twosided')
+    return J.ring().ideal([p(subs) for p in II.groebner_basis(algorithm='libsingular:std')],side='twosided')
 
 # remove when added to itertools
 def batched(iterable, n):

@@ -77,6 +77,13 @@ def generic_restrict(L,newa):
 
 def koszul_lower_bound(T,p,known_bound = 0):
     Tp,dims = T
+    if Tp.is_zero():
+        return known_bound
+    if Tp.base_ring() in (QQ,ZZ):
+        # A global nonzero scalar does not change tensor rank. Take a
+        # primitive integral representative before reducing modulo a prime.
+        Tp *= lcm(c.denominator() for c in Tp.coefficients())
+        Tp /= gcd(ZZ(c) for c in Tp.coefficients())
     # change to modular ring to improve rank computation speed
     T = (Tp.change_ring(GF(32003)),dims) 
     deg = tensor_deg(T)

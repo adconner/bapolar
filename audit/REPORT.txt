@@ -1,0 +1,212 @@
+Audit of weak border apolarity and experimental square tests
+2026-10-28
+
+The corrected implementation reproduces the five finite lower-bound
+computations below. It also reproduces all 21 finite M_<2nn> bounds for
+4 <= n <= 24 using an independent exact combinatorial model, conditional
+on the local contribution lemma in the paper. No discrepancy with these
+published lower bounds was found. This is not a claim that every exploratory
+routine in the repository is correct or that smoothability is decided.
+
+Reference: Conner, Harper, Landsberg, Forum of Mathematics, Pi 11 (2023), e17.
+https://doi.org/10.1017/fmp.2023.14
+Use the published version: earlier drafts have different asymptotic statements.
+Original supplemental code: https://github.com/adconner/chlbapolar
+Inspected supplemental revision: 085645fae7cbd215f6d9e9a854347be04f041774
+Starting local revision: d8b5f90 (working tree was clean).
+
+Reproduction
+
+Run from the repository root in the existing Nix environment:
+
+    make test
+    make audit
+
+Or provision the declared dependencies ephemerally:
+
+    nix-shell --run 'make test'
+    nix-shell --run 'make audit'
+
+The source of bapolar.py is bapolar.texw. The generated Python file is ignored
+by Git; make pys regenerates it. Fixes were made in the literate source.
+The preexisting experimental get_linear_program3, previously present only in
+the generated file, was preserved in the literate source.
+
+make test runs 26 focused algebra/regression checks. make audit writes
+results.json, local-results.json, and sparse rational candidate bases in
+*-candidates.json alongside this report. Search progress goes to ignored
+*.log files. Timings and source hashes are in results.json.
+
+Verified finite computations
+
+Tensor       r tested   (110) candidates   triples checked   conclusion
+M_<222>          6              0                --          R >= 7
+M_<223>          9              0                --          R >= 10
+M_<233>         13              0                --          R >= 14
+M_<333>         16              8               512          R >= 17
+det_3           16              4                64          R >= 17
+
+For M_<233> we use matrixmult_ti(3,2,3), which is equivalent by permuting the
+matrix-multiplication dimensions and places the size-2 factor in the position
+used by the paper's (210)/(120) argument. det_3 is fully polarized to a tensor
+in (QQ^9)^tensor3; its Waring-rank problem is not substituted for this problem.
+
+All ideal arithmetic in these searches uses QQ. Boolean search feasibility
+uses Z3 with exact integer coefficients, including every temporary variable
+bound. SCIP is still used to construct/reduce the collection of necessary
+inequalities; discarding a redundant inequality can only weaken this pruning.
+The replay uses relation_size_bound=1: weaker pruning still exhausts the search.
+
+Every surviving (110) subspace is independently checked for dimension,
+apolarity, closure under all supplied raising operators, and the exact QQ
+ranks of its (210)/(120) multiplication maps. The final (111) check computes
+intersections of the three dual subspaces over GF(32003), independently of
+the ideal-search rank tests. A modular rank lower bound is a certified
+characteristic-zero lower bound when coefficients reduce at that prime.
+
+At r=16 a surviving (111) image would have rank at most 729-16=713.
+Our minimum certified image ranks are 718 for M_<333> and 716 for det_3.
+Equivalently, all quotient codimensions are at most 11 and 13, respectively.
+Both final candidate counts agree with the table on published page 17.
+The original supplemental M3.py was also executed: it reports 8 (110)
+candidates and 0 (111) candidates.
+
+These computations establish lower bounds. The upper-bound constructions
+needed to turn 7, 10, 14 and 17 into equality were not reconstructed here.
+
+The independent local_bounds.py model encodes the filled Young diagrams of
+Section 7 as exact Boolean variables: entries are nonincreasing along both
+coordinates, have height at most 3, and have prescribed volume r-n^2.
+The local contributions from Lemma 7.2 bound both kernel dimensions.
+Every rank one below the published M_<2nn> bound, n=4,...,24, is UNSAT.
+See local-results.json for each integer and solver result.
+
+The asymptotic arithmetic is checked exactly (rational or real-algebraic
+arithmetic), conditional on Lemmas 7.2, 7.4 and 7.7. This verifies the abstract's
+n^2+1.32n bound for n>=25 and the stronger n^2+sqrt(8/3)n bound for M_<3nn>,
+n>=18. It does not independently prove these representation-theoretic lemmas,
+the general epsilon-dependent statement, or the stronger extra '+1' wording
+in Theorem 1.5(3).
+
+Corrected defects
+
+1. Hidden global 'ba' references inside BorderApolarity and JDat caused
+   NameError or used a different tensor's data when instances were interleaved.
+   Methods now use their owning instance.
+
+2. Empty families with generators (1, high-degree consequences) were not
+   recognized as empty because the check required exactly one generator.
+   This produced a ninth, invalid M_<333> candidate. Any unit generator now
+   rejects the family. Eight actual candidates remain.
+
+3. The default individual search omitted a candidate component when its
+   complement was empty, and empty complements from distinct multidegrees
+   shared a lookup key. On a rank-two positive control it returned the zero
+   ideal. Components are now retained and keyed by multidegree as well.
+
+4. Weighted degree cutoffs counted parameter degree. They could lose relations
+   of low tensor multidegree but high parameter degree. The regression input
+   (a0^2*t^20+a0*a1, a0*a1*t^20+a0^2) must impose t^40-1 at the requested
+   codimension. Families now use a full commutative Groebner basis; constant
+   ideals retain bounded computations. The regression returns a zero-dimensional
+   parameter scheme with t^40-1, using the production backend as well.
+
+5. Repeated leading-coefficient groups could set a binary bound twice or
+   re-set a bound already forced by another generator. Mixed-degree propagation
+   also accessed monomials eliminated by the fixed ideal, or contradicted a
+   previously fixed upper bound via an assertion. Groups are deduplicated,
+   already-forced variables are skipped, and propagation handles those cases.
+
+6. codimension_bounds computed a new basis and then ignored it. It also used
+   a hard-coded weight 10 and omitted components with zero quotient dimension.
+   It now uses the computed basis, the configured weight, and explicit zeros.
+
+7. A total-degree Hilbert series does not determine the multigraded Hilbert
+   function. Early completion now checks the full multigraded series of both
+   bounding monomial ideals. The target-series routine also previously failed
+   to terminate for one-dimensional factors when r>1.
+
+8. The square test used eventual double-point length r*(1+dim X) in arbitrary
+   degrees. This can falsely reject a reduced ideal: for three general points
+   in P^1 x P^1, dim(S/I^2)_(2,2)=8, while the old bound required 9.
+   The new bound is the rank of explicit first-jet evaluations in the chosen
+   degree, computed exactly modulo 32003. This certifies a possibly conservative
+   lower bound on the generic ordinary-square quotient dimension.
+
+9. Square-product constraints indexed an LP variable by an existing linear
+   expression, producing an unrelated auxiliary variable. They now use the
+   conjunction expression itself. square() now computes a Groebner basis and
+   retains products whose degree is coordinatewise below a tested degree,
+   rather than retaining only products of exactly that degree.
+
+10. Solver exceptions were treated as infeasibility. The production search now
+    rejects a branch only for SCIP's explicit infeasible status; resource limits
+    and solver failures propagate as errors. The audit replay uses exact Z3.
+
+11. Partial polarization advanced the factor offset by total degree and moved
+    only one derivative into each new block, even when the requested block
+    degree exceeded one. Both operations are corrected and a nontrivial partial
+    polarization/symmetrization roundtrip is tested. tensor_fromL referenced
+    undefined L; coordinate permutation discarded the coefficient field.
+
+12. ip_to_z3 used an unsupported solver option, ignored variable bounds,
+    truncated fractional constraints, and failed on constant constraints.
+    The binary adapter now translates the stored rational constraints and bounds.
+    It is separate from the independent integer-only audit feasibility backend.
+
+13. Empty lazy products, zero hyperplane inputs, and globally scaled rational
+    Koszul inputs had incorrect behavior or crashed. The Koszul path now takes
+    a primitive integral representative before modular reduction, preserving
+    bounds for scalars 32003 and 1/32003.
+
+Two implementation choices support reproducible completion of the audit:
+the raising closure of a new polynomial is computed as a finite vector-space
+orbit, including central parameter monomials in its coordinates; only ground
+field scalars are inverted. This is checked against the two-sided Singular
+closure on a parameterized example. Newly generated consequences beyond the
+searched tensor degree are not accumulated at every node; prior higher-degree
+input is retained. Full parameter bases prevent truncation of coefficient
+relations. These changes allow det_3 to complete in roughly a minute here.
+
+Scope and remaining limitations
+
+The square inequalities apply to limits of general r-point ideals with the
+prescribed multigraded Hilbert function (the relevant Slip component). They
+are not unrestricted tests of abstract smoothability when the embedding's
+Hilbert function jumps. Jet rank may be weaker than the generic ordinary-square
+Hilbert function because the latter can have irrelevant torsion. Characteristic
+zero is required by the implemented certified jet-bound method.
+
+Square and quiver inequalities received additional independent finite-field
+checks on actual subspaces and their products. No further false exclusion was
+found. These checks are evidence, not a formal proof of the complete inequality
+generator or a proof assistant certificate of the enumeration algorithm.
+
+get_ideals_for_tm and a finite search schedule produce candidates passing the
+requested degrees. Exhausting a user-provided schedule is not a certificate of
+the entire Hilbert function, and a nonempty candidate list is not a border-rank
+upper bound. Smoothability remains a separate issue.
+
+Several exploratory functions remain outside the verified path:
+get_linear_program2 and get_linear_program_preserved_subspaces contain calls
+to tm_target_out without a rank argument; get_linear_program3 is an experimental
+optimizer with rank-dependent saturation choices, and explicitly rejects square
+tests. bounded_Hom_complex0 and bounded_tangent_space_equations were not
+certified for parameterized families; their cutoffs also require care with
+parameter degree. Do not use these routines as independent proof certificates
+on the strength of this audit.
+
+slpart111 has no internal callers and lacks a precise documented target map.
+For n=2 it sends a01*b01*c01 to zero, although none of the three pairwise index
+contractions is possible. If a simultaneous traceless projection was intended,
+that behavior is incorrect. It was left unchanged pending a precise definition.
+
+There is also an apparent sign error in the paper's Section 5 exposition on
+published page 17: rank-nullity gives d_lambda <= d_mu + dim ker(x), whereas
+the displayed prose has the kernel term on the left. The analogous summed
+and dual statements have the same issue. The original supplemental code uses
+the correct direction. This does not change the reproduced lower bounds.
+
+Environment: existing SageMath 10.7 and Singular on NixOS; no profile or global
+packages were installed. The exact replay and regression checks use CPU
+arithmetic; GPU software was not involved.

@@ -1,9 +1,13 @@
 
-from copy import deepcopy
+from copy import deepcopy, copy
+from collections import Counter
 
 # reimplementation of product from itertools which reorders its output to
 # achieve maximum laziness 
 def lproduct(*its):
+    if not its:
+        yield ()
+        return
     its = [iter(it) for it in its]
     pools = [[] for e in its]
     for k in count():
@@ -160,6 +164,9 @@ class BinaryProgram:
             self.lp.solve()
             return True
         except MIPSolverException:
+            # A solver failure or resource limit is not an infeasibility proof.
+            if str(self.lp.get_backend()._get_model().getStatus()) != 'infeasible':
+                raise
             # self.lp.get_backend()._get_model().freeTransform()
             # self.lp.add_constraint( self.lp.sum(self.lp[x] if v==1 else 1-self.lp[x] for x,v in self.psol) 
             #                        <= len(self.psol) - 1 )
@@ -270,6 +277,9 @@ def lp_integer_points(lp,xs=None,fullsol=True,prunef=lambda psol: True):
             if check_solvable:
                 lp.solve()
         except MIPSolverException:
+            backend = lp.get_backend()
+            if not hasattr(backend, '_get_model') or str(backend._get_model().getStatus()) != 'infeasible':
+                raise
             return
         csol = lp.get_values(lp.default_variable())
         remxs = [x for x in xs if lp.get_min(lp[x]) < lp.get_max(lp[x])]

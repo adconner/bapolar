@@ -261,28 +261,28 @@ def get_flag_inequalities(ms,interval_length_bound=oo):
                 yield (list(range(a,b)), full_cols)
                 
 def ip_to_z3(ip):
+    """Translate a binary program, including rational constraints and bounds."""
     import z3
-    s = z3.Solver()
-    s.set("sat.pb.solver", "circuit")
-    for lo,(xis,alphas),hi in ip.constraints():
-        if all(alpha == 1 for alpha in alphas) or all(alpha == -1 for alpha in alphas):
-            xs = [z3.Bool('p%d'%xi) for xi in xis]
-            if alphas[0] == -1:
-                lo,hi = None if hi is None else -hi,None if lo is None else -lo
-            if lo is not None:
-                s.add( z3.AtLeast(*xs+ [int(lo)]) )
-            if hi is not None:
-                s.add( z3.AtMost(*xs+ [int(hi)]) )
-        else:
-            xs = [(z3.Bool('p%d'%xi),int(alpha)) for xi,alpha in zip(xis,alphas)]
-            if lo is not None and hi is not None and lo == hi:
-                s.add( z3.PbEq(xs, int(hi)) )
-            else:
-                if lo is not None:
-                    s.add( z3.PbGe(xs, int(lo)) )
-                if hi is not None:
-                    s.add( z3.PbLe(xs, int(hi)) )
-    return s
+    solver = z3.Solver()
+    by_index = {}
+    for key in ip.default_variable().keys():
+        variable = ip[key]
+        if not ip.is_binary(variable):
+            raise ValueError('ip_to_z3 requires binary variables')
+        index = next(iter(variable.dict()))
+        by_index[index] = z3.If(z3.Bool('p%d' % index), 1, 0)
+        lo,hi = ip.get_min(variable),ip.get_max(variable)
+        if lo is not None:
+            solver.add(by_index[index] >= z3.RealVal(str(lo)))
+        if hi is not None:
+            solver.add(by_index[index] <= z3.RealVal(str(hi)))
+    for lo,(indices,coefficients),hi in ip.constraints():
+        expression = z3.Sum([z3.RealVal(str(c))*by_index[i] for i,c in zip(indices,coefficients)])
+        if lo is not None:
+            solver.add(expression >= z3.RealVal(str(lo)))
+        if hi is not None:
+            solver.add(expression <= z3.RealVal(str(hi)))
+    return solver
 
 def ip_to_scipy(ip):
     import scipy

@@ -8,6 +8,14 @@ pys: $(pyfiles)
 
 pdfs: $(pdffiles)
 
+.PHONY: test audit
+test: pys
+	sage -python tests/test_audit.py
+
+audit: pys
+	sage -python audit/reproduce.py
+	sage -python audit/local_bounds.py
+
 %.py: %.texw
 	ptangle $<
 

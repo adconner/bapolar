@@ -1,0 +1,238 @@
+{
+  "assumptions": [
+    "Lemma 7.2",
+    "Lemma 7.4",
+    "Lemma 7.7"
+  ],
+  "asymptotic_arithmetic": {
+    "2nn_abstract_bound_n2_plus_1.32n_for_n_ge_25": [
+      {
+        "j": 1,
+        "alpha": "1411/2500",
+        "beta": "-33/25"
+      },
+      {
+        "j": 2,
+        "alpha": "3533/20000",
+        "beta": "-33/50"
+      },
+      {
+        "j": 3,
+        "alpha": "29/1250",
+        "beta": "-11/25"
+      }
+    ],
+    "3nn_n2_plus_sqrt_8_over_3_n_for_n_ge_18": [
+      {
+        "j": 1,
+        "alpha": "0.?e-37",
+        "gap_at_18_divided_by_18": "0.?e-36"
+      },
+      {
+        "j": 2,
+        "alpha": "1/2",
+        "gap_at_18_divided_by_18": "5.734013676289096?"
+      },
+      {
+        "j": 3,
+        "alpha": "0.1593726497518864?",
+        "gap_at_18_divided_by_18": "0.1470524257748675?"
+      },
+      {
+        "j": 4,
+        "alpha": "0.3625850428694703?",
+        "gap_at_18_divided_by_18": "3.668792738403425?"
+      },
+      {
+        "j": 5,
+        "alpha": "0.4867347009622430?",
+        "gap_at_18_divided_by_18": "5.821836925980559?"
+      },
+      {
+        "j": 6,
+        "alpha": "0.5704270656166839?",
+        "gap_at_18_divided_by_18": "7.273866384365315?"
+      },
+      {
+        "j": 7,
+        "alpha": "0.3905733823270137?",
+        "gap_at_18_divided_by_18": "5.164042982622873?"
+      },
+      {
+        "j": 8,
+        "alpha": "0.2782525643042055?",
+        "gap_at_18_divided_by_18": "3.579677140852178?"
+      }
+    ]
+  },
+  "finite_2nn": [
+    {
+      "n": 4,
+      "rank_tested": 21,
+      "rho": 5,
+      "status": "unsat",
+      "seconds": 0.001,
+      "variables": 12
+    },
+    {
+      "n": 5,
+      "rank_tested": 31,
+      "rho": 6,
+      "status": "unsat",
+      "seconds": 0.001,
+      "variables": 20
+    },
+    {
+      "n": 6,
+      "rank_tested": 43,
+      "rho": 7,
+      "status": "unsat",
+      "seconds": 0.001,
+      "variables": 22
+    },
+    {
+      "n": 7,
+      "rank_tested": 57,
+      "rho": 8,
+      "status": "unsat",
+      "seconds": 0.001,
+      "variables": 29
+    },
+    {
+      "n": 8,
+      "rank_tested": 74,
+      "rho": 10,
+      "status": "unsat",
+      "seconds": 0.001,
+      "variables": 38
+    },
+    {
+      "n": 9,
+      "rank_tested": 92,
+      "rho": 11,
+      "status": "unsat",
+      "seconds": 0.002,
+      "variables": 40
+    },
+    {
+      "n": 10,
+      "rank_tested": 113,
+      "rho": 13,
+      "status": "unsat",
+      "seconds": 0.003,
+      "variables": 53
+    },
+    {
+      "n": 11,
+      "rank_tested": 135,
+      "rho": 14,
+      "status": "unsat",
+      "seconds": 0.004,
+      "variables": 59
+    },
+    {
+      "n": 12,
+      "rank_tested": 160,
+      "rho": 16,
+      "status": "unsat",
+      "seconds": 0.008,
+      "variables": 72
+    },
+    {
+      "n": 13,
+      "rank_tested": 186,
+      "rho": 17,
+      "status": "unsat",
+      "seconds": 0.011,
+      "variables": 74
+    },
+    {
+      "n": 14,
+      "rank_tested": 214,
+      "rho": 18,
+      "status": "unsat",
+      "seconds": 0.015,
+      "variables": 87
+    },
+    {
+      "n": 15,
+      "rank_tested": 245,
+      "rho": 20,
+      "status": "unsat",
+      "seconds": 0.028,
+      "variables": 97
+    },
+    {
+      "n": 16,
+      "rank_tested": 277,
+      "rho": 21,
+      "status": "unsat",
+      "seconds": 0.033,
+      "variables": 103
+    },
+    {
+      "n": 17,
+      "rank_tested": 311,
+      "rho": 22,
+      "status": "unsat",
+      "seconds": 0.044,
+      "variables": 109
+    },
+    {
+      "n": 18,
+      "rank_tested": 347,
+      "rho": 23,
+      "status": "unsat",
+      "seconds": 0.044,
+      "variables": 111
+    },
+    {
+      "n": 19,
+      "rank_tested": 386,
+      "rho": 25,
+      "status": "unsat",
+      "seconds": 0.098,
+      "variables": 130
+    },
+    {
+      "n": 20,
+      "rank_tested": 426,
+      "rho": 26,
+      "status": "unsat",
+      "seconds": 0.127,
+      "variables": 136
+    },
+    {
+      "n": 21,
+      "rank_tested": 469,
+      "rho": 28,
+      "status": "unsat",
+      "seconds": 0.234,
+      "variables": 151
+    },
+    {
+      "n": 22,
+      "rank_tested": 513,
+      "rho": 29,
+      "status": "unsat",
+      "seconds": 0.305,
+      "variables": 153
+    },
+    {
+      "n": 23,
+      "rank_tested": 560,
+      "rho": 31,
+      "status": "unsat",
+      "seconds": 0.576,
+      "variables": 169
+    },
+    {
+      "n": 24,
+      "rank_tested": 608,
+      "rho": 32,
+      "status": "unsat",
+      "seconds": 0.636,
+      "variables": 180
+    }
+  ]
+}

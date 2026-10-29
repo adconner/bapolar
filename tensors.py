@@ -32,12 +32,12 @@ def tensor_polarize(T, dimsto=None):
     from operator import concat
     xi = 0
     ys = []
-    for d,deg in zip(dims,initial_deg):
-        if deg == 0:
+    for d,degs in zip(dims,dimsto):
+        if len(degs) == 0:
             ys.extend([xss[0][0].parent().zero()]*d)
         else:
             ys.extend(xss[xi])
-            xi += deg
+            xi += len(degs)
     T = T(ys)
     xi = 0
     for curdeg,degs in zip(initial_deg,dimsto):
@@ -47,11 +47,12 @@ def tensor_polarize(T, dimsto=None):
             for k in degs[1:]:
                 ys = xss[xi]
                 assert len(xs) == len(ys)
-                Tnext = T.parent().zero()
-                for x,y in zip(xs,ys):
-                    Tnext += y*T.derivative(x) / curdeg
-                T = Tnext
-                curdeg -= 1
+                for _ in range(k):
+                    Tnext = T.parent().zero()
+                    for x,y in zip(xs,ys):
+                        Tnext += y*T.derivative(x) / curdeg
+                    T = Tnext
+                    curdeg -= 1
                 xi += 1
     return (T,newdims)
 
@@ -287,7 +288,7 @@ def tensor_sum(Sdat,Tdat):
 def tensor_random_permute_coordinates(T):
     dims = T[1]
     sigmas = [SymmetricGroup(d).random_element() for d in dims]
-    R = PolynomialRing(QQ,['%s%d'%(x,i) for x,d in zip('abcdefghijklmnopqrstuvwxyz',dims) for i in range(d)])
+    R = PolynomialRing(T[0].base_ring(),['%s%d'%(x,i) for x,d in zip('abcdefghijklmnopqrstuvwxyz',dims) for i in range(d)])
     subs = [R.gen(sum(dims[:i]) + sigmas[i](j+1)-1) for i in range(len(dims)) for j in range(dims[i])]
     return (T[0](subs), T[1])
     
@@ -314,7 +315,7 @@ def unextendible_supports_333():
     Ts.append((T,dims))
     return Ts
 
-def tensor_fromL(T):
+def tensor_fromL(L):
     dims = (len(L),) + L[0].dimensions()
     R = PolynomialRing(L[0].base_ring(),['%s%d' % (c,i+1) 
                  for c,d in zip('abc',dims) for i in range(d)])

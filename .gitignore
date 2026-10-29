@@ -4,3 +4,4 @@ bapolar.py
 *.pdf
 _minted-*
 .direnv
+__pycache__/
