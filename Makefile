@@ -1,12 +1,6 @@
-all: writeup
+all: test
 
-.PHONY: all writeup test audit
-writeup: design.pdf
-
-design.pdf: design.tex
-	pdflatex -no-shell-escape -interaction=nonstopmode -halt-on-error $<
-	pdflatex -no-shell-escape -interaction=nonstopmode -halt-on-error $<
-	pdflatex -no-shell-escape -interaction=nonstopmode -halt-on-error $<
+.PHONY: all test audit
 
 test:
 	sage -python -m unittest discover -s tests -v

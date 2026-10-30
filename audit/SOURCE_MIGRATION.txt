@@ -18,14 +18,16 @@ rewritten for this migration. Its SHA-256 is:
 Build and dependencies
 
 The Makefile runs tests and audits directly against the tracked Python
-source. make writeup (also the default make target) builds design.pdf using
-pdflatex without shell escape. The former pys and pdfs generation targets
-and their pattern rules are removed.
+source. The former pys and pdfs generation targets and their pattern rules
+are removed. The migration initially kept a make writeup target; a subsequent
+dependency separation moved the LaTeX recipe entirely into the document check.
+The default make target now runs tests.
 
 The flake no longer includes Pweave, ptangle, minted, latexminted, or the
 separate older nixpkgs input used for Pweave. The main nixpkgs revision and
 all solver pins are unchanged. Nix checks run the regression suite and the
 interactive smoke test directly from the checkout, and build design.pdf.
+TeX is a dependency of the document check only, outside the default dev shell.
 
 Audit provenance
 
@@ -44,7 +46,7 @@ replay smoke also pass after the source-path updates.
 
   nix flake check -L
   nix develop --command make test
-  nix develop --command make writeup
+  nix build .#checks.x86_64-linux.documents -L
 
 No source-generation step or Pweave installation is needed before starting
 Sage, running the software, or building the writeup.

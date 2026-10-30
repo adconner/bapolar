@@ -17,9 +17,14 @@ statuses must raise exceptions rather than produce an empty result.
 [`design.tex`](design.tex) is a standalone account of the ideal-enumeration
 problem, leading-pivot combinatorics and cuts, and algebraic family search.
 It also explains frozen cores, optional square tests, and the limits of
-finite-degree and check-only searches. Build it with
-`nix develop --command make writeup`, or compile it directly with `pdflatex`.
-It requires no code-generation tools or shell escape.
+finite-degree and check-only searches. Build its PDF through the document check:
+
+```sh
+nix build .#checks.x86_64-linux.documents -L
+```
+
+The result is `result/design.pdf`. TeX is supplied by this check; the default
+development shell contains the tools for running the software.
 
 ## Development environment
 
@@ -46,9 +51,8 @@ Run Python scripts with **`sage -python`**, so they use Sage's interpreter and
 its bundled PySCIPOpt and Z3 bindings.
 
 The environment includes the C++ compiler and matching Singular headers for
-the native multigraded Gröbner-basis extension, GNU Make, Frobby, SCIP, Z3,
-and the TeX tools for the design writeup. The native
-extension compiles on first use and is cached by Sage.
+the native multigraded Gröbner-basis extension, GNU Make, Frobby, SCIP, and Z3.
+The native extension compiles on first use and is cached by Sage.
 
 For direnv, the included `.envrc` uses the flake; run `direnv allow` after
 reviewing it. The legacy `nix-shell` entry point delegates to the same locked
@@ -145,7 +149,6 @@ Commands can run directly through the development environment:
 
 ```sh
 nix develop --command make test       # regression suite
-nix develop --command make writeup    # standalone design.tex
 nix develop --command make audit      # paper replay and additional bounds
 ```
 
@@ -154,7 +157,8 @@ nix flake check -L
 ```
 
 The flake checks run the regression suite and an interactive Sage smoke test,
-and build the design PDF in isolated Nix builds.
+and build the design PDF in isolated Nix builds. The document check owns its
+TeX dependencies and is the only build path for `design.pdf`.
 Tests use a fresh Sage cache, exercising native Cython compilation, SCIP
 callbacks, and exact Z3 feasibility. The full paper replay remains an
 explicit `make audit` command.

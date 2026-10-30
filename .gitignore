@@ -4,4 +4,5 @@
 *.toc
 *.pdf
 .direnv
+/result
 __pycache__/

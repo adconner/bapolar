@@ -25,17 +25,6 @@
         ];
       };
 
-      tex = pkgs.texliveSmall.withPackages (
-        ps: with ps; [
-          amscls
-          amsmath
-          amsfonts
-          cm-super
-          microtype
-          geometry
-        ]
-      );
-
       runtimeTools = [
         sage
         solvers.scip
@@ -45,7 +34,6 @@
         pkgs.stdenv.cc
         pkgs.pkg-config
       ];
-      documentTools = [ tex ];
 
       prepareCheck = ''
         export DOT_SAGE="$TMPDIR/bapolar-sage"
@@ -61,7 +49,7 @@
     in
     {
       devShells.${system}.default = pkgs.mkShell {
-        packages = runtimeTools ++ documentTools;
+        packages = runtimeTools;
         shellHook = ''
           # Support Sage's load/attach workflow from the checkout. Sage's
           # third-party Python packages are supplied by its pinned wrapper.
@@ -74,8 +62,6 @@
         inherit sage;
         inherit (solvers) scip frobby;
       };
-
-      formatter.${system} = pkgs.nixfmt;
 
       checks.${system} = {
         tests =
@@ -92,13 +78,27 @@
             '';
 
         documents =
+          let
+            tex = pkgs.texliveSmall.withPackages (
+              ps: with ps; [
+                amscls
+                amsmath
+                amsfonts
+                cm-super
+                microtype
+                geometry
+              ]
+            );
+          in
           pkgs.runCommand "bapolar-documents"
             {
-              nativeBuildInputs = [ pkgs.gnumake ] ++ documentTools;
+              nativeBuildInputs = [ tex ];
             }
             ''
               ${prepareCheck}
-              make writeup
+              for pass in 1 2 3; do
+                pdflatex -no-shell-escape -interaction=nonstopmode -halt-on-error design.tex
+              done
               mkdir -p "$out"
               cp design.pdf "$out/"
             '';
