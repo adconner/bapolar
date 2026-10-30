@@ -1,0 +1,263 @@
+{
+  "sage": "10.9",
+  "pyscipopt": "6.3.0",
+  "scip": "10.0.3",
+  "z3": "5.1.0",
+  "runs": [
+    {
+      "case": "M222",
+      "backend": "SCIP",
+      "strength": "default",
+      "repetition": 0,
+      "seconds": 0.19446202099788934,
+      "backend_seconds": 0.0023514729691669345,
+      "other_seconds": 0.1921105480287224,
+      "candidates": 0,
+      "signature_sha256": "2e38e77b22c314a449e91fafed92a43826ac6aa403ae6a8acb6cf58239fbaf5d",
+      "metrics": {
+        "variables": 92,
+        "constraints": 143,
+        "construction_seconds": 0.0018428449984639883,
+        "feasibility_seconds": 0.0005086279707029462,
+        "checks": 1.0,
+        "unsat": 1.0,
+        "bound_seconds": 0.0
+      }
+    },
+    {
+      "case": "M222",
+      "backend": "Z3",
+      "strength": "default",
+      "repetition": 0,
+      "seconds": 0.20684309903299436,
+      "backend_seconds": 0.01299048593500629,
+      "other_seconds": 0.19385261309798807,
+      "candidates": 0,
+      "signature_sha256": "2e38e77b22c314a449e91fafed92a43826ac6aa403ae6a8acb6cf58239fbaf5d",
+      "metrics": {
+        "variables": 92,
+        "constraints": 143,
+        "construction_seconds": 0.011481089983135462,
+        "feasibility_seconds": 0.0015093959518708289,
+        "checks": 1.0,
+        "unsat": 1.0,
+        "bound_seconds": 0.0
+      }
+    },
+    {
+      "case": "M222",
+      "backend": "Z3",
+      "strength": "default",
+      "repetition": 1,
+      "seconds": 0.2036355179734528,
+      "backend_seconds": 0.012619576998986304,
+      "other_seconds": 0.1910159409744665,
+      "candidates": 0,
+      "signature_sha256": "2e38e77b22c314a449e91fafed92a43826ac6aa403ae6a8acb6cf58239fbaf5d",
+      "metrics": {
+        "variables": 92,
+        "constraints": 143,
+        "construction_seconds": 0.011086351005360484,
+        "feasibility_seconds": 0.0015332259936258197,
+        "checks": 1.0,
+        "unsat": 1.0,
+        "bound_seconds": 0.0
+      }
+    },
+    {
+      "case": "M222",
+      "backend": "SCIP",
+      "strength": "default",
+      "repetition": 1,
+      "seconds": 0.20158424403052777,
+      "backend_seconds": 0.0023661150480620563,
+      "other_seconds": 0.19921812898246571,
+      "candidates": 0,
+      "signature_sha256": "2e38e77b22c314a449e91fafed92a43826ac6aa403ae6a8acb6cf58239fbaf5d",
+      "metrics": {
+        "variables": 92,
+        "constraints": 143,
+        "construction_seconds": 0.0018422560533508658,
+        "feasibility_seconds": 0.0005238589947111905,
+        "checks": 1.0,
+        "unsat": 1.0,
+        "bound_seconds": 0.0
+      }
+    },
+    {
+      "case": "M333",
+      "backend": "SCIP",
+      "strength": "default",
+      "repetition": 0,
+      "seconds": 5.56321759900311,
+      "backend_seconds": 0.58112178981537,
+      "other_seconds": 4.98209580918774,
+      "candidates": 8,
+      "signature_sha256": "671fbf69b1f6078037a447d7aab887e2234be1d5a2c32bd746e6a03c32da2dcb",
+      "metrics": {
+        "variables": 882,
+        "constraints": 1956,
+        "construction_seconds": 0.003406751959118992,
+        "feasibility_seconds": 0.46730810770532116,
+        "checks": 171.0,
+        "sat": 120.0,
+        "bound_seconds": 0.11040693015092984,
+        "unsat": 51.0
+      }
+    },
+    {
+      "case": "M333",
+      "backend": "Z3",
+      "strength": "default",
+      "repetition": 0,
+      "seconds": 5.582707030989695,
+      "backend_seconds": 1.245193709153682,
+      "other_seconds": 4.337513321836013,
+      "candidates": 8,
+      "signature_sha256": "671fbf69b1f6078037a447d7aab887e2234be1d5a2c32bd746e6a03c32da2dcb",
+      "metrics": {
+        "variables": 882,
+        "constraints": 1956,
+        "construction_seconds": 0.2681612690212205,
+        "feasibility_seconds": 0.9534062231541611,
+        "checks": 171.0,
+        "sat": 120.0,
+        "bound_seconds": 0.023626216978300363,
+        "unsat": 51.0
+      }
+    },
+    {
+      "case": "M333",
+      "backend": "Z3",
+      "strength": "default",
+      "repetition": 1,
+      "seconds": 5.694276729016565,
+      "backend_seconds": 1.25104950502282,
+      "other_seconds": 4.443227223993745,
+      "candidates": 8,
+      "signature_sha256": "671fbf69b1f6078037a447d7aab887e2234be1d5a2c32bd746e6a03c32da2dcb",
+      "metrics": {
+        "variables": 882,
+        "constraints": 1956,
+        "construction_seconds": 0.2714751139865257,
+        "feasibility_seconds": 0.9557902403175831,
+        "checks": 171.0,
+        "sat": 120.0,
+        "bound_seconds": 0.023784150718711317,
+        "unsat": 51.0
+      }
+    },
+    {
+      "case": "M333",
+      "backend": "SCIP",
+      "strength": "default",
+      "repetition": 1,
+      "seconds": 5.56415215897141,
+      "backend_seconds": 0.5813803591881879,
+      "other_seconds": 4.982771799783222,
+      "candidates": 8,
+      "signature_sha256": "671fbf69b1f6078037a447d7aab887e2234be1d5a2c32bd746e6a03c32da2dcb",
+      "metrics": {
+        "variables": 882,
+        "constraints": 1956,
+        "construction_seconds": 0.003283831989392638,
+        "feasibility_seconds": 0.46804122027242556,
+        "checks": 171.0,
+        "sat": 120.0,
+        "bound_seconds": 0.11005530692636967,
+        "unsat": 51.0
+      }
+    },
+    {
+      "case": "det3",
+      "backend": "SCIP",
+      "strength": "default",
+      "repetition": 0,
+      "seconds": 19.508333789999597,
+      "backend_seconds": 7.96356963069411,
+      "other_seconds": 11.544764159305487,
+      "candidates": 4,
+      "signature_sha256": "55449816e3855136b9ea2b8f15acb540e86e9b4f39e82ed42ca23e7e82cde38a",
+      "metrics": {
+        "variables": 882,
+        "constraints": 1773,
+        "construction_seconds": 0.003309061983600259,
+        "feasibility_seconds": 6.646012593235355,
+        "checks": 2107.0,
+        "sat": 1666.0,
+        "bound_seconds": 1.3142479754751548,
+        "unsat": 441.0
+      }
+    },
+    {
+      "case": "det3",
+      "backend": "Z3",
+      "strength": "default",
+      "repetition": 0,
+      "seconds": 21.012336902029347,
+      "backend_seconds": 11.885152070550248,
+      "other_seconds": 9.127184831479099,
+      "candidates": 4,
+      "signature_sha256": "55449816e3855136b9ea2b8f15acb540e86e9b4f39e82ed42ca23e7e82cde38a",
+      "metrics": {
+        "variables": 882,
+        "constraints": 1773,
+        "construction_seconds": 0.3321703170076944,
+        "feasibility_seconds": 11.281085390364751,
+        "checks": 2107.0,
+        "sat": 1666.0,
+        "bound_seconds": 0.2718963631778024,
+        "unsat": 441.0
+      }
+    },
+    {
+      "case": "det3",
+      "backend": "Z3",
+      "strength": "default",
+      "repetition": 1,
+      "seconds": 21.551668648025952,
+      "backend_seconds": 11.665815157990437,
+      "other_seconds": 9.885853490035515,
+      "candidates": 4,
+      "signature_sha256": "55449816e3855136b9ea2b8f15acb540e86e9b4f39e82ed42ca23e7e82cde38a",
+      "metrics": {
+        "variables": 882,
+        "constraints": 1773,
+        "construction_seconds": 0.23996442498173565,
+        "feasibility_seconds": 11.155947822961025,
+        "checks": 2107.0,
+        "sat": 1666.0,
+        "bound_seconds": 0.2699029100476764,
+        "unsat": 441.0
+      }
+    },
+    {
+      "case": "det3",
+      "backend": "SCIP",
+      "strength": "default",
+      "repetition": 1,
+      "seconds": 20.39603172201896,
+      "backend_seconds": 8.047767798008863,
+      "other_seconds": 12.348263924010098,
+      "candidates": 4,
+      "signature_sha256": "55449816e3855136b9ea2b8f15acb540e86e9b4f39e82ed42ca23e7e82cde38a",
+      "metrics": {
+        "variables": 882,
+        "constraints": 1773,
+        "construction_seconds": 0.0032603630097582936,
+        "feasibility_seconds": 6.718750569096301,
+        "checks": 2107.0,
+        "sat": 1666.0,
+        "bound_seconds": 1.3257568659028038,
+        "unsat": 441.0
+      }
+    }
+  ],
+  "source_sha256": {
+    "bapolar.texw": "d5e7e2ba2b68e8536a6b0e2c144845d9533112ce66e1b5c78a37295a592d91f5",
+    "misc.py": "fd9d5091391a3d3f1ac762cbed27fda35539c53a0c9b3bf18e675198470dcf41",
+    "quiver_ip.py": "aef7dd4d68faa8e0a4c37ed7a8ad7b2d1acbc5db757230a714730832c1ccfee0",
+    "audit/exact.py": "d8a287b353dfde69e51cd0ac6e8e855a82aa2dd209dea5a1603e4757bc180b76",
+    "audit/benchmark_backends.py": "dd81daab722178093e41b12d4fc3ddc4e637813eac31523fb77c33722afaddec"
+  }
+}

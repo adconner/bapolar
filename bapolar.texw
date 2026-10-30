@@ -240,8 +240,9 @@ fixed point checks the actual generators and their parameter equations.
 The code is written in Python 3 using SageMath. Polynomial computations use
 commutative rings and Singular standard bases, with a native multigraded
 S-pair filter for bounded searches. SCIP supplies integer feasibility and
-optional callback separation. The audit can independently use exact Z3
-feasibility. Borel raising is implemented by explicit derivations.
+optional callback separation. Exact Z3 feasibility is selected with
+\code{backend='z3'} for eager searches. Borel raising is implemented by
+explicit derivations.
 
 \section{Program Listing}
 
@@ -255,7 +256,7 @@ from multigraded_gb import multigraded_groebner_basis
 
 <<complete=False>>=
 
-def full_search(ba,r,deg_bound=2,tperp_codim_bound=0,Jxi=None,mode=('individual',100),test_squares=False):
+def full_search(ba,r,deg_bound=2,tperp_codim_bound=0,Jxi=None,mode=('individual',100),test_squares=False,backend=None):
     tm_groups = {}
     for k in range(1,deg_bound+1):
         for tm in IntegerVectors(k,len(ba.dims)):
@@ -265,13 +266,14 @@ def full_search(ba,r,deg_bound=2,tperp_codim_bound=0,Jxi=None,mode=('individual'
             tm_groups.setdefault((sum(tm),ba.tm_codim_tperp(tm)),[]).append(tm)
     tmss = [tms for _,tms in sorted(tm_groups.items())]
     print(tmss)
-    return search_by_sequence(ba,r,tmss,Jxi,mode=mode,test_squares=test_squares)
+    return search_by_sequence(ba,r,tmss,Jxi,mode=mode,test_squares=test_squares,backend=backend)
 
-def full_search_by_deg(ba,r,deg_bound=2,Jxi=None,mode=('individual',100),test_squares=False):
+def full_search_by_deg(ba,r,deg_bound=2,Jxi=None,mode=('individual',100),test_squares=False,backend=None):
     tmss = [list(map(tuple,IntegerVectors(k,len(ba.dims)))) for k in range(1,deg_bound+1)]
-    return search_by_sequence(ba,r,tmss,Jxi,mode=mode,test_squares=test_squares)
+    return search_by_sequence(ba,r,tmss,Jxi,mode=mode,test_squares=test_squares,backend=backend)
 
-def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=False):
+def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=False,backend=None):
+    backend = ba._resolve_backend(backend)
     together = mode == 'together'
     individual = type(mode) is tuple and mode[0] == 'individual'
     def has_target_series(lower,upper):
@@ -335,7 +337,7 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
                                      if sum(tm1) + sum(tm2) <= d + mindegree ]))
         square_tests = get_square_tests(tms)
         if together:
-            for Jxiup in ba.get_ideals_for_tm(r, tms, tmcs, Jxi, mod=mod, square_tests=square_tests):
+            for Jxiup in ba.get_ideals_for_tm(r, tms, tmcs, Jxi, mod=mod, square_tests=square_tests,backend=backend):
                 for res in dfs(Jxiup,tmsi+1):
                     yield res
         elif individual:
@@ -350,7 +352,7 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
                           if len([tm for tm in tms if all(e <= f for e,f in zip(tm,tmc))]) > 1 ])
             square_tests_last_check = tuple([tm for tm in square_tests if
                                        [tm in square_tests_cur for square_tests_cur in square_testss ].count(True) != 1 ])
-            gens = [ba.get_ideals_for_tm(r,(tm,),tmcscur,Jxi,mod=mod,simplify_existing=False,square_tests=square_tests_cur)
+            gens = [ba.get_ideals_for_tm(r,(tm,),tmcscur,Jxi,mod=mod,simplify_existing=False,square_tests=square_tests_cur,backend=backend)
                     for tm,tmcscur,square_tests_cur in zip(tms,tmcss,square_testss)]
             def constrs(tm,sols):
                 from sage.libs.singular.groebner_strategy import GroebnerStrategy
@@ -371,7 +373,7 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
                     add_positive_constraints(lp,xs,curconstrs)
                     for sol,pt in zip(sols,pts):
                         pttosol.setdefault((tm,pt),[]).append(sol)
-                bp = BinaryProgram(lp)
+                bp = ba._make_binary_program(lp,backend)
                 for sol in bp_integer_points(bp,[x.lm() for tm in tms for x in mod.get_vs(tm)]):
                     # An empty complement still selects a candidate component.
                     tmpt = {tm: [] for tm in tms}
@@ -383,7 +385,7 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
                     for solscur in product(*[pttosol[(tm,tuple(sorted(tmpt[tm])))] for tm in tms]):
                         Ixi = ba.sum_ideals(solscur,xi)
                         for Jxiup in ba.get_ideals_for_tm(r, (), tms+tmcs_last_check, Ixi,
-                                                          mod=mod, square_tests=square_tests_last_check):
+                                                          mod=mod, square_tests=square_tests_last_check,backend=backend):
                             for res in dfs(Jxiup,tmsi+1):
                                 yield res
         else:
@@ -398,7 +400,9 @@ routines of this file which depend on the input data (see \S\ref{sec:input}).
 <<complete=False>>=
 
 class BorderApolarity:
-    def __init__(self, Tinfo, basis=True, nonparam_weight=10):
+    def __init__(self, Tinfo, basis=True, nonparam_weight=10, backend='scip'):
+        self.backend = backend
+        self._resolve_backend()
         self.T, self.dims, self.vwts, self.xs = Tinfo
         self.xs = list(self.xs)
         # Validate the supplied primal action before taking its dual.
@@ -444,6 +448,18 @@ class BorderApolarity:
         self.target_hilbert_series_td = cache(self.target_hilbert_series_td)
         self.Tperp = cache(self.Tperp)
         self.leading_monomial_multiples = cache(self.leading_monomial_multiples)
+
+    def _resolve_backend(self, backend=None):
+        backend = self.backend if backend is None else backend
+        if backend not in ('scip','z3'):
+            raise ValueError("backend must be 'scip' or 'z3'")
+        return backend
+
+    def _make_binary_program(self, lp, backend=None):
+        if self._resolve_backend(backend) == 'z3':
+            from z3_backend import Z3BinaryProgram
+            return Z3BinaryProgram(lp)
+        return BinaryProgram(lp)
     @
 
 The function \code{get_ring} constructs the commutative tensor-variable ring
@@ -540,9 +556,12 @@ two and cached. The historical attribute \code{nvarsx} now equals
     def get_ideals_for_tm(self, r, tms=[], tmcs=[], Jxi = None, lp_interval_length_bound=oo,
                           preset_choices = {}, mod=None, simplify_existing=True, modify_lp = lambda lp: None,
                           square_tests=[], cut_strategy='eager', cut_statistics=None,
-                          cut_node_limit=64, subspace_budget=0):
+                          cut_node_limit=64, subspace_budget=0, backend=None):
+        backend = self._resolve_backend(backend)
         if cut_strategy not in ('eager','lazy','hybrid','resolve'):
             raise ValueError("cut_strategy must be eager, lazy, hybrid, or resolve")
+        if backend == 'z3' and cut_strategy != 'eager':
+            raise ValueError("backend='z3' requires cut_strategy='eager'")
         if mod is None:
             mod = self.zero
         if mod.ba is not self:
@@ -598,7 +617,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
                 cut_statistics['subspaces'] = subspace_result.statistics
         modify_lp(lp)
         if cut_strategy == 'eager':
-            bp = BinaryProgram(lp)
+            bp = self._make_binary_program(lp,backend)
         else:
             from lazy_combinatorics import FlagCutOracle
             from scip_lazy import LazyBinaryProgram

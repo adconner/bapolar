@@ -71,9 +71,9 @@ dims = (3, 3, 3)
 a, b, c = get_defining_variables(QQ, dims) # Can also use finite fields, eg GF(32003)
 
 # Define the tensor explicitly.
-T = (a[0]*b[1]*c[2] - b[2]*c[1]
-   + a[1]*b[2]*c[0] - b[0]*c[2]
-   + a[2]*b[0]*c[1] - b[1]*c[0])
+T = (a[0]*b[1]*c[2] - a[0]*b[2]*c[1]
+   + a[1]*b[2]*c[0] - a[0]*b[0]*c[2]
+   + a[2]*b[0]*c[1] - a[0]*b[1]*c[0])
 
 # Heuristically select a large solvable subgroup of its stabilizer.
 Tinfo = solvable_lie_algebra((T, dims))
@@ -99,6 +99,30 @@ stabilizer's Lie weight spaces, then searches for a half-space containing
 many raising directions. Here it selects a seven-dimensional solvable
 subgroup (corresponding to the Borel of SL_3 x (C^*)^2). The constructor
 converts this primal action to the dual action used on apolar ideals.
+
+## Choosing the feasibility backend
+
+SCIP is the default. Select exact Z3 feasibility for an instance with
+`BorderApolarity(Tinfo, backend='z3')`, or override the choice for one search:
+
+```python
+candidates = list(ba.get_ideals_for_tm(
+    4, ((1, 1, 0),), ((2, 1, 0), (1, 2, 0)), backend='z3'))
+assert candidates == []  # Certifies border rank(T) >= 5 for the tensor above.
+```
+
+`full_search`, `full_search_by_deg`, and `search_by_sequence` also accept
+`backend='scip'` or `backend='z3'`. They inherit the instance's choice when
+omitted, including the joins between separately searched components.
+A per-call override does not change the instance default.
+
+Z3 uses incremental checks with exact integer coefficients and supports
+frozen cores, square tests, and the integer dimension variables introduced
+by `subspace_budget`. It currently requires `cut_strategy='eager'` (the
+default); incompatible cut strategies raise an error. Custom `modify_lp`
+constraints must have integral coefficients and bounds and integer variables.
+SCIP still performs LP redundancy checks while generating cuts for either
+backend. Solver failures or an inconclusive Z3 result raise an error.
 
 ## Checks
 

@@ -108,7 +108,8 @@ def run_case(name, relation_size_bound):
     before = ExactBinaryProgram.checks, ExactBinaryProgram.unsat_checks
     log_path = ROOT / 'audit' / (name + '.log')
     with log_path.open('w') as log, contextlib.redirect_stdout(log):
-        problem = code.BorderApolarity(code.matrixmult_ti(*dims) if dims else determinant_tensor(code))
+        problem = code.BorderApolarity(code.matrixmult_ti(*dims) if dims else determinant_tensor(code),
+                                       backend='z3')
         candidates = list(problem.get_ideals_for_tm(
             r, ((1, 1, 0),), ((2, 1, 0), (1, 2, 0)),
             lp_interval_length_bound=relation_size_bound))
@@ -136,8 +137,7 @@ if __name__ == '__main__':
     parser.add_argument('--relation-size-bound', type=int, default=1,
                         help='pruning strength; reducing it preserves completeness (default: 1)')
     args = parser.parse_args()
-    code, namespace = load_code()
-    namespace['BinaryProgram'] = ExactBinaryProgram
+    code, _ = load_code()
     results_path = ROOT / 'audit' / 'results.json'
     results = json.loads(results_path.read_text()) if results_path.exists() else {}
     results.update({'paper': 'https://doi.org/10.1017/fmp.2023.14',
@@ -148,7 +148,7 @@ if __name__ == '__main__':
                                                    'multigraded_gb.py', '_multigraded_gb.pyx',
                                                    'lazy_flag_cuts.py', 'lazy_combinatorics.py',
                                                    'scip_lazy.py', 'subspace_cuts.py',
-                                                   'quiver_maps.py', 'audit/exact.py')}})
+                                                   'quiver_maps.py', 'audit/exact.py', 'z3_backend.py')}})
     for name in args.case or ['M222', 'M223', 'M233', 'M333', 'det3']:
         case_result = run_case(name, args.relation_size_bound)
         if results_path.exists():

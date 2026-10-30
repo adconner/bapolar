@@ -105,7 +105,7 @@
               ${prepareCheck}
               make test
               # attach() uses the active IPython namespace in interactive Sage.
-              sage --ipython -c 'from sage.all import *; load("all.py"); ba = BorderApolarity(matrixmult_ti(2,2,2)); assert not list(ba.get_ideals_for_tm(6,((1,1,0),),((2,1,0),(1,2,0))))'
+              sage --ipython -c 'from sage.all import *; load("all.py"); problems = [BorderApolarity(matrixmult_ti(2,2,2), backend=name) for name in ("scip", "z3")]; assert all(not list(ba.get_ideals_for_tm(6,((1,1,0),),((2,1,0),(1,2,0)))) for ba in problems)'
               touch "$out"
             '';
 

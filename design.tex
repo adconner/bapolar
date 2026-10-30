@@ -521,7 +521,7 @@ integer solver. The lazy adapter checks integrality within SCIP's tolerance,
 evaluates integer cuts exactly on binary assignments, and rejects ambiguous
 solver statuses rather than calling them infeasible. The eager adapter
 delegates successful solving to Sage and recognizes an explicit native
-infeasible status when handling a solver exception. Production runs thus
+infeasible status when handling a solver exception. SCIP-backed runs thus
 rely on SCIP's numerical infeasibility decisions. An incorrect decision
 causing a false exclusion would violate the same correctness contract;
 numerical solving is not an exception to that requirement. Resource limits,
@@ -530,14 +530,22 @@ SCIP~10 also offers an optional exact solving mode and proof
 logging, which these adapters do not currently enable; see the
 \href{https://www.scipopt.org/doc-10.0.3/html/FAQ.php}{SCIP documentation}.
 
-The independent paper replay uses \code{ExactBinaryProgram}, defined in
-\code{audit/exact.py}, in place of the ordinary binary backend. It sends
-Boolean constraints and
+The public choice \code{backend='z3'} uses \code{Z3BinaryProgram}, defined
+in \code{z3_backend.py}. The paper replay uses the same implementation;
+\code{audit/exact.py} retains its old \code{ExactBinaryProgram} import name.
+It sends Boolean constraints and
 bounded integer auxiliaries to Z3 with exact coefficients, treats
 \code{unsat} as infeasibility, and raises on \code{unknown}. This certifies
 the assembled discrete problem. Necessary cuts suffice for exclusion:
 if their relaxation is infeasible, no ideal can realize it. A feasible
 discrete pattern still requires the algebraic search.
+The choice can be set on \code{BorderApolarity} or overridden per search;
+the staged wrappers propagate it to component searches and their joins.
+Z3 currently supports eager cuts, including frozen cores, square tests,
+and integer intersection dimensions. Other cut strategies are rejected.
+Custom constraints must have integral coefficients and bounds, and all
+variables must be integer. Cut construction still uses SCIP for its LP
+redundancy checks with either feasibility backend.
 
 \section{The algebraic search inside a pivot pattern}
 \label{sec:algebraic}
@@ -1160,6 +1168,8 @@ specific assignment.\\
 cut oracle.\\
 \code{scip_lazy.py} & Native SCIP feasibility, callbacks, cut persistence,
 bound updates, and compatible clones.\\
+\code{z3_backend.py} & Exact incremental feasibility for binary pivots and
+integer dimension auxiliaries.\\
 \code{subspace_cuts.py}, \code{quiver_maps.py} & Optional intrinsic
 intersection variables and parallel-map supplements.\\
 \code{square_cuts.py} & Ambient square relaxation, including frozen-core
@@ -1187,6 +1197,10 @@ candidates = list(ba.get_ideals_for_tm(
     6, ((1, 1, 0),), ((2, 1, 0), (1, 2, 0))))
 assert len(candidates) == 0
 \end{verbatim}
+Use \code{BorderApolarity(Tinfo, backend='z3')} to select Z3 for an instance,
+or pass \code{backend='z3'} to \code{get_ideals_for_tm}, \code{full_search},
+\code{full_search_by_deg}, or \code{search_by_sequence} for a local override.
+SCIP remains the default; Z3 requires \code{cut_strategy='eager'}.
 For a nonzero core, construct \code{JDat(ba,K)} and pass it as
 \code{mod}. \code{cut_strategy='hybrid'} or \code{'resolve'} changes
 ordinary separation, and \code{subspace_budget} enables the intrinsic

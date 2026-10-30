@@ -1,0 +1,142 @@
+SCIP versus Z3 feasibility in weak border apolarity
+2026-10-29
+
+Conclusion
+
+With the current adapters, SCIP is faster on the tested first-stage searches,
+but the full-search difference is much smaller than the difference between
+feasibility calls. Using the current exact Z3 adapter has a modest full-search cost here:
+about 1--7% on the two larger cases with default cuts, and about 3--18% with
+relation_size_bound=1. These measurements support keeping SCIP as the fast
+default and Z3 as a practical exact replay backend. SCIP remains the default.
+
+Setup
+
+AMD Ryzen 9 7950X3D, pinned development environment:
+Sage 10.9, SCIP 10.0.3, PySCIPOpt 6.3.0, Z3 5.1.0.
+
+benchmark_backends.py runs fresh eager searches, replacing only BinaryProgram
+with either misc.BinaryProgram or audit.exact.ExactBinaryProgram. Both use
+the same cuts, quotient bases, branching, and polynomial arithmetic. SCIP
+continues to perform LP redundancy checks during cut generation in both
+variants. Thus this compares the integer-feasibility backends, not eliminating
+the SCIP dependency altogether.
+
+Native compilation and initial solver startup are warmed. Runs are sequential;
+the solver order alternates between two repetitions per configuration. Tables
+give median seconds, excluding the independent final (111) triple checks and
+candidate-signature construction. Every paired run has identical model sizes,
+feasibility-query counts, sat/unsat counts, and actual output subspaces.
+Default and weaker cuts also produce the same actual output subspaces.
+
+Total search time
+
+Case    Cut strength       Queries    SCIP      Z3       Z3 / SCIP
+M222    default                 1     0.198     0.205       1.036
+M333    default               171     5.564     5.638       1.013
+det3    default              2107    19.952    21.282       1.067
+M333    relation bound 1     1078    12.841    13.213       1.029
+det3    relation bound 1     3138    24.900    29.458       1.183
+
+M222 tests rank 6 and has no first-stage candidates. M333 and det3 test rank
+16 and have eight and four first-stage candidates, respectively. Their final
+triple exclusions are separate from this timing comparison.
+
+Interpretation
+
+SCIP's feasibility calls are roughly twice as fast on the larger tested
+models. Full times also include model construction, cut generation, algebra,
+and the adapters' bound accessors. The Z3 adapter translates the model through
+Python, uses native pseudo-Boolean constraints, and performs incremental
+checks under assumptions. SCIP uses Sage/native variable accessors and
+freeTransform when changing bounds. Timing differences therefore concern
+these integrations as well as the underlying solvers.
+
+Cut strength matters more than backend choice on these cases. For M333,
+default cuts reduce the query count from 1078 to 171 and the SCIP total from
+12.84s to 5.56s. These comparisons do not measure lazy callbacks, square tests,
+or models dominated by integer intersection-dimension auxiliaries, and no
+additional Z3 tactic/encoding tuning was performed.
+
+Cuts and incrementality: follow-up inspection
+
+The benchmark supplies identical domain-specific flag/rank cuts to both
+backends. It does not establish that SCIP's internal cuts are better than
+Z3's learned clauses or arithmetic lemmas, nor isolate exact arithmetic as
+the cause of the timing difference. Internal solver cuts/lemmas are
+consequences of the supplied discrete model. Further geometric conditions
+that are not implied by that model must come from our matrix/rank analysis;
+neither backend can infer omitted geometry from the weaker Boolean input.
+
+Neither integration exhausts the possibilities for incremental reuse:
+
+* z3_backend.py (also imported through audit/exact.py) retains one z3.Solver and checks changing variable bounds
+  through assumptions. This is genuine incremental solving. It nevertheless
+  scans all pivots and reconstructs the assumption list on every call, has
+  no wrapper-level repeated-query/model/core cache, and uses the generic
+  incremental SMT solver rather than selecting the SAT/PB solver for purely
+  Boolean models. The latter is a candidate to benchmark, not a measured
+  speedup. Integer auxiliary models require a compatible solver/encoding.
+
+* misc.BinaryProgram keeps the original model but calls freeTransform before
+  changing bounds following a solve. SCIP documents this as freeing all
+  solving-process data, including presolving and the transformed problem.
+  The transformed search state is not incrementally retained. Reoptimization
+  is not enabled, and no feasible-model or infeasible-core cache spans these
+  bound changes.
+
+* scip_lazy.LazyBinaryProgram also calls freeTransform. It improves reuse by
+  retaining/reinstalling globally valid domain cuts and caching feasibility
+  at unchanged bounds. This does not preserve SCIP's native search state
+  across bound changes.
+
+Useful next experiments are a shared feasible-assignment cache, small
+infeasible-bound explanations, and returning forced pivots to the outer
+algebraic search. A logically forced one-pivot must still receive its monic
+chart row: propagation can avoid an impossible branch, but must not skip
+the algebraic construction in the required branch.
+If the base model with x7=1 and x12=0 is infeasible, the
+base model entails x7 <= x12; that explanation can be reused after
+backtracking. Z3 exposes assumption cores and consequence queries for this
+purpose. Its internal learning already provides some reuse; an explicit
+cache could additionally avoid solver calls and Python/API overhead.
+Feasible assignments must be checked against changed bounds and any new
+cuts. Explanations belong to the same base problem, and remain valid when
+globally valid constraints are added, not when the base problem is changed
+arbitrarily. SCIP reoptimization is another candidate, but needs an
+implementation supporting our bound relaxation/backtracking and callbacks;
+removing freeTransform alone is not a valid substitution.
+
+Public interface
+
+BorderApolarity(Tinfo, backend='z3') selects Z3 for eager feasibility.
+get_ideals_for_tm, full_search, full_search_by_deg, and search_by_sequence
+accept a backend override without changing the instance default. The staged
+choice also covers individual-mode joins. SCIP remains the default and
+continues to perform cut-generation LP redundancy checks. Z3 supports
+ordinary, frozen-core, square, and intrinsic integer-dimension models;
+non-eager cut strategies and nonintegral custom models are rejected.
+The production implementation lives in z3_backend.py. audit.exact keeps
+ExactBinaryProgram as an alias so existing imports and counters still work.
+The paper replay and backend benchmark now select Z3 through the public API.
+
+Reproduction
+
+  nix develop --command make pys
+  nix develop --command sage -python audit/benchmark_backends.py \
+    --strength default --repeats 2
+  nix develop --command sage -python audit/benchmark_backends.py \
+    --strength one --case M333 --case det3 --repeats 2 \
+    --output audit/backend-weak-results.json
+
+Full per-run timings, solver versions, source hashes, and output signatures:
+backend-results.json and backend-weak-results.json. Progress logs are ignored
+backends-*.log files. This is a performance comparison; both backends retain
+the same correctness requirement that an exhaustive empty search certifies
+the lower bound.
+
+Primary references for the solver mechanisms:
+https://z3prover.github.io/papers/programmingz3.html
+https://microsoft.github.io/z3guide/docs/logic/propositional-logic/
+https://www.zib.de/de/research/projects/linear-integer-and-constraint-programming
+https://www.scipopt.org/doc-10.0.3/html/group__PublicSolveMethods.php

@@ -1,4 +1,4 @@
-"""Square bounds and frozen products must survive every SCIP cut strategy."""
+"""Square bounds and frozen products must survive SCIP strategies and Z3."""
 import contextlib
 import io
 from pathlib import Path
@@ -25,10 +25,10 @@ class SquareSearchModesTests(unittest.TestCase):
             return original(*args, **kwargs)
         with patch.dict(namespace, square=counted), patch.object(
                 problem, 'borel_closure', side_effect=AssertionError('validated core was reclosed')):
-            for _ in range(2):
+            for backend in ('scip', 'z3'):
                 with contextlib.redirect_stdout(io.StringIO()):
                     candidates = list(problem.get_ideals_for_tm(
-                        1, (), mod=frozen, square_tests=((2, 2),)))
+                        1, (), mod=frozen, square_tests=((2, 2),), backend=backend))
                 self.assertEqual(len(candidates), 1)
         self.assertEqual(len(calls), 1)
 
@@ -43,14 +43,14 @@ class SquareSearchModesTests(unittest.TestCase):
         initial = R.ideal(a*a-b*b, c*c-d*d,
                           a*c-b*d+t*(a*d+b*c), a*d-b*c)
         for mod in (problem.zero, frozen):
-            for strategy in ('eager', 'lazy', 'hybrid', 'resolve'):
-                with self.subTest(frozen=not mod.J.is_zero(), strategy=strategy):
+            for backend, strategy in [('scip', s) for s in ('eager', 'lazy', 'hybrid', 'resolve')]+[('z3', 'eager')]:
+                with self.subTest(frozen=not mod.J.is_zero(), strategy=strategy, backend=backend):
                     with contextlib.redirect_stdout(io.StringIO()):
                         candidates = list(problem.get_ideals_for_tm(
                             2, ((1, 1),), ((2, 1), (1, 2)),
                             Jxi=(initial, 1), mod=mod,
                             square_tests=((2, 2),), simplify_existing=False,
-                            cut_strategy=strategy))
+                            cut_strategy=strategy, backend=backend))
                     self.assertEqual(len(candidates), 1)
                     equations, _ = problem.get_param_ideal(*candidates[0])
                     self.assertEqual(equations.radical(),
@@ -62,13 +62,13 @@ class SquareSearchModesTests(unittest.TestCase):
         a, b, c, d = problem.R0.gens()
         initial = problem.R0.ideal(b, d)
         frozen = code.JDat(problem, initial)
-        for strategy in ('eager', 'lazy', 'hybrid', 'resolve'):
+        for backend, strategy in [('scip', s) for s in ('eager', 'lazy', 'hybrid', 'resolve')]+[('z3', 'eager')]:
             for rank, expected in ((1, 1), (2, 0)):
-                with self.subTest(strategy=strategy, rank=rank):
+                with self.subTest(strategy=strategy, rank=rank, backend=backend):
                     with contextlib.redirect_stdout(io.StringIO()):
                         candidates = list(problem.get_ideals_for_tm(
                             rank, (), mod=frozen,
-                            square_tests=((2, 2),), cut_strategy=strategy))
+                            square_tests=((2, 2),), cut_strategy=strategy, backend=backend))
                     self.assertEqual(len(candidates), expected)
 
 
