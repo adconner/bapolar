@@ -54,6 +54,12 @@ satisfied one multidegree at a time.
 
 \subsection{Overview of algorithm}
 
+The correctness contract is preservation of every admissible ideal extension
+throughout the search. Exhausting all branches with no candidates certifies
+nonexistence for the problem searched and hence a border-rank lower bound
+when that search covers the original problem. Any false exclusion is a bug;
+errors or inconclusive computations must not be reported as empty searches.
+
 The fundamental unit of computation is \code{get_ideals_for_tm}. It takes a
 representable family $I_t$, a rank target $r$, searched multidegrees
 \code{tms}, and additional test multidegrees \code{tmcs}. In each searched

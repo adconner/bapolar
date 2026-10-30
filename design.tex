@@ -40,7 +40,10 @@
 
 \begin{abstract}
 The program searches for symmetry-invariant apolar ideals with the Hilbert
-function of general points. Its first description of an unknown component
+function of general points to certify border-rank lower bounds by exhaustive
+exclusion. Every admissible ideal must remain represented throughout the
+search; a false exclusion is a correctness bug.
+Its first description of an unknown component
 is discrete: a set of leading positions in a weight-space echelon basis.
 Multiplication and symmetry maps give necessary inequalities on these
 positions. An integer solver prunes the possibilities; polynomial arithmetic
@@ -119,6 +122,12 @@ The weak problem drops the requirement of belonging to that particular
 component of the multigraded Hilbert scheme. Its solution set can therefore
 be larger. Exhaustively ruling it out proves $\brank(T)>r$; finding a
 solution does not give a decomposition or a border-rank upper bound.
+This implication is the program's correctness contract: every admissible
+ideal extension must remain represented in at least one surviving branch.
+A false exclusion, whether caused by an invalid cut, a lost special fiber,
+an omitted branch, or an incorrect solver decision, is a bug. Computational
+limits may weaken pruning or interrupt a run; they must never turn an
+inconclusive computation into an empty completed search.
 Radicality, saturation, and smoothability are not imposed by
 \eqref{eq:global-problem}. In particular, imposing saturation without a
 separate justification could discard legitimate multigraded limits. Square
@@ -512,16 +521,23 @@ integer solver. The lazy adapter checks integrality within SCIP's tolerance,
 evaluates integer cuts exactly on binary assignments, and rejects ambiguous
 solver statuses rather than calling them infeasible. The eager adapter
 delegates successful solving to Sage and recognizes an explicit native
-infeasible status when handling a solver exception. These are not
-arbitrary-precision certificates for every production SCIP run.
+infeasible status when handling a solver exception. Production runs thus
+rely on SCIP's numerical infeasibility decisions. An incorrect decision
+causing a false exclusion would violate the same correctness contract;
+numerical solving is not an exception to that requirement. Resource limits,
+callback errors, and inconclusive statuses propagate as errors.
+SCIP~10 also offers an optional exact solving mode and proof
+logging, which these adapters do not currently enable; see the
+\href{https://www.scipopt.org/doc-10.0.3/html/FAQ.php}{SCIP documentation}.
 
 The independent paper replay uses \code{ExactBinaryProgram}, defined in
 \code{audit/exact.py}, in place of the ordinary binary backend. It sends
 Boolean constraints and
 bounded integer auxiliaries to Z3 with exact coefficients, treats
 \code{unsat} as infeasibility, and raises on \code{unknown}. This certifies
-the assembled discrete problem. It does not turn necessary cuts into
-sufficient incidence conditions.
+the assembled discrete problem. Necessary cuts suffice for exclusion:
+if their relaxation is infeasible, no ideal can realize it. A feasible
+discrete pattern still requires the algebraic search.
 
 \section{The algebraic search inside a pivot pattern}
 \label{sec:algebraic}
@@ -1183,10 +1199,16 @@ convenient.
 \subsection{Interpreting an outcome}
 
 \begin{description}
- \item[No surviving branches.] Subject to correct input data, valid cuts,
- complete branch traversal, and trustworthy feasibility decisions, no
- required extension passes that finite search. Since a global solution
- would pass, such an exclusion can establish a lower bound.
+ \item[No surviving branches.] Exhausting the finite search excludes every
+ required extension of the supplied starting family and frozen core.
+ Every global solution would pass these finite necessary conditions.
+ Consequently, an empty search covering the original problem proves
+ $\brank(T)>r$. This is the required correctness guarantee of the code.
+ Checking finitely many degrees is sufficient for this
+ negative conclusion. Incomplete cut generation and incomplete check-only
+ filtering weaken pruning; they do not weaken an exhaustive exclusion.
+ A search restricted to a particular core or prescribed pivots excludes
+ only that restricted problem, unless the restrictions cover all cases.
  \item[A finite-stage family.] It describes explicit searched components
  and surviving necessary tests. It can require further degree extensions,
  further restrictions of its parameter locus, and a global certificate.

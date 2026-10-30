@@ -5,6 +5,17 @@ This audit concerns the ordinary search, with square tests disabled. It covers
 zero and nonzero frozen cores, the quotient operators, flag inequalities,
 parameter charts, and their assembly into the finite weak-apolarity search.
 
+Correctness contract (clarified 2026-10-29)
+
+Every admissible ideal extension must remain represented throughout the
+search. An exhaustive empty result certifies nonexistence for the problem
+searched; for the unrestricted border-apolarity problem this certifies the
+border-rank lower bound. Any false exclusion is a bug, including a numerical
+infeasibility error or a lost special fiber. Incomplete pruning may retain
+extra candidates, and interrupted computations must report errors. Neither
+is permission to discard a genuine solution. The verification limits below
+describe the evidence from this audit, not a weaker correctness requirement.
+
 Conclusion
 
 The quotient formulation is exact under the validated core assumptions. The

@@ -5,6 +5,15 @@ combinatorial cuts. The authoritative source is `bapolar.texw`; `make pys`
 generates the ignored `bapolar.py`. Mathematical checks and research notes
 are in [`audit/`](audit/).
 
+The code certifies border-rank lower bounds by exhaustive exclusion. Its
+correctness contract is that every admissible ideal extension remains
+represented in the search: exhausting all branches with no candidates proves
+nonexistence for the problem searched. For the unrestricted border-apolarity
+problem at rank `r`, this proves border rank greater than `r`. Any false
+exclusion is a correctness bug, including one caused by a cut, lost special
+fiber, skipped branch, or solver integration. Errors and inconclusive solver
+statuses must raise exceptions rather than produce an empty result.
+
 [`design.tex`](design.tex) is a standalone account of the ideal-enumeration
 problem, leading-pivot combinatorics and cuts, and algebraic family search.
 It also explains frozen cores, optional square tests, and the limits of
@@ -46,6 +55,50 @@ extension compiles on first use and is cached by Sage.
 For direnv, the included `.envrc` uses the flake; run `direnv allow` after
 reviewing it. The legacy `nix-shell` entry point delegates to the same locked
 development shell.
+
+## Defining a tensor and certifying a lower bound
+
+In a Sage session started as above, write down the alternating tensor in
+three three-dimensional factors and certify that its border rank is at least
+5:
+
+```python
+load("all.py")
+set_random_seed(0)
+
+# Three blocks of primal tensor variables.
+dims = (3, 3, 3)
+a, b, c = get_defining_variables(QQ, dims) # Can also use finite fields, eg GF(32003)
+
+# Define the tensor explicitly.
+T = (a[0]*b[1]*c[2] - b[2]*c[1]
+   + a[1]*b[2]*c[0] - b[0]*c[2]
+   + a[2]*b[0]*c[1] - b[1]*c[0])
+
+# Heuristically select a large solvable subgroup of its stabilizer.
+Tinfo = solvable_lie_algebra((T, dims))
+print(Tinfo[2].rank(), len(Tinfo[3]))
+# 4 3: torus dimension, number of raising directions
+
+# The constructor checks that these symmetries stabilize T.
+ba = BorderApolarity(Tinfo)
+
+# Attempt border rank 4: find all I_110 satisfying the 210 and 120 tests
+candidates = list(ba.get_ideals_for_tm(
+    4,
+    ((1, 1, 0),),
+    ((2, 1, 0), (1, 2, 0)),
+))
+
+assert candidates == []
+print("Certified: border rank(T) >= 5")
+```
+
+The symmetry helper computes the diagonal stabilizer torus and the
+stabilizer's Lie weight spaces, then searches for a half-space containing
+many raising directions. Here it selects a seven-dimensional solvable
+subgroup (corresponding to the Borel of SL_3 x (C^*)^2). The constructor
+converts this primal action to the dual action used on apolar ideals.
 
 ## Checks
 
