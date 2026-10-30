@@ -1,0 +1,140 @@
+SCIP reuse across weak-border-apolarity branches
+2026-10-30
+
+Implementation
+
+Both public SCIP backends now use scip_incremental.BinaryReuse. The eager
+adapter is scip_incremental.SCIPBinaryProgram, also exported under the old
+misc.BinaryProgram name. No public backend names or search options changed.
+
+1. Retain up to 128 successful assignments and 128 infeasible sets of fixings
+   per model. Original-column values, including integer and real auxiliaries,
+   are numeric snapshots, never SCIP Solution or transformed-variable handles.
+2. Represent fixed-one and fixed-zero pivots by integer masks. A compatible
+   witness can answer a new query after either tightening or backtracking.
+   Lazy witnesses are also checked against the newly appended cut suffix.
+   An invalid witness is discarded, not treated as an infeasibility proof.
+3. An infeasible solve records every current fixing, including bounds already
+   fixed in the input. Reuse is valid only when the new query contains the
+   entire recorded conjunction. The implementation does not minimize cores.
+4. Keep changed bounds in Python until another native solve is needed. Then
+   free the transform, persist learned lazy cuts, relax bounds, and tighten
+   them. A cache hit avoids both freeTransform and optimize. extend() returns
+   the selected cached witness, not a possibly stale native solution.
+5. Require an explicit native infeasible status before recording an UNSAT
+   entry. Limits, inconclusive statuses, callback failures, and invalid native
+   pivot values raise errors. Directly contradictory binary bounds also
+   certify infeasibility without calling SCIP.
+
+These are reuse rules for the same base model. Its constraints and auxiliary
+bounds are fixed after construction, and shared lazy cuts are append-only,
+immutable, and globally valid independently of branch bounds. Strengthening
+that cut pool preserves UNSAT explanations. Eviction only causes more solves.
+This changes feasibility scheduling, not which polynomial chart rows are
+constructed or which pivot branches the outer search must cover.
+
+Model copying and clones
+
+The old eager adapter accessed copied Sage columns by expression index.
+Sage's SCIP copy can reorder binary, integer, and real columns without
+updating those indices. Both adapters now capture pivot names before copying
+and resolve the copied original variables by unique names. Bound access and
+solution projection use those native variables. Tests interleave all three
+column types, including binary auxiliaries from a separate variable family.
+
+Lazy clones retain an owned plain model snapshot and the pre-copy pivot-name
+map, attaching a fresh callback handler to each clone. Later mutation of the
+caller's input cannot alter a clone or the base problem of shared learned cuts.
+
+An arbitrary externally supplied Sage MIP that has already suffered Sage's
+copy/index corruption has lost its general pivot-identity metadata; parsing
+automatically generated column names is not a reliable repair. The certified
+search constructs its pivot models before those copies, and private clones
+explicitly preserve the original name map. This is an upstream Sage input
+issue, not permission to misinterpret an internally generated search model.
+
+Native SCIP reoptimization
+
+SCIP's documented reoptimization changes objectives and/or shrinks feasible
+regions. Directly replacing freeTransform with freeReoptSolve while relaxing
+branch bounds is not a valid implementation. A small installed-version probe
+could silently keep a previously fixed value after the attempted bound change.
+
+benchmark_scip_reopt.py tests a valid alternative: leave the feasible region
+fixed and minimize
+
+  sum(x_i for i fixed to zero) + sum(1-x_i for i fixed to one).
+
+The branch is feasible exactly when the optimum is zero. All pivot variables
+are binary, so a positive optimum excludes the requested fixing set. This
+supports native objective-only reoptimization across arbitrary backtracking,
+but loses direct propagation from hard bounds. The audit compares fresh hard
+bounds, penalty reoptimization, and the production cached adapter on identical
+queries, and checks mixed-column cases independently by exhaustive enumeration.
+The production adapters use the cache design, not native tree reoptimization.
+
+Measurements and reproduction
+
+Host: AMD Ryzen 9 7950X3D. Pinned environment: Sage 10.9, SCIP 10.0.3,
+PySCIPOpt 6.3.0. Benchmarks run sequentially after native compilation warmup;
+each search constructs a fresh model. Times below are medians of two runs.
+
+incremental-results.json records paired end-to-end cold/reuse searches with
+the same adapters and cut settings. reuse=False disables witness/conflict
+caches and deferred bound synchronization; it is a low-level audit control,
+not another public backend. Candidate counts and canonical subspace signatures
+must agree. The eager query-result traces must also agree; lazy discovered
+cuts may change with incumbent choice, so their query counts are reported.
+
+Case   Backend      Cold seconds   Cached seconds   Native solves
+M333   scip_eager       4.961            4.705          171 -> 66
+M333   scip_lazy       10.045            8.380          162 -> 66
+det3   scip_eager      18.381           13.680         2107 -> 737
+det3   scip_lazy       30.747           24.257          218 -> 76
+
+All 16 runs and 8 pairs pass. M333 retains eight candidates, det3 four; the
+canonical subspace signatures and outer query-result traces agree in every
+pair, including the lazy pairs. This times first-stage (110) searches with
+(210)/(120) checks, not the subsequent joint (111) exclusion. End-of-run source
+hashes equal the starting hashes. The cold and cached variants use the same
+native-column mapping and adapter implementation, isolating the new reuse.
+
+Cached eager det3 has 1349 witness hits and 21 conflict hits; cached lazy
+det3 has 141 witness hits and 6 conflict hits. M333 has 105 witness hits and
+no conflict hits in either mode. Transform resets fall to 65, 65, 736, and
+75 respectively. Reduced eager solver time has less effect on M333's total
+because eager cut generation still dominates that search.
+
+  nix develop --command make pys
+  nix develop --command sage -python audit/benchmark_incremental.py \
+    --case M333 --case det3 --backend scip_eager --backend scip_lazy \
+    --strength default --repeats 2 --output audit/incremental-results.json
+
+scip-reopt-results.json records the separate native-query experiment. These
+times exclude shared algebra and cut construction and must not be reported
+as end-to-end search times.
+
+On M333's 171-query default trace, replay times are 0.643s with fresh hard
+bounds, 1.327s with penalty reoptimization, and 0.329s with cached bounds.
+Every replay answer agrees. Native tree reuse is not automatically faster:
+on this workload it loses more from removing hard bounds than it gains from
+retaining search information.
+
+  nix develop --command sage -python audit/benchmark_scip_reopt.py \
+    --case M333 --strength default --repeats 2 \
+    --output audit/scip-reopt-results.json
+
+Both benchmark tools record source hashes, solver versions, counts, and timings.
+All 168 tests, the interactive checks for all three public backends, and both
+PDF builds pass under nix flake check. The production regression suite covers arbitrary fixing/relaxation sequences,
+cache eviction, mixed auxiliaries, fixed input bounds, lazy cut growth, caller
+mutation and repeated clones, error propagation, and actual chart enumeration
+with frozen cores and square tests. Exhaustive empty searches retain the same
+lower-bound certification guarantee.
+
+Primary references
+
+https://scipopt.org/doc/html/REOPT.php
+https://scipopt.org/doc/html/group__PublicReoptimizationMethods.php
+https://github.com/scipopt/scip/issues/95
+https://github.com/scipopt/PySCIPOpt/blob/v6.3.0/tests/test_reopt.py

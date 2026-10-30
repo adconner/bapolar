@@ -515,15 +515,59 @@ available in sibling branches. Clones of the same plain problem can share
 that pool, but each attaches a fresh Python constraint handler.
 Temporary branch bounds are not part of a learned cut's validity argument.
 
+\subsection{Reusing feasibility across branches}
+
+Both SCIP modes share the bound and answer cache in
+\code{scip_incremental.py}. A branch fixes some binary pivots to zero or one.
+The adapter records these two sets as integer bit masks, retaining the full
+numeric original-column assignment from each successful solve, including
+integer and real auxiliary variables. A retained assignment answers a later
+query if its pivots satisfy the new fixings. The base constraints and auxiliary
+bounds are unchanged, so the same assignment still witnesses their feasibility.
+In lazy mode it must also satisfy every newly appended global cut. A failed
+witness triggers another lookup or solve; it never establishes infeasibility.
+
+After a completed infeasible solve, the entire current set of pivot fixings
+is a reusable infeasible conjunction. It excludes any later query containing
+all those fixings, even after other fixings have been relaxed. Relaxing one
+of the recorded fixings invalidates that explanation for the query. No
+unsatisfiable-core minimization is performed, and neither solver errors nor
+inconclusive statuses enter this cache. The copied base problem is immutable;
+a shared lazy cut pool is append-only and contains globally valid cuts.
+
+The default caches hold at most 128 witnesses and 128 infeasible conjunctions.
+Eviction affects speed only. Bound setters first update Python state. Only
+when a new native solve is required does the adapter discard the previous
+transformation, persist new lazy cuts, and synchronize the accumulated bound
+changes, applying relaxations before tightenings. Thus a cache hit avoids
+both optimization and transformation reset. Returned pivot assignments come
+from the selected retained witness, which may differ from SCIP's last solution.
+This reuse does not bypass construction of any required polynomial chart row.
+
+SCIP's native reoptimization supports objective changes and shrinking feasible
+regions, rather than arbitrary bound relaxation; see the
+\href{https://scipopt.org/doc/html/REOPT.php}{reoptimization documentation}.
+An alternative keeps the feasible region fixed and minimizes
+\[
+ \sum_{i\text{ fixed to }0}x_i+
+ \sum_{i\text{ fixed to }1}(1-x_i).
+\]
+Its optimum is zero exactly when the requested fixings are feasible. This
+permits native reuse across backtracking through objective changes, but also
+removes the direct propagation from hard bounds. The separate audit benchmark
+\code{audit/benchmark_scip_reopt.py} tests that design; the production adapters
+use the bound and answer caches described above.
+
 \subsection{What is exact and what is numerical}
 
 Quiver matrices and rank computations use the coefficient field, usually
 $\QQ$; emitted cuts have integer coefficients. SCIP is a numerical mixed
 integer solver. The lazy adapter checks integrality within SCIP's tolerance,
 evaluates integer cuts exactly on binary assignments, and rejects ambiguous
-solver statuses rather than calling them infeasible. The eager adapter
-delegates successful solving to Sage and recognizes an explicit native
-infeasible status when handling a solver exception. SCIP-backed runs thus
+solver statuses rather than calling them infeasible. The eager adapter also
+reads native SCIP statuses directly, accepts an optimal feasible assignment,
+and returns false only for an explicit infeasible status, contradictory bounds,
+or a valid cached explanation. SCIP-backed runs thus
 rely on SCIP's numerical infeasibility decisions. An incorrect decision
 causing a false exclusion would violate the same correctness contract;
 numerical solving is not an exception to that requirement. Resource limits,
@@ -1171,8 +1215,10 @@ coordinate changes, and symmetry data.\\
 specific assignment.\\
 \code{lazy_combinatorics.py} & Dimension models and the ordinary-quiver
 cut oracle.\\
+\code{scip_incremental.py} & Eager SCIP feasibility, deferred binary bounds,
+and the witness/conflict cache shared by both SCIP modes.\\
 \code{scip_lazy.py} & Native SCIP feasibility, callbacks, cut persistence,
-bound updates, and compatible clones.\\
+and compatible clones.\\
 \code{z3_backend.py} & Exact incremental feasibility for binary pivots and
 integer dimension auxiliaries.\\
 \code{subspace_cuts.py}, \code{quiver_maps.py} & Optional intrinsic
@@ -1181,8 +1227,8 @@ intersection variables and parallel-map supplements.\\
 contributions.\\
 \code{multigraded_gb.py}, \code{_multigraded_gb.pyx} & Validation and native
 multidegree S-pair pruning.\\
-\code{misc.py} & Supporting binary-program, join-enumeration, and linear
-algebra utilities.\\
+\code{misc.py} & Binary-program compatibility name, join enumeration,
+and linear algebra utilities.\\
 \code{audit/} & Independent exact replay, small exhaustive references,
 special certificates, benchmarks, and investigation notes.\\
 \bottomrule

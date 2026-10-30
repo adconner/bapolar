@@ -1,0 +1,181 @@
+{
+  "sage": "10.9",
+  "python": "3.14.8",
+  "pyscipopt": "6.3.0",
+  "scip": [
+    10,
+    0,
+    3
+  ],
+  "references": [
+    "https://scipopt.org/doc/html/REOPT.php",
+    "https://scipopt.org/doc/html/group__PublicReoptimizationMethods.php",
+    "https://github.com/scipopt/scip/issues/95",
+    "https://github.com/scipopt/PySCIPOpt/blob/v6.3.0/tests/test_reopt.py"
+  ],
+  "source_sha256": {
+    "bapolar.texw": "6d3c34f330075e835e3e35a0b98b154c578ea8fcfd29cf7f5646ac3f0072b92e",
+    "bapolar.py": "60018c370bda77fa62a37c5c60c3cd2adf7007dbe393016692a903fb3a7b60be",
+    "misc.py": "0032a532a674ba5f5b48551231cc5d507e0acda60bb1eaf3f8c27724f05d1df6",
+    "quiver_ip.py": "aef7dd4d68faa8e0a4c37ed7a8ad7b2d1acbc5db757230a714730832c1ccfee0",
+    "scip_incremental.py": "923518b31ad4c05e7b7228cbb9e15b02c8f5189ee6e4bc2f3302d6f9b7746b70",
+    "audit/benchmark_scip_reopt.py": "c0625018e7686d30ec88877656dbe57562892915ed27be5f930954a278c1a5b5"
+  },
+  "timing_scope": "Replay of identical feasibility queries; common model/chart construction excluded.",
+  "smoke": [
+    {
+      "strategy": "hard_bound_fresh",
+      "queries": 48,
+      "seconds": 0.005677226989064366,
+      "setup_seconds": 0.0025206730351783335,
+      "solves": 48,
+      "nodes": 0,
+      "statuses": {
+        "infeasible": 27,
+        "optimal": 21
+      },
+      "reopt_runs": 0
+    },
+    {
+      "strategy": "penalty_reopt",
+      "queries": 48,
+      "seconds": 0.010411832947283983,
+      "setup_seconds": 0.002226262993644923,
+      "solves": 48,
+      "nodes": 48,
+      "statuses": {
+        "optimal": 48
+      },
+      "reopt_runs": 48
+    },
+    {
+      "strategy": "cached_bounds",
+      "queries": 48,
+      "seconds": 0.0006717810174450278,
+      "setup_seconds": 0.002184061973821372,
+      "statistics": {
+        "solves": 4,
+        "solve_seconds": 0.00040619110222905874,
+        "nodes": 0,
+        "transform_resets": 3,
+        "witness_hits": 19,
+        "reused_solves": 23,
+        "contradictory_bounds": 21,
+        "conflict_hits": 4
+      },
+      "solves": 4,
+      "nodes": 0
+    }
+  ],
+  "workloads": [
+    {
+      "case": "M333",
+      "strength": "default",
+      "candidates": 8,
+      "variables": 882,
+      "queries": 171,
+      "feasible_queries": 120,
+      "capture_seconds": 4.963482010993175,
+      "collection_log": "audit/scip-reopt-results-logs/M333-default.log",
+      "runs": [
+        {
+          "strategy": "hard_bound_fresh",
+          "queries": 171,
+          "seconds": 0.6488452189951204,
+          "setup_seconds": 0.011210843978915364,
+          "solves": 171,
+          "nodes": 34,
+          "statuses": {
+            "optimal": 120,
+            "infeasible": 51
+          },
+          "reopt_runs": 0,
+          "repetition": 0
+        },
+        {
+          "strategy": "penalty_reopt",
+          "queries": 171,
+          "seconds": 1.3227841660263948,
+          "setup_seconds": 0.010959993000142276,
+          "solves": 171,
+          "nodes": 171,
+          "statuses": {
+            "optimal": 171
+          },
+          "reopt_runs": 171,
+          "repetition": 0
+        },
+        {
+          "strategy": "cached_bounds",
+          "queries": 171,
+          "seconds": 0.32944932900136337,
+          "setup_seconds": 0.014084447990171611,
+          "statistics": {
+            "solves": 66,
+            "solve_seconds": 0.2171899921959266,
+            "nodes": 13,
+            "witness_hits": 105,
+            "reused_solves": 105,
+            "transform_resets": 65
+          },
+          "solves": 66,
+          "nodes": 13,
+          "repetition": 0
+        },
+        {
+          "strategy": "hard_bound_fresh",
+          "queries": 171,
+          "seconds": 0.6361880610347725,
+          "setup_seconds": 0.011604283994529396,
+          "solves": 171,
+          "nodes": 34,
+          "statuses": {
+            "optimal": 120,
+            "infeasible": 51
+          },
+          "reopt_runs": 0,
+          "repetition": 1
+        },
+        {
+          "strategy": "penalty_reopt",
+          "queries": 171,
+          "seconds": 1.3305602580076084,
+          "setup_seconds": 0.018092532001901418,
+          "solves": 171,
+          "nodes": 171,
+          "statuses": {
+            "optimal": 171
+          },
+          "reopt_runs": 171,
+          "repetition": 1
+        },
+        {
+          "strategy": "cached_bounds",
+          "queries": 171,
+          "seconds": 0.32890132698230445,
+          "setup_seconds": 0.014203466998878866,
+          "statistics": {
+            "solves": 66,
+            "solve_seconds": 0.2114939030725509,
+            "nodes": 13,
+            "witness_hits": 105,
+            "reused_solves": 105,
+            "transform_resets": 65
+          },
+          "solves": 66,
+          "nodes": 13,
+          "repetition": 1
+        }
+      ]
+    }
+  ],
+  "source_sha256_after": {
+    "bapolar.texw": "6d3c34f330075e835e3e35a0b98b154c578ea8fcfd29cf7f5646ac3f0072b92e",
+    "bapolar.py": "60018c370bda77fa62a37c5c60c3cd2adf7007dbe393016692a903fb3a7b60be",
+    "misc.py": "0032a532a674ba5f5b48551231cc5d507e0acda60bb1eaf3f8c27724f05d1df6",
+    "quiver_ip.py": "aef7dd4d68faa8e0a4c37ed7a8ad7b2d1acbc5db757230a714730832c1ccfee0",
+    "scip_incremental.py": "923518b31ad4c05e7b7228cbb9e15b02c8f5189ee6e4bc2f3302d6f9b7746b70",
+    "audit/benchmark_scip_reopt.py": "c0625018e7686d30ec88877656dbe57562892915ed27be5f930954a278c1a5b5"
+  },
+  "sources_unchanged": true
+}

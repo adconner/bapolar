@@ -341,17 +341,16 @@ class AlgebraAudit(unittest.TestCase):
         self.assertTrue(exact.feasible())
 
     def test_solver_failure_is_not_reported_as_infeasibility(self):
-        from types import SimpleNamespace
-        from sage.numerical.mip import MIPSolverException
-        def failed_solve():
-            raise MIPSolverException('time limit')
-        model = SimpleNamespace(getStatus=lambda: 'timelimit')
-        program = code.BinaryProgram.__new__(code.BinaryProgram)
-        program.lp = SimpleNamespace(solve=failed_solve,
-                                     get_backend=lambda: SimpleNamespace(_get_model=lambda: model))
-        with self.assertRaises(MIPSolverException):
+        lp = MixedIntegerLinearProgram(solver='SCIP')
+        lp.set_binary(lp.default_variable())
+        lp.add_constraint(lp['x']+lp['y'] == 1)
+        program = code.BinaryProgram(lp)
+        program.model.setRealParam('limits/time', 0)
+        with self.assertRaisesRegex(RuntimeError, 'timelimit'):
             program.feasible()
-        model.getStatus = lambda: 'infeasible'
+        program.model.setRealParam('limits/time', 1e20)
+        program.set_min('x', 1)
+        program.set_min('y', 1)
         self.assertFalse(program.feasible())
 
     def test_z3_adapter_preserves_fractional_constraints_and_variable_bounds(self):

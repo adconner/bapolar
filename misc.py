@@ -113,62 +113,7 @@ class SetSystem:
                         Shi[e] += 1
             prev = nextprev
             
-class BinaryProgram:
-    def __init__(self,lp):
-        self.lp = copy(lp)
-        import pyscipopt
-        self.lp.get_backend()._get_model().freeTransform()
-        self.lp.get_backend()._get_model().setEmphasis(pyscipopt.SCIP_PARAMEMPHASIS.FEASIBILITY)
-        self.psol = set()
-        self.has_solution = False
-    def set_min(self, x, v):
-        assert x in self.lp.default_variable().keys()
-        v = int(v)
-        self.make_modifiable()
-        self.lp.set_min(self.lp[x], v)
-        if v == 1:
-            assert (x,1) not in self.psol
-            assert (x,0) not in self.psol
-            self.psol.add((x,1))
-        else:
-            self.psol.remove((x,1))
-    def set_max(self, x, v):
-        assert x in self.lp.default_variable().keys()
-        v = int(v)
-        self.make_modifiable()
-        self.lp.set_max(self.lp[x], v)
-        if v == 0:
-            assert (x,0) not in self.psol
-            assert (x,1) not in self.psol
-            self.psol.add((x,0))
-        else:
-            self.psol.remove((x,0))
-    def get_min(self, x):
-        assert x in self.lp.default_variable().keys()
-        return int(self.lp.get_min(self.lp[x]))
-    def get_max(self, x):
-        assert x in self.lp.default_variable().keys()
-        return int(self.lp.get_max(self.lp[x]))
-    def extend(self):
-        if self.feasible():
-            sol = self.lp.get_values(self.lp.default_variable())
-            sol = [(x,int(round(v))) for x,v in sol.items()]
-            return sol
-    def feasible(self):
-        from sage.numerical.mip import MIPSolverException
-        try:
-            self.has_solution = True
-            self.lp.solve()
-            return True
-        except MIPSolverException:
-            # A solver failure or resource limit is not an infeasibility proof.
-            if str(self.lp.get_backend()._get_model().getStatus()) != 'infeasible':
-                raise
-            return False
-    def make_modifiable(self):
-        if self.has_solution:
-            self.lp.get_backend()._get_model().freeTransform()
-            self.has_solution = False
+from scip_incremental import SCIPBinaryProgram as BinaryProgram
         
     
 def bp_integer_points(bp,xs=None):

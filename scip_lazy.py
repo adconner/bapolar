@@ -10,7 +10,8 @@ from math import gcd
 from time import perf_counter
 import weakref
 
-from pyscipopt import Conshdlr, SCIP_PARAMEMPHASIS, SCIP_RESULT, quicksum
+from pyscipopt import Conshdlr, SCIP_RESULT, quicksum
+from scip_incremental import BinaryReuse, copy_binary_model
 
 
 class _FlagHandler(Conshdlr):
@@ -121,7 +122,7 @@ class _FlagHandler(Conshdlr):
         return self._enforce()
 
 
-class LazyBinaryProgram:
+class LazyBinaryProgram(BinaryReuse):
     """BinaryProgram interface with a lazy globally valid cut oracle.
 
     ``separator(values)`` returns pairs ``(coefficient_dict, integer_rhs)``
@@ -132,44 +133,17 @@ class LazyBinaryProgram:
     ``use_callback=False`` runs the same oracle in an outer solve/cut/resolve
     loop, allowing a comparison of callback overhead with the same cuts.
     ``cut_pool`` may be shared only between clones of the same plain model.
+    It is append-only: existing specifications must never change or disappear.
+    Base constraints and auxiliary bounds remain fixed after construction.
     """
     def __init__(self, lp, separator, statistics=None, *, use_callback=True,
-                 cut_pool=None):
-        self._base_lp = lp
-        source_backend = lp.get_backend()
-        pivot_names = {}
-        for key in lp.default_variable().keys():
-            entries = list(lp[key].dict().items())
-            if len(entries) != 1 or entries[0][1] != 1:
-                raise ValueError('expected a single binary MIP variable')
-            index = entries[0][0]
-            if not source_backend.is_variable_binary(index):
-                raise ValueError('lazy flag feasibility requires binary variables')
-            pivot_names[key] = source_backend.col_name(index)
-        self.lp = copy(lp)
-        backend = self.lp.get_backend()
-        self.model = backend._get_model()
-        self.model.freeTransform()
-        self.model.setEmphasis(SCIP_PARAMEMPHASIS.FEASIBILITY)
-        # SCIP groups copied columns by variable type and renumbers them.
-        # Sage's SCIPBackend.__copy__ retains the old MIP expressions while
-        # replacing its column list with that new order. Match unique original
-        # names and use the resulting native variables for every bound/value
-        # operation; self.lp retains ownership and the original pivot keys.
-        variables = {}
-        for variable in self.model.getVars(transformed=False):
-            variables.setdefault(variable.name, []).append(variable)
-        self.variables = {}
-        for key, name in pivot_names.items():
-            if not name or len(variables.get(name, ())) != 1:
-                raise ValueError('lazy pivot variables require unique nonempty SCIP names')
-            variable = variables[name][0]
-            if variable.vtype() != 'BINARY':
-                raise ValueError('lazy flag feasibility requires binary variables')
-            self.variables[key] = variable
-        self._keys = tuple(self.variables)
-        self._variable_list = tuple(self.variables.values())
-        self._positions = {key: i for i, key in enumerate(self._keys)}
+                 cut_pool=None, reuse=True, cache_size=128, _pivot_names=None):
+        self.lp, self.model, self.variables = copy_binary_model(lp, pivot_names=_pivot_names)
+        # Keep an owned *plain* snapshot, independent of caller mutations and
+        # safe to copy without a Python constraint handler. Preserve its pivot
+        # names because Sage can reorder columns without updating expressions.
+        self._base_lp = copy(lp)
+        self._pivot_names = {key: variable.name for key, variable in self.variables.items()}
         self.separator = separator
         self.statistics = {} if statistics is None else statistics
         self.cut_pool = {} if cut_pool is None else cut_pool
@@ -182,7 +156,7 @@ class LazyBinaryProgram:
         self.has_solution = False
         self._last_feasible = None
         self._checked_cut_count = 0
-        self.psol = set()
+        self._init_reuse(reuse, cache_size)
         self.handler = None
         if self.use_callback:
             self.handler = _FlagHandler(self)
@@ -196,9 +170,6 @@ class LazyBinaryProgram:
             constraint.data = {'vars': list(self.variables.values())}
             self.model.addPyCons(constraint)
             self._raise_error()
-
-    def _count(self, key, value=1):
-        self.statistics[key] = self.statistics.get(key, 0)+value
 
     def _raise_error(self):
         if self.error is not None:
@@ -325,50 +296,41 @@ class LazyBinaryProgram:
         self._raise_error()
         if self.has_solution:
             self.model.freeTransform()
+            self._count('transform_resets')
             self.has_solution = False
             self._last_feasible = None
         # Enforcement additions belong to the transformed problem and vanish
         # at freeTransform. Persist their specifications in the original model
-        # before changing a bound or starting another solve.
+        # before synchronizing bounds or starting another solve.
         for spec, (coefficients, rhs) in list(self.cut_pool.items()):
             if spec not in self._installed:
                 self._add_linear_cut(coefficients, rhs)
                 self._installed.add(spec)
                 self._count('cuts_persisted')
 
-    def get_min(self, key):
-        return int(self.variables[key].getLbOriginal())
+    def _valid_witness(self, witness):
+        bits, _, checked = witness
+        if self._known_violation(bits, checked) is not None:
+            return False
+        witness[2] = len(self.cut_pool)
+        return True
 
-    def get_max(self, key):
-        return int(self.variables[key].getUbOriginal())
-
-    def set_min(self, key, value):
-        self.make_modifiable()
-        value = int(value)
-        if value not in (0, 1):
-            raise ValueError('binary bound required')
-        self.model.chgVarLb(self.variables[key], value)
-        self.psol.discard((key, 1))
-        if value == 1:
-            self.psol.add((key, 1))
-
-    def set_max(self, key, value):
-        self.make_modifiable()
-        value = int(value)
-        if value not in (0, 1):
-            raise ValueError('binary bound required')
-        self.model.chgVarUb(self.variables[key], value)
-        self.psol.discard((key, 0))
-        if value == 0:
-            self.psol.add((key, 0))
+    def _remember_solution(self, bits):
+        super()._remember_solution(bits)
+        if self.reuse:
+            self._witnesses[bits][2] = len(self.cut_pool)
 
     def feasible(self):
         self._raise_error()
-        if self.has_solution and self._last_feasible is not None:
+        answer = self._cached_answer()
+        if answer is not None:
+            return answer
+        if not self._dirty and self.has_solution and self._last_feasible is not None:
             if not self._last_feasible:
                 self._count('reused_solves')
                 return False
             if len(self.cut_pool) == self._checked_cut_count:
+                self._answer_bits = self._candidate_bits(self.model.getBestSol())
                 self._count('reused_solves')
                 return True
             # Another clone may have discovered additional globally valid
@@ -376,10 +338,11 @@ class LazyBinaryProgram:
             bits = self._candidate_bits(self.model.getBestSol())
             if bits is not None and self._known_violation(bits) is None:
                 self._checked_cut_count = len(self.cut_pool)
+                self._answer_bits = bits
                 self._count('reused_solves')
                 return True
         while True:
-            self.make_modifiable()
+            self._sync_bounds()
             self.has_solution = True
             start = perf_counter()
             self._count('solves')
@@ -395,6 +358,7 @@ class LazyBinaryProgram:
             status = str(self.model.getStatus())
             if status == 'infeasible':
                 self._last_feasible = False
+                self._remember_infeasible()
                 return False
             if status != 'optimal':
                 raise RuntimeError('SCIP did not decide feasibility: '+status)
@@ -405,6 +369,7 @@ class LazyBinaryProgram:
             if not violated:
                 self._last_feasible = True
                 self._checked_cut_count = len(self.cut_pool)
+                self._remember_solution(bits)
                 return True
             if self.use_callback:
                 raise RuntimeError('SCIP accepted a solution rejected by the flag oracle')
@@ -413,14 +378,12 @@ class LazyBinaryProgram:
             # In outer-loop mode the next iteration persists the discovered
             # cuts into the original model and solves again.
 
-    def extend(self):
-        if self.feasible():
-            return list(self._values(self.model.getBestSol()).items())
-
     def clone(self, statistics=None):
         """Clone the plain model, bounds and cut pool; attach a fresh handler."""
         result = type(self)(self._base_lp, self.separator, statistics,
-                            use_callback=self.use_callback, cut_pool=self.cut_pool)
+                            use_callback=self.use_callback, cut_pool=self.cut_pool,
+                            reuse=self.reuse, cache_size=self._cache_size,
+                            _pivot_names=self._pivot_names)
         for key in self.variables:
             result.set_min(key, self.get_min(key))
             result.set_max(key, self.get_max(key))

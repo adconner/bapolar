@@ -10,6 +10,10 @@ about 1--7% on the two larger cases with default cuts, and about 3--18% with
 relation_size_bound=1. These measurements support keeping SCIP as the fast
 default and Z3 as a practical exact replay backend. SCIP remains the default.
 
+These historical timings predate the SCIP witness/conflict caches. The current
+implementation and paired cold/reuse measurements are described separately in
+SCIP_INCREMENTAL.txt and benchmark_incremental.py.
+
 Setup
 
 AMD Ryzen 9 7950X3D, pinned development environment:
@@ -78,34 +82,30 @@ Neither integration exhausts the possibilities for incremental reuse:
   Boolean models. The latter is a candidate to benchmark, not a measured
   speedup. Integer auxiliary models require a compatible solver/encoding.
 
-* misc.BinaryProgram keeps the original model but calls freeTransform before
-  changing bounds following a solve. SCIP documents this as freeing all
-  solving-process data, including presolving and the transformed problem.
-  The transformed search state is not incrementally retained. Reoptimization
-  is not enabled, and no feasible-model or infeasible-core cache spans these
-  bound changes.
+* misc.BinaryProgram now aliases scip_incremental.SCIPBinaryProgram. Both SCIP
+  modes retain feasible original-column assignments and infeasible conjunctions
+  of pivot fixings. Bound changes remain in Python until another native solve
+  is required; cache hits avoid freeTransform as well as optimize. The lazy
+  mode checks retained witnesses against newly appended globally valid cuts.
+  A native solve still resets the transformed problem and persists learned
+  lazy cuts. SCIP's native tree is not retained across those resets.
 
-* scip_lazy.LazyBinaryProgram also calls freeTransform. It improves reuse by
-  retaining/reinstalling globally valid domain cuts and caching feasibility
-  at unchanged bounds. This does not preserve SCIP's native search state
-  across bound changes.
-
-Useful next experiments are a shared feasible-assignment cache, small
-infeasible-bound explanations, and returning forced pivots to the outer
-algebraic search. A logically forced one-pivot must still receive its monic
+Useful next experiments are smaller infeasible-bound explanations and returning
+forced pivots to the outer algebraic search. A logically forced one-pivot must still receive its monic
 chart row: propagation can avoid an impossible branch, but must not skip
 the algebraic construction in the required branch.
 If the base model with x7=1 and x12=0 is infeasible, the
 base model entails x7 <= x12; that explanation can be reused after
 backtracking. Z3 exposes assumption cores and consequence queries for this
-purpose. Its internal learning already provides some reuse; an explicit
-cache could additionally avoid solver calls and Python/API overhead.
+purpose. Its internal learning already provides some reuse; unlike the SCIP
+adapters, Z3 still has no wrapper-level witness/conflict cache.
 Feasible assignments must be checked against changed bounds and any new
 cuts. Explanations belong to the same base problem, and remain valid when
 globally valid constraints are added, not when the base problem is changed
-arbitrarily. SCIP reoptimization is another candidate, but needs an
-implementation supporting our bound relaxation/backtracking and callbacks;
-removing freeTransform alone is not a valid substitution.
+arbitrarily. SCIP's native reoptimization cannot directly relax bounds.
+benchmark_scip_reopt.py instead keeps the feasible region fixed and penalizes
+violated fixings in a changing objective; this supports backtracking but loses
+hard-bound propagation. SCIP_INCREMENTAL.txt records the comparison.
 
 Public interface
 

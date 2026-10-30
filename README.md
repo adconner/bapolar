@@ -133,6 +133,14 @@ variables. Eager cut generation uses SCIP for LP redundancy checks with
 either feasibility solver. Solver failures or an inconclusive Z3 result
 raise an error.
 
+Both SCIP modes automatically reuse feasible assignments and infeasible sets
+of branch fixings across backtracking. Bound changes reach the native model
+only when another solve is needed. Lazy mode also checks retained assignments
+against newly learned cuts. The adapters keep at most 128 assignments and
+128 infeasible fixing sets per model; eviction only causes extra solves.
+`audit/benchmark_incremental.py` compares this reuse with the same adapters
+running without these caches.
+
 ## Checks
 
 Commands can run directly through the development environment:
