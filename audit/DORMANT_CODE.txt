@@ -512,7 +512,8 @@ extra_square_increase=0 term. The custom batched function is replaced by the
 standard-library implementation described above. Auxiliary imports now omit
 unused deepcopy/cache imports and explicitly import copy where needed.
 
-After tangling the cleaned literate source:
+Historical validation after tangling the cleaned literate source, before
+the source migration documented in SOURCE_MIGRATION.txt:
 
   make test                         143 tests passed
   sage -python audit/reproduce.py    five cases reproduced unchanged

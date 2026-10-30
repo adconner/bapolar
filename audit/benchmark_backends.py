@@ -115,7 +115,7 @@ def main():
                                 ('getMajorVersion', 'getMinorVersion', 'getTechVersion')),
                   z3=z3.get_version_string(), runs=[],
                   source_sha256={name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
-                                 for name in ('bapolar.texw', 'misc.py', 'quiver_ip.py',
+                                 for name in ('bapolar.py', 'misc.py', 'quiver_ip.py',
                                               'z3_backend.py', 'audit/benchmark_backends.py')})
     path = ROOT/args.output
     for case in args.case or ['M222', 'M333', 'det3']:

@@ -1,9 +1,9 @@
 # bapolar
 
 SageMath code for weak border apolarity, with optional square tests and
-combinatorial cuts. The authoritative source is `bapolar.texw`; `make pys`
-generates the ignored `bapolar.py`. Mathematical checks and research notes
-are in [`audit/`](audit/).
+combinatorial cuts. The core implementation is ordinary Python in
+[`bapolar.py`](bapolar.py). Mathematical checks and research notes are in
+[`audit/`](audit/).
 
 The code certifies border-rank lower bounds by exhaustive exclusion. Its
 correctness contract is that every admissible ideal extension remains
@@ -19,8 +19,7 @@ problem, leading-pivot combinatorics and cuts, and algebraic family search.
 It also explains frozen cores, optional square tests, and the limits of
 finite-degree and check-only searches. Build it with
 `nix develop --command make writeup`, or compile it directly with `pdflatex`.
-It requires neither Pweave nor shell escape. The literate source remains the
-authoritative implementation pending a separate source migration.
+It requires no code-generation tools or shell escape.
 
 ## Development environment
 
@@ -29,7 +28,6 @@ experimental features, then run from the repository root:
 
 ```sh
 nix develop
-make pys
 sage
 ```
 
@@ -49,7 +47,7 @@ its bundled PySCIPOpt and Z3 bindings.
 
 The environment includes the C++ compiler and matching Singular headers for
 the native multigraded Gröbner-basis extension, GNU Make, Frobby, SCIP, Z3,
-Pweave, and the TeX/minted tools needed for the literate PDF. The native
+and the TeX tools for the design writeup. The native
 extension compiles on first use and is cached by Sage.
 
 For direnv, the included `.envrc` uses the flake; run `direnv allow` after
@@ -148,7 +146,6 @@ Commands can run directly through the development environment:
 ```sh
 nix develop --command make test       # regression suite
 nix develop --command make writeup    # standalone design.tex
-nix develop --command make pdfs       # design writeup and literate documentation
 nix develop --command make audit      # paper replay and additional bounds
 ```
 
@@ -156,16 +153,16 @@ nix develop --command make audit      # paper replay and additional bounds
 nix flake check -L
 ```
 
-The flake checks regenerate the Python source, run the regression suite and
-an interactive Sage smoke test, and build both PDFs in isolated Nix builds.
+The flake checks run the regression suite and an interactive Sage smoke test,
+and build the design PDF in isolated Nix builds.
 Tests use a fresh Sage cache, exercising native Cython compilation, SCIP
 callbacks, and exact Z3 feasibility. The full paper replay remains an
 explicit `make audit` command.
 
 ## Dependency pins
 
-`flake.lock` records both nixpkgs revisions and their content hashes. The
-main input is pinned to nixos-unstable as of 2026-10-27:
+`flake.lock` records the nixpkgs revision and its content hash. The
+input is pinned to nixos-unstable as of 2026-10-27:
 
 | Component | Pin |
 | --- | --- |
@@ -177,7 +174,6 @@ main input is pinned to nixos-unstable as of 2026-10-27:
 | PySCIPOpt | 6.3.0, built from the upstream Git tag |
 | Frobby | 0.9.9, from nixpkgs |
 | Z3 / its Python bindings | 5.1.0, from nixpkgs |
-| Pweave | 0.30.3, from the separately locked older nixpkgs |
 
 [`nix/solvers.nix`](nix/solvers.nix) selects the nixpkgs solver packages and
 packages PySCIPOpt, which is absent from this nixpkgs revision. The binding
@@ -190,8 +186,7 @@ the exact paper replay, are recorded in
 [`audit/SOLVER_UPDATE.txt`](audit/SOLVER_UPDATE.txt).
 
 PySCIPOpt and Z3 are installed into Sage's Python environment through Sage's
-package override. Pweave's older Python is exposed only through its commands,
-keeping its Python packages separate. The development shell sets `PYTHONPATH`
+package override. The development shell sets `PYTHONPATH`
 to the working directory for Sage's `load`/`attach` workflow and disables
 user-site packages. Start it from the repository root.
 

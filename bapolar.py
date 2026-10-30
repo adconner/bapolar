@@ -1,260 +1,9 @@
-\documentclass{amsart}
-\usepackage{amsmath,amssymb,amsthm,mathrsfs,microtype}
-\usepackage{minted}
-\usepackage[margin=1in]{geometry}
 
-\newtheorem{theorem}{Theorem}
-\newtheorem{observation}[theorem]{Observation}
-\newtheorem{lemma}[theorem]{Lemma}
-
-\newcommand{\CC}{\mathbb{C}}
-\newcommand{\ot}{\otimes}
-
-\newcommand{\abs}[1]{\lvert #1 \rvert}
-\newcommand{\Abs}[1]{\left\lvert #1 \right\rvert}
-\newcommand{\norm}[1]{\lVert #1 \rVert}
-
-\newcommand{\code}[1]{\mintinline{python}{#1}}
-
-\DeclareMathOperator{\LT}{LT}
-\DeclareMathOperator{\LM}{LM}
-\DeclareMathOperator{\Lm}{\textsc{Lm}}
-\DeclareMathOperator{\ltcoeff}{\textsc{LtCoeff}}
-\DeclareMathOperator{\wt}{wt}
-
-\title{Border apolarity implementation}
-\author{Austin Conner}
-
-\begin{document}
-\maketitle
-\section{Introduction}\label{sec:intro}
-Given a tensor $T \in A \ot B\ot C$, a natural number $r$, and a solvable
-connected Lie group $B \subset \operatorname{GL}(A) \times \operatorname{GL}(B)
-\times \operatorname{GL}(C)$ stabilizing $T$, the routines of this file seek to
-practically implement complete enumeration of multigraded ideals $I\subset
-\operatorname{Sym}(A^* \oplus B^* \oplus C^*)$ satisfying
-\begin{enumerate}
-\item \label{Bfixed} I is $B$-fixed
-\item \label{inTperp} $I \subset T^\perp$
-\item \label{codim} The $(ijk)$-graded component of $I$, $I_{ijk} \subset S^i(A^*)\ot S^j(B^*)
-\ot S^k(C^*)$, has codimension $\min (r, \dim S^i(A^*)\ot S^j(B^*) \ot
-S^k(C^*))$.
-\end{enumerate}
-
-Such ideals may occur in positive dimensional families, so more precisely we
-wish to enumerate computational descriptions of families of ideals which
-together exhaust all ideals satisfying the conditions. The kinds of families of
-ideals manipulated by the program are described in \S\ref{sec:representation}
-and called \emph{representable}. A representable family of ideals $I_t$ always
-satisfies conditions (\ref{Bfixed}) and (\ref{inTperp}) above, and $t$ ranges
-over an affine variety. Hence, the work of the program is to enumerate an
-exhaustive list of representable families satisfying condition (\ref{codim}).
-The program proceeds by exhaustively enlarging ideals so that condition (\ref{codim}) is
-satisfied one multidegree at a time.
-
-\subsection{Overview of algorithm}
-
-The correctness contract is preservation of every admissible ideal extension
-throughout the search. Exhausting all branches with no candidates certifies
-nonexistence for the problem searched and hence a border-rank lower bound
-when that search covers the original problem. Any false exclusion is a bug;
-errors or inconclusive computations must not be reported as empty searches.
-
-The fundamental unit of computation is \code{get_ideals_for_tm}. It takes a
-representable family $I_t$, a rank target $r$, searched multidegrees
-\code{tms}, and additional test multidegrees \code{tmcs}. In each searched
-component it adjoins generators to attain condition (\ref{codim}). In tested
-components it restricts parameters only when necessary for an extension to
-attain that condition. Since the current ideal must be contained in the
-extension, its component codimension must be at least the prescribed target.
-The output families are organized by their leading-monomial pivot patterns.
-
-\code{sum_ideals} combines independently parameterized families, retaining any
-specified common parameters. \code{search_by_sequence} organizes staged
-extensions and can search separate components in batches before testing their
-sums. A finite search schedule produces candidates in the degrees checked.
-Completion in all degrees is certified separately: after computing a full
-Gr\"obner basis, both leading-ideal bounds must have the prescribed
-multigraded Hilbert series.
-
-A typical approach for border rank lower bounds is to enumerate representable
-families satisfying (\ref{codim}) in multidegree (110) and to apply the (210)
-and (120) tests to each family. Call the results of this the (110)
-\emph{candidates}. For showing $2\times 2$ matrix multiplication has border rank
-at least 7, this is already enough, as there are no candidates already at this
-stage when $r=6$. If we need to continue, we similarly compute the (101) and
-(011) candidates. For each triple of candidates in these multidegrees, we add
-them together and apply the (111) test. This approach shows that $3\times 3$
-matrix multiplication and the $3\times 3$ determinant polynomial each have
-border rank at least 17.
-
-\subsection{Input description}\label{sec:input}
-Choose bases of $A$, $B$ and $C$ consisting of weight vectors under the
-torus of $B$. The data of the action of $B$ then consists of the weights of
-these distinguished basis vectors along with a faithful representation $\mathfrak{n} \to
-\mathfrak{gl}(A) \oplus \mathfrak{gl}(B)\oplus \mathfrak{gl}(C)\subset
-\mathfrak{gl}(A\oplus B\oplus C)$ of the nilradical $\mathfrak{n}$ of the lie
-algebra of $B$. Concretely, $\mathfrak{n}$ and its representation is described
-by distinguishing lie algebra generators $x_1,\ldots,x_k \in \mathfrak{n}$ and
-providing the matrices of the corresponding actions on the distinguished basis
-of $A\oplus B\oplus C$. This data describing the action of $B$ along with $T$
-expressed in the distinguished bases is the input to the routines in this file.
-The constructor converts the supplied primal matrices and weights to the
-contragredient action on dual variables.
-
-\subsection{Representable families of ideals}\label{sec:representation}
-
-\newcommand{\ba}{\textbf{a}}
-\newcommand{\bb}{\textbf{b}}
-\newcommand{\bc}{\textbf{c}}
-
-We wish to describe a computationally efficient
-representation of Borel fixed multigraded ideals which may depend on parameters.
-At core, ideals will be
-represented by Gr\"obner bases with homogeneous generators taken from
-$T^\perp$. Thus, condition (\ref{inTperp}) will be satisfied by construction.
-The issues which must be addressed then are how to efficiently require ideals
-are Borel fixed and how to represent parameter
-dependence.
-
-
-\subsubsection{Borel fixed condition}
-\label{sec:borelfixed}
-Torus invariance is enforced by taking weight-homogeneous generators.
-For the nilradical, write $y_1,\ldots,y_n$ for the tensor variables and let
-$x=[x_{ij}]$ be a matrix of its action on the dual variables. Its action on
-polynomials is the derivation
-\[
- D_x(p)=\sum_{i,j}x_{ij}y_i\frac{\partial p}{\partial y_j}.
-\]
-All working rings are ordinary commutative polynomial rings. Parameters
-are fixed by these derivations. The smallest invariant ideal containing
-generators $p_1,\ldots,p_l$ is generated by all iterated raisings
-$D_{x_{i_1}}\cdots D_{x_{i_m}}p_j$.
-
-These orbits are finite-dimensional over the ground field: the derivations
-preserve tensor multidegree and do not change parameter monomials. The
-routine \code{lie_orbit} constructs a basis by exact linear elimination,
-including parameter monomials in the vector coordinates. Consequently it
-never divides by a parameter and preserves special fibers.
-
-The initial ideal is closed under raising. Every new generator is similarly
-closed before it enters the Groebner-basis fixed point; newly imposed
-parameter equations are already invariant. By the Leibniz rule, this suffices
-for invariance of the generated ideal. Replacing a generating set by an
-equivalent commutative Groebner basis preserves this property. No Plural
-variables or noncommutative Groebner bases are required.
-
-\subsubsection{Representation of parameterized families}
-  \label{sec:parameterized}
-
-Generators of a parameterized family $I_t \subset \CC[y_1,\ldots,y_n]$ are
-represented as having coefficients in some other polynomial ring, and
-we imagine the family to be parameterized by the different choices of values for
-the new variables. In other words, a parameterized family $I_t$ is represented
-by an ideal $J \subset \CC[y_1,\ldots,y_n,t_1,\ldots,t_k]$. We take the new
-indeterminants $t_1,\ldots,t_k$ to have degree zero, so that a homogeneous
-family $I_t$ is represented by a homogeneous ideal $J$.
-
-For a family $I_t$ represented by $J$, if $t$ takes a value outside the variety
-$X$ cut out by $J\cap \CC[t_1,\ldots,t_k]$, then by the Nullstellensatz $I_t =
-(1)$. We therefore adopt the convention that the family $I_t$ corresponding to
-$J$ takes parameter values $t$ only inside $X$.
-In view of this convention, we say that a family $J'$ is a \emph{restriction} of
-$J$ if, for $I' = J'\cap \CC[t_1,\ldots,t_k]$, we have $J' =
-J+\CC[y_1,\ldots,y_n,t_1,\ldots,t_k]I'$. Hence, $J$ and $J'$ represent the same
-family, but $J'$ is restricted to $X' = V(I') \subset X$.
-For $t\in X$,
-write $J(t)$ for the ideal in $\CC[y_1,\ldots,y_n]$ resulting from substituting
-$t$ into each element of $J$, that is, $J(t)$ is the ideal $I_t$ of the
-corresponding family.
-
-Fix a monomial ordering on $\CC[y_1,\ldots,y_n]$.
-Condition (\ref{codim})
-requires us to reason about Hilbert series of homogeneous ideals, and we will do
-so by reducing to Hilbert series of the leading term ideal with respect to this
-monomial ordering.
-We wish to choose a monomial
-order on $\CC[y_1,\ldots,y_n,t_1,\ldots,t_k]$ so that the leading term ideal of
-$J$ gives us information about the leading term ideals of each $J(t)$ in the
-corresponding family.
-It will be sufficient for our purposes to require that the monomial order is a block order
-with the variable block $y_1,\ldots,y_n$ greater than the variable block
-$t_1,\ldots,t_k$. In other words, we require that $y^{\alpha_1} t^{\beta_1} >
-y^{\alpha_2} t^{\beta_2}$ if and only if $y^{\alpha_1} > y^{\alpha_2} $ or
-$y^{\alpha_1} = y^{\alpha_2}$ and $t^{\beta_1} > t^{\beta_2}$ for some
-fixed monomial order on just the $t$ monomials.
-
-This monomial order has the effect of grouping together monomials
-with the same exponent in the variables $y_1,\ldots,y_n$, so it is possible to
-read off the coefficient of a leading monomial in the variables $y_1,\ldots,y_n$
-as a polynomial in $\CC[t_1,\ldots,t_k]$. More precisely, for $p\in
-\CC[y_1,\ldots,y_n,t_1,\ldots,t_k]$, if $\LM(p) = y^\alpha t^\beta$, write
-$\Lm(p) = y^\alpha$, and denote by $\ltcoeff(p) \in
-\CC[t_1,\ldots,t_k]$ the coefficient of $y^\alpha$ in $p$.
-
-The tensor-leading monomial of a generator can change when its parameter
-coefficient vanishes. Accordingly, the fixed point in
-\code{get_ideals_for_tm} examines leading coefficients after each restriction.
-If a pivot decision forbids $\Lm(p)$, then $\ltcoeff(p)$ must vanish; the
-routine adjoins that parameter equation and recomputes the relevant basis.
-Further leading terms may appear after this restriction, so the process is
-iterated. Positive pivot decisions introduce generators with leading
-coefficient one and free coefficients on the permitted lower basis vectors.
-No parameter coefficient is inverted.
-
-The earlier draft contained unfinished specialization observations and proof
-attempts here. Their intended role and limitations are recorded in
-\texttt{audit/DORMANT\_CODE.txt}; they are not claimed as established results
-by this implementation description.
-
-\subsubsection{Putting it together}\label{sec:representationlast}
-
-We work in the commutative ring
-$S=\CC[y_1,\ldots,y_n,t_1,\ldots,t_{k'}]$. The $y_i$ are the tensor
-variables and the $t_i$ are parameters of tensor degree and torus weight zero.
-The block monomial order places all tensor variables before all parameters.
-A representable family is described by a multigraded, weight-homogeneous
-ideal $J\subset S$ closed under the raising derivations. Parameter
-restrictions and evaluation have the meanings of \S\ref{sec:parameterized}.
-
-For a frozen, parameter-free core $K$, quotient coordinates are used only
-when $K$ is multigraded, weight homogeneous, raising invariant, and contained
-in $T^\perp$. The routine \code{JDat} checks these conditions after canonical
-basis normalization. The extension search always adjoins $K$ to the supplied
-starting family. Ordinary multiplication and raising maps are computed modulo
-$K$, while square tests are computed on the full ideal in $S$, since
-$(K+L)^2=K^2+KL+L^2$.
-
-For each multidegree, \code{JDat.get_vss} constructs weight-homogeneous
-bases of $T^\perp/K$ with distinct leading monomials. Multiplication and
-raising maps impose necessary relations on the pivot choices.
-\code{JDat.get_vs} provides an order compatible with those relations when a
-single ordered basis is needed. Within a weight space, the search uses the
-basis order to introduce the free coefficients of each pivot chart.
-The integer model supplies necessary combinatorial conditions; the polynomial
-fixed point checks the actual generators and their parameter equations.
-
-\subsection{Software used}
-
-The code is written in Python 3 using SageMath. Polynomial computations use
-commutative rings and Singular standard bases, with a native multigraded
-S-pair filter for bounded searches. The \code{backend} option selects
-\code{'scip_eager'} (the default), \code{'scip_lazy'} for SCIP with candidate
-callbacks, or \code{'z3'} for exact feasibility with eager cuts. Borel raising
-is implemented by explicit derivations.
-
-\section{Program Listing}
-
-<<complete=False>>=
 from itertools import *
 from operator import add,sub
 from functools import cache
 from multigraded_gb import multigraded_groebner_basis
 
-@
-
-<<complete=False>>=
 
 def full_search(ba,r,deg_bound=2,tperp_codim_bound=0,Jxi=None,mode=('individual',100),test_squares=False,backend=None):
     tm_groups = {}
@@ -401,12 +150,6 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
             raise ValueError('mode invalid')
     return dfs((ba.R0.ideal(),0) if Jxi is None else Jxi,0)
 
-@
-
-The Python class \code{BorderApolarity} provides a convenient interface to the
-routines of this file which depend on the input data (see \S\ref{sec:input}).
-
-<<complete=False>>=
 
 class BorderApolarity:
     def __init__(self, Tinfo, basis=True, nonparam_weight=10, backend='scip_eager'):
@@ -476,14 +219,7 @@ class BorderApolarity:
             return LazyBinaryProgram(lp,oracle,statistics=oracle.statistics,
                                      use_callback=use_callback)
         return BinaryProgram(lp)
-    @
 
-The function \code{get_ring} constructs the commutative tensor-variable ring
-with an optional lower parameter block. Ring sizes are rounded to powers of
-two and cached. The historical attribute \code{nvarsx} now equals
-\code{nvars}, so that parameters immediately follow tensor variables.
-
-<<complete=False>>=
 
     def get_ring(self, params=0):
         if params > 0:
@@ -529,10 +265,7 @@ two and cached. The historical attribute \code{nvarsx} now equals
             return R.zero()
         return R.prod(R.gen(x)**k for x,k in
                 p.lm().exponents()[0][:self.nvars].sparse_iter())
-@
 
-
-<<complete=False>>=
 
     def leading_term_coefficients(self,Jxi):
         J,xi = Jxi
@@ -1805,16 +1538,3 @@ def square(ba,Jxi,tms=None):
     degrees = tuple(tms) or ((0,)*len(ba.dims),)
     return J.ring().ideal(multigraded_groebner_basis(JJ,ba.dims,degrees,
                                                   preserve_outside=False))
-
-
-@
-
-
-\begin{thebibliography}{9}
-  \bibitem{levendovsky}
-  Levandovskyy, V. Non-commutative Computer Algebra for polynomial algebras:
-  Gr\"obner bases, applications and implementation. Doctoral Thesis,
-  Universit\"at Kaiserslautern, 2005. Available online at http://kluedo.ub.uni-kl.de/volltexte/2005/1883/.articular
-\end{thebibliography}
-\end{document}
-% vim: ft=python

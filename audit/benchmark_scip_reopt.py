@@ -43,7 +43,7 @@ REFERENCES = [
     'https://github.com/scipopt/PySCIPOpt/blob/v6.3.0/tests/test_reopt.py',
 ]
 STRATEGIES = ('hard_bound_fresh', 'penalty_reopt', 'cached_bounds')
-SOURCES = ('bapolar.texw', 'bapolar.py', 'misc.py', 'quiver_ip.py',
+SOURCES = ('bapolar.py', 'misc.py', 'quiver_ip.py',
            'scip_incremental.py', 'audit/benchmark_scip_reopt.py')
 
 

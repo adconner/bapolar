@@ -53,8 +53,8 @@ This account describes that design, the optional stronger cuts and square
 tests, and the difference between a finite candidate search and a certificate
 of the entire Hilbert function. It describes the current implementation,
 including the incomplete filtering of parameterized families in check-only
-degrees. It is independent of the literate source and contains no extracted
-program listing.
+degrees. It explains the ordinary Python implementation without including
+a program listing.
 \end{abstract}
 
 \tableofcontents
@@ -1205,8 +1205,7 @@ upper-bound constructions are separate.
 Source & Role\\
 \midrule
 \endhead
-\code{bapolar.texw} & Current authoritative core source;
-\code{make pys} generates the ignored \code{bapolar.py}. Contains
+\code{bapolar.py} & Core Python source. Contains
 \code{BorderApolarity}, \code{JDat}, the chart recursion, and stage assembly.\\
 \code{tensors.py}, \code{symmetry.py} & Tensor examples, polarization,
 coordinate changes, and symmetry data.\\
@@ -1237,7 +1236,6 @@ special certificates, benchmarks, and investigation notes.\\
 After entering the pinned environment, a small ordinary search is:
 \begin{verbatim}
 nix develop
-make pys
 sage
 \end{verbatim}
 Then, inside Sage,
@@ -1291,10 +1289,9 @@ The experimental tangent/Hom routines and path-map experiments are not
 independent smoothability certificates.
 
 This document can be compiled directly with \code{pdflatex design.tex};
-it does not execute code or require Pweave or shell escape. It can remain
-the design account if the implementation later moves entirely to ordinary
-Python source. Such a source migration is separate from this document;
-the present build still derives \code{bapolar.py} from \code{bapolar.texw}.
+it does not execute code or require code generation or shell escape.
+The implementation is maintained directly in \code{bapolar.py} and the
+supporting Python modules.
 
 \begin{thebibliography}{9}
 \bibitem{CHL}

@@ -122,7 +122,7 @@ if __name__ == '__main__':
     result = {'sage': sage_version, 'pyscipopt': pyscipopt.__version__,
               'node_limit_per_star': args.node_limit,
               'source_sha256': {name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
-                                for name in ('bapolar.texw', 'misc.py', 'quiver_ip.py',
+                                for name in ('bapolar.py', 'misc.py', 'quiver_ip.py',
                                              'lazy_flag_cuts.py', 'lazy_combinatorics.py', 'scip_lazy.py')},
               'runs': []}
     path = ROOT/args.output

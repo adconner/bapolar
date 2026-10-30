@@ -21,7 +21,7 @@ from multigraded_gb import _native
 
 def source_hashes():
     return {name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
-            for name in ('bapolar.py', 'bapolar.texw', 'square_cuts.py', 'quiver_ip.py',
+            for name in ('bapolar.py', 'square_cuts.py', 'quiver_ip.py',
                          'lazy_combinatorics.py', 'scip_lazy.py',
                          'multigraded_gb.py', '_multigraded_gb.pyx', 'audit/exact.py',
                          'audit/profile_frozen_square.py', 'audit/M224-degree3-results.json')}

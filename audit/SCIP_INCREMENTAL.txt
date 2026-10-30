@@ -105,7 +105,6 @@ no conflict hits in either mode. Transform resets fall to 65, 65, 736, and
 75 respectively. Reduced eager solver time has less effect on M333's total
 because eager cut generation still dominates that search.
 
-  nix develop --command make pys
   nix develop --command sage -python audit/benchmark_incremental.py \
     --case M333 --case det3 --backend scip_eager --backend scip_lazy \
     --strength default --repeats 2 --output audit/incremental-results.json
@@ -125,8 +124,10 @@ retaining search information.
     --output audit/scip-reopt-results.json
 
 Both benchmark tools record source hashes, solver versions, counts, and timings.
-All 168 tests, the interactive checks for all three public backends, and both
-PDF builds pass under nix flake check. The production regression suite covers arbitrary fixing/relaxation sequences,
+At this measurement, all 168 tests, the interactive checks for all three public
+backends, and both then-existing PDF builds passed under nix flake check.
+The later source migration removes the literate PDF build; see SOURCE_MIGRATION.txt.
+The production regression suite covers arbitrary fixing/relaxation sequences,
 cache eviction, mixed auxiliaries, fixed input bounds, lazy cut growth, caller
 mutation and repeated clones, error propagation, and actual chart enumeration
 with frozen cores and square tests. Exhaustive empty searches retain the same

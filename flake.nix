@@ -3,20 +3,16 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/31ecbaca1bdefa45dffc409f0250bd8039ea0010";
-    # This is the working Pweave package used by the original shell.
-    nixpkgs-pweave.url = "github:NixOS/nixpkgs/dd468156849bd7da0c93eec88d89cd5a7ea842b1";
   };
 
   outputs =
     {
       self,
       nixpkgs,
-      nixpkgs-pweave,
     }:
     let
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
-      pweavePkgs = import nixpkgs-pweave { inherit system; };
       solvers = import ./nix/solvers.nix { inherit pkgs; };
 
       sage = pkgs.sage.override {
@@ -29,24 +25,14 @@
         ];
       };
 
-      # Expose Pweave's commands without propagating its Python 3.12 packages
-      # into Sage's Python environment or compiler flags.
-      pweaveTools = pkgs.runCommand "bapolar-pweave-tools" { } ''
-        mkdir -p "$out/bin"
-        ln -s ${pweavePkgs.python3Packages.pweave}/bin/ptangle "$out/bin/ptangle"
-        ln -s ${pweavePkgs.python3Packages.pweave}/bin/pweave "$out/bin/pweave"
-      '';
-
       tex = pkgs.texliveSmall.withPackages (
         ps: with ps; [
           amscls
           amsmath
           amsfonts
           cm-super
-          rsfs
           microtype
           geometry
-          minted
         ]
       );
 
@@ -58,12 +44,8 @@
         pkgs.gnumake
         pkgs.stdenv.cc
         pkgs.pkg-config
-        pweaveTools
       ];
-      documentTools = [
-        tex
-        pkgs.latexminted
-      ];
+      documentTools = [ tex ];
 
       prepareCheck = ''
         export DOT_SAGE="$TMPDIR/bapolar-sage"
@@ -112,17 +94,13 @@
         documents =
           pkgs.runCommand "bapolar-documents"
             {
-              nativeBuildInputs = [
-                pkgs.gnumake
-                pweaveTools
-              ]
-              ++ documentTools;
+              nativeBuildInputs = [ pkgs.gnumake ] ++ documentTools;
             }
             ''
               ${prepareCheck}
-              make pdfs
+              make writeup
               mkdir -p "$out"
-              cp bapolar.pdf design.pdf "$out/"
+              cp design.pdf "$out/"
             '';
       };
     };

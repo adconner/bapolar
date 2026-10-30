@@ -1,6 +1,6 @@
 """Compare cached and cold SCIP feasibility in otherwise identical searches.
 
-Run with Sage after ``make pys``, for example::
+Run with Sage from the repository root, for example::
 
     sage -python audit/benchmark_incremental.py --case core_positive \
         --backend scip_eager --strength default --repeats 1
@@ -36,7 +36,7 @@ from audit.support import ROOT
 
 COUNTERS = ('solves', 'witness_hits', 'conflict_hits', 'transform_resets')
 SOURCE_FILES = (
-    'bapolar.texw', 'bapolar.py', 'misc.py', 'scip_incremental.py',
+    'bapolar.py', 'misc.py', 'scip_incremental.py',
     'scip_lazy.py', 'lazy_combinatorics.py', 'lazy_flag_cuts.py',
     'quiver_ip.py', 'square_cuts.py', 'subspace_cuts.py', 'quiver_maps.py',
     'multigraded_gb.py', '_multigraded_gb.pyx', 'tensors.py', 'symmetry.py',

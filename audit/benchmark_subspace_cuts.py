@@ -60,7 +60,7 @@ if __name__ == '__main__':
         list(problem.get_ideals_for_tm(rank, searched, checked))
     result = dict(node_limit_per_star=32, runs=[],
                   source_sha256={name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
-                                 for name in ('bapolar.texw', 'misc.py', 'quiver_ip.py',
+                                 for name in ('bapolar.py', 'misc.py', 'quiver_ip.py',
                                               'lazy_flag_cuts.py', 'lazy_combinatorics.py',
                                               'scip_lazy.py', 'subspace_cuts.py', 'quiver_maps.py')})
     path = ROOT/args.output

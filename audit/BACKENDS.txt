@@ -135,7 +135,6 @@ The paper replay and backend benchmark now select Z3 through the public API.
 
 Reproduction
 
-  nix develop --command make pys
   nix develop --command sage -python audit/benchmark_backends.py \
     --strength default --repeats 2
   nix develop --command sage -python audit/benchmark_backends.py \

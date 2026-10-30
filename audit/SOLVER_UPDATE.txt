@@ -11,8 +11,10 @@ PySCIPOpt is still absent from this revision, so nix/solvers.nix builds
 the upstream v6.3.0 tag against that same SCIP. Its Python interpreter and
 NumPy come from the same package set as Sage 10.9 / Python 3.14.8. Sage
 continues to supply its matching Singular build and native headers.
-The separate older Pweave input remains necessary for the existing
-literate-document workflow; its Python packages stay isolated from Sage.
+At the time of this solver update, a separate older Pweave input supported
+the literate-document workflow, with its Python packages isolated from Sage.
+That workflow has since been removed: bapolar.py is the tracked source and
+design.tex is the standalone writeup. See SOURCE_MIGRATION.txt.
 
 PySCIPOpt's full default upstream suite collected 583 cases: 464 passed,
 108 skipped, and 11 expected failures. No downstream test exclusions were

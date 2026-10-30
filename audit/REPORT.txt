@@ -46,13 +46,15 @@ Or provision the declared dependencies ephemerally:
     nix-shell --run 'make test'
     nix-shell --run 'make audit'
 
-The source of bapolar.py is bapolar.texw. The generated Python file is ignored
-by Git; make pys regenerates it. Fixes were made in the literate source.
-The preexisting experimental get_linear_program3, previously present only in
-the generated file, was preserved in the literate source.
+bapolar.py is the tracked authoritative source; no tangling step is needed.
+See SOURCE_MIGRATION.txt for the removal of the former literate-source workflow.
+Historically, the fixes in this report were made in bapolar.texw and tangled
+into an ignored bapolar.py. The preexisting experimental get_linear_program3,
+then present only in the generated file, was preserved during that audit.
 
-make test runs 143 focused algebra/regression checks. make audit writes
-results.json, local-results.json, and sparse rational candidate bases in
+make test runs the focused algebra/regression suite (143 checks at the original
+audit). make audit writes results.json, local-results.json, and sparse rational
+candidate bases in
 *-candidates.json alongside this report. Search progress goes to ignored
 *.log files. Timings and source hashes are in results.json.
 

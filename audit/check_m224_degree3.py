@@ -243,7 +243,7 @@ if __name__ == '__main__':
             ring_variables=list(map(str, problem.R0.gens())),
             generators=list(map(str, generators)), construction=construction,
             source_sha256={name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
-                           for name in ('bapolar.texw', 'tensors.py', 'quiver_ip.py',
+                           for name in ('bapolar.py', 'tensors.py', 'quiver_ip.py',
                                         'audit/exact.py', 'audit/check_m224_degree3.py')})
     result['verification'] = verify(problem, generators)
     result['seconds'] = perf_counter()-start

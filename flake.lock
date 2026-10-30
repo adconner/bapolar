@@ -16,26 +16,9 @@
         "type": "github"
       }
     },
-    "nixpkgs-pweave": {
-      "locked": {
-        "lastModified": 1730850996,
-        "narHash": "sha256-FTpSsjUfmcgmDJ2H9qJa785SHdKPMwnyCuszPuqhxEY=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "dd468156849bd7da0c93eec88d89cd5a7ea842b1",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "dd468156849bd7da0c93eec88d89cd5a7ea842b1",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
-        "nixpkgs": "nixpkgs",
-        "nixpkgs-pweave": "nixpkgs-pweave"
+        "nixpkgs": "nixpkgs"
       }
     }
   },

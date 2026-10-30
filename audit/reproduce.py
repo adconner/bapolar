@@ -144,7 +144,7 @@ if __name__ == '__main__':
                     'sage': sage_version, 'feasibility_solver': 'Z3 exact integer pseudo-Boolean',
                     'relation_size_bound': args.relation_size_bound,
                     'source_sha256': {name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
-                                      for name in ('bapolar.texw', 'misc.py', 'tensors.py', 'quiver_ip.py',
+                                      for name in ('bapolar.py', 'misc.py', 'tensors.py', 'quiver_ip.py',
                                                    'multigraded_gb.py', '_multigraded_gb.pyx',
                                                    'lazy_flag_cuts.py', 'lazy_combinatorics.py',
                                                    'scip_lazy.py', 'subspace_cuts.py',

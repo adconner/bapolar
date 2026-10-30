@@ -144,7 +144,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     _native()
     result = dict(source_sha256={name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
-                                for name in ['bapolar.py', 'bapolar.texw', 'quiver_ip.py',
+                                for name in ['bapolar.py', 'quiver_ip.py',
                                              'square_cuts.py']}, setup=[], search=[])
     path = ROOT/args.output
     for name in args.case or ['M222', 'M222_positive', 'M223', 'nonmonomial']:

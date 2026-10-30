@@ -1,0 +1,50 @@
+Ordinary Python source and removal of the literate build
+2026-10-30
+
+bapolar.py is now the tracked core implementation. bapolar.texw and the
+Pweave extraction/document-generation pipeline have been removed. design.tex
+remains the standalone explanation of the algorithm and its correctness
+contract; historical mathematical discussion remains accessible in Git.
+
+Source preservation
+
+Before removing the literate file, ptangle extracted it into a temporary
+directory. Its output matched the existing bapolar.py byte for byte. That
+same Python file was promoted unchanged; no mathematical or solver code was
+rewritten for this migration. Its SHA-256 is:
+
+  60018c370bda77fa62a37c5c60c3cd2adf7007dbe393016692a903fb3a7b60be
+
+Build and dependencies
+
+The Makefile runs tests and audits directly against the tracked Python
+source. make writeup (also the default make target) builds design.pdf using
+pdflatex without shell escape. The former pys and pdfs generation targets
+and their pattern rules are removed.
+
+The flake no longer includes Pweave, ptangle, minted, latexminted, or the
+separate older nixpkgs input used for Pweave. The main nixpkgs revision and
+all solver pins are unchanged. Nix checks run the regression suite and the
+interactive smoke test directly from the checkout, and build design.pdf.
+
+Audit provenance
+
+Runnable audit scripts hash bapolar.py once instead of the removed texw
+file. Existing JSON result manifests are historical evidence and retain
+their original source names and hashes; they have not been rewritten to
+pretend they were produced from a later source layout. DORMANT_CODE.txt's
+commit-qualified texw references likewise remain useful historical anchors.
+
+Validation commands
+
+The isolated flake check passes all 168 regression tests, interactive Sage
+checks for all three public backends, and the design PDF build. Audit-script
+syntax, source lists, hash helpers, CLI entry points, and the native solver
+replay smoke also pass after the source-path updates.
+
+  nix flake check -L
+  nix develop --command make test
+  nix develop --command make writeup
+
+No source-generation step or Pweave installation is needed before starting
+Sage, running the software, or building the writeup.
