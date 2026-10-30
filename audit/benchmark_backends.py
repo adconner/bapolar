@@ -71,7 +71,8 @@ def run(case, backend, strength, repetition):
         start = perf_counter()
         problem, rank, searched, checked, core = problem_case(case)
         families = list(problem.get_ideals_for_tm(
-            rank, searched, checked, mod=core, backend=backend.lower(),
+            rank, searched, checked, mod=core,
+            backend='scip_eager' if backend == 'SCIP' else 'z3',
             lp_interval_length_bound=1 if strength == 'one' else code.oo))
         total = perf_counter()-start
         signature = signatures(problem, families, searched)
@@ -102,7 +103,7 @@ def main():
     from multigraded_gb import _native
     _native()
     # Exclude initial native compilation and solver startup from the timings.
-    for backend in ('scip', 'z3'):
+    for backend in ('scip_eager', 'z3'):
         with open('/dev/null', 'w') as sink, contextlib.redirect_stdout(sink):
             problem, rank, searched, checked, core = problem_case('M222')
             list(problem.get_ideals_for_tm(rank, searched, checked, backend=backend))

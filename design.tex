@@ -448,22 +448,24 @@ local pivot counts.
 \section{Generating and solving the discrete constraints}
 \label{sec:discrete}
 
-All strategies impose the dimension equations. Their treatment of ordinary
-flag cuts differs:
+The public \code{backend} option selects both the feasibility solver and the
+treatment of ordinary flag cuts. All three choices impose the dimension equations:
 \begin{center}
 \begin{tabular}{@{}lll@{}}
 \toprule
-\code{cut_strategy} & Initial flag cuts & Further separation\\
+\code{backend} & Initial flag cuts & Further separation\\
 \midrule
-\code{eager} & Bounded flag enumeration & None\\
-\code{lazy} & None & SCIP candidate callbacks\\
-\code{hybrid} & Source-size-one cuts & SCIP candidate callbacks\\
-\code{resolve} & None & Outer solve--separate--solve loop\\
+\code{z3} & Bounded flag enumeration & None\\
+\code{scip_eager} & Bounded flag enumeration & None\\
+\code{scip_lazy} & None & SCIP candidate callbacks\\
 \bottomrule
 \end{tabular}
 \end{center}
-The default is \code{eager}. Optional square cuts are static in all four
-strategies; lazy separation currently concerns the ordinary quiver.
+The default is \code{scip_eager}. Optional square cuts are static in all three
+modes; lazy separation currently concerns the ordinary quiver. There is no
+separate public \code{cut_strategy} option. The private audit interface also
+retains hybrid separation (source-size-one cuts followed by callbacks) and
+an outer solve--separate--solve loop for reproducing earlier experiments.
 
 \subsection{Eager generation and budgets}
 
@@ -541,11 +543,14 @@ if their relaxation is infeasible, no ideal can realize it. A feasible
 discrete pattern still requires the algebraic search.
 The choice can be set on \code{BorderApolarity} or overridden per search;
 the staged wrappers propagate it to component searches and their joins.
-Z3 currently supports eager cuts, including frozen cores, square tests,
-and integer intersection dimensions. Other cut strategies are rejected.
+The three accepted values are \code{'z3'}, \code{'scip_eager'} (the default),
+and \code{'scip_lazy'}. All support frozen cores, square tests, and integer
+intersection dimensions. Z3 uses eager cuts; \code{'scip_lazy'} defers ordinary
+flag cuts to candidate callbacks, including at joins of separately searched
+components.
 Custom constraints must have integral coefficients and bounds, and all
-variables must be integer. Cut construction still uses SCIP for its LP
-redundancy checks with either feasibility backend.
+variables must be integer. Eager cut construction still uses SCIP for its LP
+redundancy checks with either feasibility solver.
 
 \section{The algebraic search inside a pivot pattern}
 \label{sec:algebraic}
@@ -1200,11 +1205,11 @@ assert len(candidates) == 0
 Use \code{BorderApolarity(Tinfo, backend='z3')} to select Z3 for an instance,
 or pass \code{backend='z3'} to \code{get_ideals_for_tm}, \code{full_search},
 \code{full_search_by_deg}, or \code{search_by_sequence} for a local override.
-SCIP remains the default; Z3 requires \code{cut_strategy='eager'}.
+The single \code{backend} option accepts \code{'z3'}, \code{'scip_eager'}
+(the default), or \code{'scip_lazy'}.
 For a nonzero core, construct \code{JDat(ba,K)} and pass it as
-\code{mod}. \code{cut_strategy='hybrid'} or \code{'resolve'} changes
-ordinary separation, and \code{subspace_budget} enables the intrinsic
-supplement. Square degrees are passed separately as \code{square_tests}.
+\code{mod}. \code{subspace_budget} enables the intrinsic supplement.
+Square degrees are passed separately as \code{square_tests}.
 \code{preset_choices} intentionally restricts pivot branches;
 \code{modify_lp} can add user constraints. Coverage claims require those
 restrictions to be appropriate to the problem, not merely computationally

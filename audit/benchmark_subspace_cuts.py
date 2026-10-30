@@ -9,7 +9,7 @@ from time import perf_counter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sage.all import QQ, PolynomialRing, matrix
-from audit.benchmark_lazy_cuts import code, problem_case, signatures
+from audit.benchmark_lazy_cuts import code, problem_case, signatures, search_with_strategy
 from audit.support import ROOT
 
 
@@ -30,8 +30,8 @@ def run(name, strategy, budget, repetition):
     with log.open('w') as stream, contextlib.redirect_stdout(stream):
         start = perf_counter()
         problem, rank, searched, checked, core = case_data(name)
-        families = list(problem.get_ideals_for_tm(
-            rank, searched, checked, mod=core, cut_strategy=strategy,
+        families = list(search_with_strategy(
+            problem, rank, searched, checked, strategy, mod=core,
             cut_node_limit=32, subspace_budget=budget, cut_statistics=stats))
         seconds = perf_counter()-start
         signature = hashlib.sha256(repr(signatures(problem, families, searched)).encode()).hexdigest()

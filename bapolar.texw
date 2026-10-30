@@ -239,10 +239,10 @@ fixed point checks the actual generators and their parameter equations.
 
 The code is written in Python 3 using SageMath. Polynomial computations use
 commutative rings and Singular standard bases, with a native multigraded
-S-pair filter for bounded searches. SCIP supplies integer feasibility and
-optional callback separation. Exact Z3 feasibility is selected with
-\code{backend='z3'} for eager searches. Borel raising is implemented by
-explicit derivations.
+S-pair filter for bounded searches. The \code{backend} option selects
+\code{'scip_eager'} (the default), \code{'scip_lazy'} for SCIP with candidate
+callbacks, or \code{'z3'} for exact feasibility with eager cuts. Borel raising
+is implemented by explicit derivations.
 
 \section{Program Listing}
 
@@ -366,14 +366,23 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
 
             for solss in lproduct(*map(enumerate,gens)):
                 print ('index choice %d' % tmsi,[i for i,_ in solss])
-                lp = mod.get_linear_program(r,(),tms+tmcs_last_check,square_tests=square_tests_last_check)
+                join_degrees = tms+tmcs_last_check
+                oracle = None
+                if backend == 'scip_lazy':
+                    from lazy_combinatorics import dimension_program, FlagCutOracle
+                    lp = dimension_program(mod,r,(),join_degrees)
+                    mod.add_square_constraints(lp,(),join_degrees,square_tests_last_check)
+                    mod.add_square_bounds(lp,r,square_tests_last_check)
+                    oracle = FlagCutOracle(mod,(),join_degrees)
+                else:
+                    lp = mod.get_linear_program(r,(),join_degrees,square_tests=square_tests_last_check)
                 pttosol = {}
                 for tm,(_,(sols,pts,curconstrs)) in zip(tms,solss):
                     xs = [x.lm() for x in mod.get_vs(tm) ]
                     add_positive_constraints(lp,xs,curconstrs)
                     for sol,pt in zip(sols,pts):
                         pttosol.setdefault((tm,pt),[]).append(sol)
-                bp = ba._make_binary_program(lp,backend)
+                bp = ba._make_binary_program(lp,backend,oracle=oracle)
                 for sol in bp_integer_points(bp,[x.lm() for tm in tms for x in mod.get_vs(tm)]):
                     # An empty complement still selects a candidate component.
                     tmpt = {tm: [] for tm in tms}
@@ -400,7 +409,7 @@ routines of this file which depend on the input data (see \S\ref{sec:input}).
 <<complete=False>>=
 
 class BorderApolarity:
-    def __init__(self, Tinfo, basis=True, nonparam_weight=10, backend='scip'):
+    def __init__(self, Tinfo, basis=True, nonparam_weight=10, backend='scip_eager'):
         self.backend = backend
         self._resolve_backend()
         self.T, self.dims, self.vwts, self.xs = Tinfo
@@ -451,14 +460,21 @@ class BorderApolarity:
 
     def _resolve_backend(self, backend=None):
         backend = self.backend if backend is None else backend
-        if backend not in ('scip','z3'):
-            raise ValueError("backend must be 'scip' or 'z3'")
+        if backend not in ('z3','scip_eager','scip_lazy'):
+            raise ValueError("backend must be 'z3', 'scip_eager', or 'scip_lazy'")
         return backend
 
-    def _make_binary_program(self, lp, backend=None):
-        if self._resolve_backend(backend) == 'z3':
+    def _make_binary_program(self, lp, backend=None, *, oracle=None, use_callback=True):
+        backend = self._resolve_backend(backend)
+        if backend == 'z3':
             from z3_backend import Z3BinaryProgram
             return Z3BinaryProgram(lp)
+        if backend == 'scip_lazy':
+            if oracle is None:
+                raise ValueError('scip_lazy requires a flag-cut oracle')
+            from scip_lazy import LazyBinaryProgram
+            return LazyBinaryProgram(lp,oracle,statistics=oracle.statistics,
+                                     use_callback=use_callback)
         return BinaryProgram(lp)
     @
 
@@ -555,13 +571,27 @@ two and cached. The historical attribute \code{nvarsx} now equals
 
     def get_ideals_for_tm(self, r, tms=[], tmcs=[], Jxi = None, lp_interval_length_bound=oo,
                           preset_choices = {}, mod=None, simplify_existing=True, modify_lp = lambda lp: None,
+                          square_tests=[], cut_statistics=None,
+                          cut_node_limit=64, subspace_budget=0, backend=None):
+        """Enumerate ideal families using z3, scip_eager, or scip_lazy."""
+        backend = self._resolve_backend(backend)
+        return self._get_ideals_for_tm(
+            r,tms,tmcs,Jxi,lp_interval_length_bound=lp_interval_length_bound,
+            preset_choices=preset_choices,mod=mod,simplify_existing=simplify_existing,
+            modify_lp=modify_lp,square_tests=square_tests,cut_statistics=cut_statistics,
+            cut_node_limit=cut_node_limit,subspace_budget=subspace_budget,backend=backend,
+            cut_strategy='lazy' if backend == 'scip_lazy' else 'eager')
+
+    def _get_ideals_for_tm(self, r, tms=[], tmcs=[], Jxi = None, lp_interval_length_bound=oo,
+                          preset_choices = {}, mod=None, simplify_existing=True, modify_lp = lambda lp: None,
                           square_tests=[], cut_strategy='eager', cut_statistics=None,
                           cut_node_limit=64, subspace_budget=0, backend=None):
+        # Hybrid and outer-loop separation are retained for audit experiments.
         backend = self._resolve_backend(backend)
         if cut_strategy not in ('eager','lazy','hybrid','resolve'):
             raise ValueError("cut_strategy must be eager, lazy, hybrid, or resolve")
-        if backend == 'z3' and cut_strategy != 'eager':
-            raise ValueError("backend='z3' requires cut_strategy='eager'")
+        if (backend == 'scip_lazy') != (cut_strategy != 'eager'):
+            raise ValueError('non-eager separation requires the scip_lazy backend')
         if mod is None:
             mod = self.zero
         if mod.ba is not self:
@@ -620,11 +650,10 @@ two and cached. The historical attribute \code{nvarsx} now equals
             bp = self._make_binary_program(lp,backend)
         else:
             from lazy_combinatorics import FlagCutOracle
-            from scip_lazy import LazyBinaryProgram
             oracle = FlagCutOracle(mod,tms,tmcs,node_limit=cut_node_limit,
                                    statistics=cut_statistics)
-            bp = LazyBinaryProgram(lp,oracle,statistics=oracle.statistics,
-                                   use_callback=cut_strategy != 'resolve')
+            bp = self._make_binary_program(lp,backend,oracle=oracle,
+                                           use_callback=cut_strategy != 'resolve')
 
         def is_unset(vk):
             m = vktolm(vk)

@@ -109,13 +109,26 @@ removing freeTransform alone is not a valid substitution.
 
 Public interface
 
-BorderApolarity(Tinfo, backend='z3') selects Z3 for eager feasibility.
+The public interface now has one selector, backend, with exactly three values:
+
+* 'z3': exact Z3 feasibility with eager flag cuts.
+* 'scip_eager': SCIP feasibility with eager flag cuts (the default).
+* 'scip_lazy': SCIP feasibility with flag separation in candidate callbacks.
+
+BorderApolarity(Tinfo, backend='scip_lazy') sets an instance default.
 get_ideals_for_tm, full_search, full_search_by_deg, and search_by_sequence
 accept a backend override without changing the instance default. The staged
-choice also covers individual-mode joins. SCIP remains the default and
-continues to perform cut-generation LP redundancy checks. Z3 supports
-ordinary, frozen-core, square, and intrinsic integer-dimension models;
-non-eager cut strategies and nonintegral custom models are rejected.
+choice also covers individual-mode joins, including lazy flag separation.
+All three support ordinary, frozen-core, square, and intrinsic integer-dimension
+models. Square cuts remain static. Z3 rejects nonintegral custom models.
+Eager cut generation continues to use SCIP LP redundancy checks with either
+feasibility solver.
+
+The old backend='scip' spelling and public cut_strategy argument are removed.
+The hybrid/resolve experiments remain available only through the private
+_get_ideals_for_tm method and audit.benchmark_lazy_cuts.search_with_strategy;
+the benchmark scripts retain their historical --strategy options. The timings
+above compare what are now called 'scip_eager' and 'z3'.
 The production implementation lives in z3_backend.py. audit.exact keeps
 ExactBinaryProgram as an alias so existing imports and counters still work.
 The paper replay and backend benchmark now select Z3 through the public API.

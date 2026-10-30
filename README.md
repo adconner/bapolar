@@ -102,8 +102,16 @@ converts this primal action to the dual action used on apolar ideals.
 
 ## Choosing the feasibility backend
 
-SCIP is the default. Select exact Z3 feasibility for an instance with
-`BorderApolarity(Tinfo, backend='z3')`, or override the choice for one search:
+Use the single `backend` option to select both the solver and flag-cut strategy:
+
+| `backend` | Solver | Ordinary flag cuts |
+| --- | --- | --- |
+| `'z3'` | Exact Z3 | Generated before solving |
+| `'scip_eager'` (default) | SCIP | Generated before solving |
+| `'scip_lazy'` | SCIP | Added on demand through candidate callbacks |
+
+Set the instance default with `BorderApolarity(Tinfo, backend='scip_lazy')`,
+or override it for one search:
 
 ```python
 candidates = list(ba.get_ideals_for_tm(
@@ -112,17 +120,18 @@ assert candidates == []  # Certifies border rank(T) >= 5 for the tensor above.
 ```
 
 `full_search`, `full_search_by_deg`, and `search_by_sequence` also accept
-`backend='scip'` or `backend='z3'`. They inherit the instance's choice when
+the same three values. They inherit the instance's choice when
 omitted, including the joins between separately searched components.
 A per-call override does not change the instance default.
 
-Z3 uses incremental checks with exact integer coefficients and supports
-frozen cores, square tests, and the integer dimension variables introduced
-by `subspace_budget`. It currently requires `cut_strategy='eager'` (the
-default); incompatible cut strategies raise an error. Custom `modify_lp`
-constraints must have integral coefficients and bounds and integer variables.
-SCIP still performs LP redundancy checks while generating cuts for either
-backend. Solver failures or an inconclusive Z3 result raise an error.
+All three support frozen cores, square tests, and the integer dimension
+variables introduced by `subspace_budget`. Square cuts are generated before
+solving in all three modes. There is no separate public `cut_strategy` option.
+Z3 uses incremental checks with exact integer coefficients; custom `modify_lp`
+constraints for Z3 must have integral coefficients and bounds and integer
+variables. Eager cut generation uses SCIP for LP redundancy checks with
+either feasibility solver. Solver failures or an inconclusive Z3 result
+raise an error.
 
 ## Checks
 

@@ -23,7 +23,6 @@ from audit.exact import ExactBinaryProgram
 from audit.reproduce import multiplication_map
 
 code, namespace = load_code()
-namespace['BinaryProgram'] = ExactBinaryProgram
 
 
 def component_basis(problem, candidate, pair):
@@ -79,7 +78,7 @@ def search_pair(problem, pair, r):
     label = ''.join(map(str, degree))+'-r'+str(r)
     with (ROOT/'audit'/('M224-'+label+'.log')).open('w') as log, contextlib.redirect_stdout(log):
         candidates = list(problem.get_ideals_for_tm(
-            r, (degree,), checked, cut_strategy='eager', subspace_budget=0))
+            r, (degree,), checked, backend='z3', subspace_budget=0))
     bases, point_indices, ranks, families = [], [], [], []
     for index, candidate in enumerate(candidates):
         J, xi = candidate

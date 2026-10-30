@@ -7,6 +7,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from audit.support import load_code
+from audit.benchmark_lazy_cuts import search_with_strategy
 from test_foundation_enumeration import FiniteWeakReference
 import test_foundation_enumeration as foundation
 
@@ -38,9 +39,8 @@ class LazySearchTests(unittest.TestCase):
             for strategy in ('lazy', 'hybrid', 'resolve'):
                 with self.subTest(case=index, strategy=strategy):
                     with contextlib.redirect_stdout(io.StringIO()):
-                        families = list(problem.get_ideals_for_tm(
-                            rank, searched, checks, Jxi=(K, 0), mod=mod,
-                            cut_strategy=strategy))
+                        families = list(search_with_strategy(
+                            problem,rank,searched,checks,strategy,Jxi=(K, 0),mod=mod))
                     actual, zero_fibers = oracle.specialize_search(families)
                     self.assertEqual(actual, expected)
                     if any(xi for _, xi in families):
@@ -53,7 +53,7 @@ class LazySearchTests(unittest.TestCase):
         oracle = FiniteWeakReference(problem, 2, searched, checks, [])
         with contextlib.redirect_stdout(io.StringIO()):
             families = list(problem.get_ideals_for_tm(
-                2, searched, checks, cut_strategy='lazy', cut_node_limit=0))
+                2, searched, checks, backend='scip_lazy', cut_node_limit=0))
         actual, _ = oracle.specialize_search(families)
         self.assertEqual(actual, oracle.enumerate())
 

@@ -21,6 +21,20 @@ from audit.support import ROOT, load_code, determinant_tensor
 code, namespace = load_code()
 
 
+def search_with_strategy(problem, rank, searched, checked, strategy, **options):
+    """Keep historical hybrid/resolve experiments behind the private API."""
+    if strategy == 'eager1':
+        options['lp_interval_length_bound'] = 1
+        strategy = 'eager'
+    if strategy in ('eager', 'lazy'):
+        return problem.get_ideals_for_tm(
+            rank, searched, checked, backend='scip_'+strategy, **options)
+    if strategy in ('hybrid', 'resolve'):
+        return problem._get_ideals_for_tm(
+            rank, searched, checked, backend='scip_lazy', cut_strategy=strategy, **options)
+    raise ValueError('unknown audit cut strategy: '+str(strategy))
+
+
 def problem_case(name):
     searched, checked = ((1, 1, 0),), ((2, 1, 0), (1, 2, 0))
     core = None
@@ -70,9 +84,8 @@ def run(name, strategy, node_limit, repetition):
     with log_path.open('w') as log, contextlib.redirect_stdout(log):
         start = perf_counter()
         problem, rank, searched, checked, core = problem_case(name)
-        families = list(problem.get_ideals_for_tm(
-            rank, searched, checked, mod=core,
-            cut_strategy='eager' if strategy == 'eager1' else strategy,
+        families = list(search_with_strategy(
+            problem, rank, searched, checked, strategy, mod=core,
             lp_interval_length_bound=1 if strategy == 'eager1' else code.oo,
             cut_node_limit=node_limit, cut_statistics=statistics))
         seconds = perf_counter()-start

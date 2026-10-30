@@ -8,7 +8,7 @@ import sys
 from time import perf_counter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from audit.benchmark_lazy_cuts import code, problem_case, signatures
+from audit.benchmark_lazy_cuts import code, problem_case, signatures, search_with_strategy
 from audit.derived_maps import derive_maps, supplement_stars, add_eager_supplements
 import lazy_combinatorics
 
@@ -42,8 +42,8 @@ def run(case, strategy, selection, cap, node_limit):
     try:
         path = Path(__file__).with_name('derived-%s-%s-%s.log' % (case, strategy, selection))
         with path.open('w') as log, contextlib.redirect_stdout(log):
-            families = list(problem.get_ideals_for_tm(
-                rank, searched, checked, mod=core, cut_strategy=strategy,
+            families = list(search_with_strategy(
+                problem, rank, searched, checked, strategy, mod=core,
                 cut_node_limit=node_limit, cut_statistics=statistics, modify_lp=modify))
             signature = signatures(problem, families, searched)
     finally:

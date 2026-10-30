@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sage.version import version as sage_version
 import pyscipopt
 from audit.support import ROOT, load_code
-from audit.exact import ExactBinaryProgram
+from audit.benchmark_lazy_cuts import search_with_strategy
 from multigraded_gb import _native
 
 
@@ -30,7 +30,6 @@ def source_hashes():
 def run():
     hashes = source_hashes()
     code, namespace = load_code()
-    namespace['BinaryProgram'] = ExactBinaryProgram
     _native()  # Compilation is excluded from reported timings.
     problem = code.BorderApolarity(code.matrixmult_ti(2, 2, 4))
     saved = json.loads((ROOT/'audit'/'M224-degree3-results.json').read_text())
@@ -59,8 +58,12 @@ def run():
             square_calls.clear()
             started = perf_counter()
             with (ROOT/'audit'/('frozen-square-'+label+'.log')).open('w') as log, contextlib.redirect_stdout(log):
-                families = list(problem.get_ideals_for_tm(rank, (), (), mod=core,
-                    square_tests=((1, 1, 2),), cut_strategy=strategy, subspace_budget=0))
+                if strategy == 'eager':
+                    families = list(problem.get_ideals_for_tm(rank, (), (), mod=core,
+                        square_tests=((1, 1, 2),), backend='z3', subspace_budget=0))
+                else:
+                    families = list(search_with_strategy(problem,rank,(),(),strategy,mod=core,
+                        square_tests=((1, 1, 2),), subspace_budget=0))
             seconds = perf_counter()-started
             expected = int(rank == 11)
             if len(families) != expected or any(xi for _, xi in families):
