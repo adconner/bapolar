@@ -2,7 +2,7 @@
   description = "Weak border apolarity: SageMath development and audit environment";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/31ecbaca1bdefa45dffc409f0250bd8039ea0010";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   };
 
   outputs =

@@ -161,8 +161,8 @@ explicit `make audit` command.
 
 ## Dependency pins
 
-`flake.lock` records the nixpkgs revision and its content hash. The
-input is pinned to nixos-unstable as of 2026-10-27:
+`flake.nix` tracks `nixos-unstable`; `flake.lock` records the tested revision
+and its content hash. The current lock uses nixos-unstable as of 2026-10-27:
 
 | Component | Pin |
 | --- | --- |
@@ -190,8 +190,8 @@ package override. The development shell sets `PYTHONPATH`
 to the working directory for Sage's `load`/`attach` workflow and disables
 user-site packages. Start it from the repository root.
 
-To change nixpkgs versions, edit the input revisions in `flake.nix`, then run
-`nix flake update` and `nix flake check -L`. The PySCIPOpt source version and
+To update nixpkgs, run `nix flake update nixpkgs`, then `nix flake check -L`,
+and commit the updated `flake.lock`. The PySCIPOpt source version and
 hash are maintained in `nix/solvers.nix`. Sage and Singular must move together:
 the native extension uses Singular's internal interfaces. Include `flake.lock`
 and any new Nix files in Git so a checkout contains the complete environment.
