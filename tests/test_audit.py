@@ -12,6 +12,61 @@ from audit.support import load_code, determinant_tensor
 code, namespace = load_code()
 
 
+class InputSymmetryChecks(unittest.TestCase):
+    def test_accepts_tensor_fixed_by_nontrivial_torus(self):
+        R = PolynomialRing(QQ, 'x,y,z')
+        x, y, z = R.gens()
+        weights = matrix(ZZ, [[1, -1, 0], [2, -2, 0]])
+        problem = code.BorderApolarity((x*y+z*z, (3,), weights, []))
+        self.assertEqual(problem.vwts, -weights)
+
+    def test_checks_every_support_monomial_and_torus_row(self):
+        R = PolynomialRing(QQ, 'x,y,z')
+        x, y, z = R.gens()
+        for row in ([1, 0, 0], [0, 1, 0]):
+            with self.subTest(row=row):
+                weights = matrix(ZZ, [[0, 0, 0], row])
+                with self.assertRaisesRegex(ValueError, 'torus must fix the tensor'):
+                    code.BorderApolarity((x**3+y**3, (3,), weights, []))
+
+    def test_rejects_nonzero_tensor_character(self):
+        R = PolynomialRing(QQ, 'x,y')
+        with self.assertRaisesRegex(ValueError, 'torus must fix the tensor'):
+            code.BorderApolarity((R.gen(0)**3, (2,), matrix(ZZ, [[1, 0]]), []))
+
+    def test_support_check_does_not_reduce_characters_modulo_characteristic(self):
+        R = PolynomialRing(GF(3), 'x,y')
+        # The infinitesimal torus derivation kills x^3, but its character is 3.
+        with self.assertRaisesRegex(ValueError, 'torus must fix the tensor'):
+            code.BorderApolarity((R.gen(0)**3, (2,), matrix(ZZ, [[1, 0]]), []))
+
+    def test_raising_check_uses_supplied_primal_action(self):
+        R = PolynomialRing(QQ, 'x,y')
+        primal = matrix(QQ, 2, 2, {(0, 1): 1})
+        info = (R.gen(0)**2, (2,), matrix(ZZ, 0, 2))
+        problem = code.BorderApolarity(info+([primal],))
+        self.assertEqual(problem.Bxs, [-primal.T])
+        with self.assertRaisesRegex(ValueError, 'primal raising operator 0'):
+            code.BorderApolarity(info+([-primal.T],))
+
+    def test_raising_check_allows_cancellation_between_tensor_terms(self):
+        R = PolynomialRing(QQ, 'a0,a1,b0,b1')
+        a0, a1, b0, b1 = R.gens()
+        primal = matrix(QQ, 4, 4, {(0, 1): 1, (3, 2): -1})
+        weights = matrix(ZZ, [[1, 0, -1, 0]])
+        problem = code.BorderApolarity((a0*b0+a1*b1, (2, 2), weights, [primal]))
+        self.assertEqual(problem.raise_polynomial(problem.T, primal), 0)
+
+    def test_checks_every_raising_operator_before_lie_basis_expansion(self):
+        R = PolynomialRing(QQ, 'x,y')
+        valid = matrix(QQ, 2, 2, {(0, 1): 1})
+        for basis in (True, False):
+            with self.subTest(basis=basis):
+                with self.assertRaisesRegex(ValueError, 'primal raising operator 1'):
+                    code.BorderApolarity((R.gen(0)**2, (2,), matrix(ZZ, 0, 2),
+                                          [valid, valid.T]), basis=basis)
+
+
 class AlgebraAudit(unittest.TestCase):
     def setUp(self):
         self.output = contextlib.redirect_stdout(io.StringIO())

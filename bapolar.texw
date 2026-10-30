@@ -394,6 +394,18 @@ routines of this file which depend on the input data (see \S\ref{sec:input}).
 class BorderApolarity:
     def __init__(self, Tinfo, basis=True, nonparam_weight=10):
         self.T, self.dims, self.vwts, self.xs = Tinfo
+        self.xs = list(self.xs)
+        # Validate the supplied primal action before taking its dual.
+        weights = self.vwts.change_ring(QQ)
+        for exponent in self.T.exponents():
+            weight = weights * vector(ZZ, exponent)
+            if not weight.is_zero():
+                raise ValueError('the supplied torus must fix the tensor: '
+                                 'exponent %s has weight %s' % (exponent, weight))
+        for i, x in enumerate(self.xs):
+            if self.raise_polynomial(self.T, x):
+                raise ValueError('supplied primal raising operator %d '
+                                 'does not annihilate the tensor' % i)
         self.nonparam_weight = nonparam_weight
         self.xs = [-x.T for x in self.xs]
         self.vwts = -self.vwts

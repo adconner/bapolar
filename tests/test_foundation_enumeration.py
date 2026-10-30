@@ -252,7 +252,7 @@ class FoundationEnumerationTests(unittest.TestCase):
         P = PolynomialRing(GF(7), 'a,b,c,d')
         operator = matrix(GF(7), 4, 4, {(0, 1): 1, (1, 2): 1, (2, 3): 1})
         return code.BorderApolarity((P.gen(3), (4,),
-                                     matrix(ZZ, [[-3, -1, 1, 3]]), [-operator.T]))
+                                     matrix(ZZ, [[-6, -4, -2, 0]]), [-operator.T]))
 
     def test_bilinear_zero_core_exhausts_all_31_planes(self):
         self.compare(self.bilinear_problem(), 2, ((1, 1),), ((2, 1), (1, 2)), [], 31)
