@@ -9,6 +9,8 @@ Both variants use the same adapter and cut settings. ``reuse=False`` disables
 the assignment/conflict caches and deferred bound synchronization. Each run
 builds a fresh tensor problem; only native compilation and solver startup are
 warmed. Candidate counts and canonical component signatures must agree.
+Both use conflict_policy='cache' to isolate the original bounded caches;
+benchmark_conflicts.py separately measures persistent probe learning.
 
 An eager pair must also make the same outer feasibility queries. Lazy cut
 discovery can depend on which feasible incumbent is reused, so its query
@@ -67,6 +69,7 @@ def measured_adapter(base, reuse, metrics, solver_statistics, trace):
                 kwargs['statistics'] = instance_statistics
             solver_statistics.append(instance_statistics)
             kwargs['reuse'] = reuse
+            kwargs['conflict_policy'] = 'cache'
             start = perf_counter()
             try:
                 super().__init__(*args, **kwargs)

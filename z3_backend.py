@@ -25,6 +25,9 @@ class Z3BinaryProgram:
             self.lower[key] = int(lp.get_min(lp[key]))
             self.upper[key] = int(lp.get_max(lp[key]))
         self.solver = z3.Solver()
+        self.statistics = dict(probe_calls=0, probe_unsat=0,
+                               nogoods_learned=0, nogood_literals=0)
+        self._nogoods = set()
         # Auxiliary dimensions live in a separate MIP variable family. Keep
         # them out of the pivot interface, but include every column exactly.
         for index in range(backend.ncols()):
@@ -93,6 +96,41 @@ class Z3BinaryProgram:
             type(self).unsat_checks += 1
             return False
         return True
+
+    def probe_ones(self, keys):
+        """Test temporary one-fixings and retain a globally valid core clause.
+
+        The core includes any required current-context literals, not just the
+        requested temporary ones. Negating the entire core therefore remains
+        valid after arbitrary bound relaxation and backtracking. No clause is
+        learned from an unknown result or an exception.
+        """
+        keys = tuple(dict.fromkeys(keys))
+        for key in keys:
+            if key not in self.variables:
+                raise KeyError(key)
+        previous = {key: self.lower[key] for key in keys}
+        self.statistics['probe_calls'] += 1
+        try:
+            for key in keys:
+                self.lower[key] = 1
+            if self.feasible():
+                return True
+            self.statistics['probe_unsat'] += 1
+            core = tuple(self.solver.unsat_core())
+            spec = frozenset(literal.sexpr() for literal in core)
+            if spec not in self._nogoods:
+                clause = z3.simplify(z3.Or([z3.Not(literal) for literal in core]))
+                # Opposite bound literals have a tautological negated core.
+                # An empty core instead gives False: the base is infeasible.
+                if not z3.is_true(clause):
+                    self.solver.add(clause)
+                    self._nogoods.add(spec)
+                    self.statistics['nogoods_learned'] += 1
+                    self.statistics['nogood_literals'] += len(spec)
+            return False
+        finally:
+            self.lower.update(previous)
 
     def extend(self):
         if self.feasible():

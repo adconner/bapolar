@@ -1,0 +1,173 @@
+Learning from fixed-point feasibility probes
+2026-10-30
+
+Problem and scope
+
+An infeasible ordinary DFS child is immediately abandoned. Its complete
+fixing set usually cannot help a later sibling, which reverses one of its
+literals. The algebraic fixed point additionally makes temporary probes:
+if one parameter coefficient is nonzero, several leading pivots must all
+be present. These are off-tree queries. Their conflicts can be encountered
+again or help SCIP propagate later partial assignments.
+
+Both ordinary leading terms and square-test leading terms now use the same
+probe_ones(keys) operation. It restores logical bounds in a finally block.
+Only definite infeasibility of the discrete model produces a learned clause.
+Algebraic chart rejection, a failed cached witness, a resource limit, or a
+callback failure does not produce one. This extends the implementation to
+frozen cores and square pivots without changing either ideal condition.
+
+Soundness
+
+Let B be the fixed discrete constraints, variable types, auxiliary bounds,
+and any globally valid lazy cuts. Every mutable pivot bound is an assumption,
+including bounds fixed in the input model. If B together with x_i=1 for
+i in O and x_j=0 for j in Z is infeasible, then B entails
+
+  sum_{i in O} x_i - sum_{j in Z} x_j <= |O|-1.
+
+We retain ALL required assumptions. For example x<=y, branch y=0, probe x=1
+justifies x-y<=0; learning x<=0 would incorrectly exclude x=y=1 after
+backtracking. Opposite literals in a single conflict give a tautology and
+are skipped. An empty proved conflict gives the valid constraint 0<=-1.
+
+SCIP constraints are stored in a separate append-only no-good pool. Short
+clauses are added to the original problem before the next native solve;
+longer clauses are reused through exact bitmask containment checks. Transform
+resets do not discard either form. Lazy clones share both global pools, but
+not solutions or temporary bounds. Witnesses check the new suffix of both
+pools before reuse.
+Native SCIP cuts are not exported: they can depend on temporary global bounds.
+Outer pivot bounds are not propagated from clauses; DFS must still construct
+the polynomial row for each selected pivot.
+
+Low-level controls and minimization
+
+The public backend option remains z3 / scip_eager / scip_lazy. SCIP's adapters
+have audit controls conflict_policy, conflict_budget, and conflict_row_limit:
+
+  none       SAT witness reuse, without the ordinary UNSAT cache or learning
+  cache      bounded cache of complete infeasible fixing sets (old behavior)
+  probe      cache plus persistent clauses from failed probes (default)
+  minimize   probe plus bounded chunk deletion on its conflicts
+
+conflict_row_limit defaults to 32: only conflicts with at most 32 literals
+are installed as native linear rows. None installs every row; zero installs
+only a proved empty conflict. All conflicts, regardless of length, remain in
+the persistent bitmask pool. This is a performance heuristic, not a restriction
+on the validity or availability of learned explanations. Installing every
+complete probe conflict introduced large dense rows and materially slowed
+the determinant workload; conflict-unlimited-results.json preserves that
+deliberately stopped negative experiment, including its original source hashes.
+
+For a new conflict, the minimizer first tries discarding the ambient branch
+assumptions. It then tries deleting the probe literals and splits failed
+blocks. A deletion is
+accepted only after a definitely infeasible query under the weaker fixing
+set. Previously proved contained conflicts can be reused. The default budget
+is eight additional feasibility queries per conflict; a query can require
+several native solves in lazy mode. Reaching the budget keeps a valid core,
+without claiming that it is inclusion-minimal. Errors propagate after bounds
+are restored, rather than being interpreted as a minimization result.
+
+Z3 already checks all mutable bounds as assumptions. probe_ones obtains its
+native unsat_core immediately after a failed check, negates that complete
+core, and retains the resulting clause. This requires no extra solver checks.
+
+Why not native SCIP IIS?
+
+The installed PySCIPOpt 6.3.0/SCIP 10.0.3 exposes generateIIS/getIIS, but this
+is a separate iterative infeasibility-finder, not an assumptions-core result
+saved by optimize(). The greedy IIS finder skips deletion of binary bounds.
+Resetting ALL mutable pivot bounds and encoding them as named constraints
+permits extraction, but then IIS also spends work trying to shrink base rows.
+On the first five-literal failed M333 query, a 0.5-second IIS run retained all
+five assumptions and did not prove irreducibility; five direct bound-deletion
+checks took about 0.08 seconds and reduced it to one. These were exploratory
+probes, not end-to-end benchmark timings. The production implementation uses
+explicit bounded assumption deletion instead of IIS.
+
+Reproduction and validation
+
+  nix develop --command sage -python audit/benchmark_conflicts.py \
+    --case M333 --case det3 --backend scip_eager --backend scip_lazy \
+    --strength default --repeats 2 --output audit/conflict-results.json
+
+The benchmark isolates conflict policies with SAT witness reuse enabled in
+all cases. It records native solves, minimization queries and time, literal
+counts, learned-clause hits, hits beyond the original query context, canonical
+ideal-component signatures, and source hashes. Nested minimization work is
+excluded from the outer query trace but included in all native-solve costs.
+Learned-clause hit counters include minimization queries as well as outer
+queries; they must not all be attributed to saved outer search work.
+Candidate signatures must agree across policies. Lazy flag-cut discovery can
+depend on incumbent choices, so lazy outer traces are reported separately.
+
+Regression tests compare arbitrary subsequent bound changes to independent
+exhaustive Boolean assignments with actual integer/real auxiliary liftings.
+They cover required negative and initially fixed assumptions, contradictory
+versus empty explanations, unknown statuses and callback/minimizer failures,
+shared lazy pools, and restoration without leaking native trial bounds.
+
+Measured results
+
+conflict-results.json contains 32 sequential end-to-end runs in the pinned
+environment (Sage 10.9, SCIP 10.0.3, PySCIPOpt 6.3.0), two repetitions per
+policy/case/backend. All canonical ideal-component signatures agree across
+backends and policies; outer query traces agree across policies for each
+backend separately. M333 retains eight ideals and det3 four in the first
+component search, with (210)/(120) checks; these timings do not include the
+subsequent joint (111) test. Source hashes agree before and after the runs.
+
+Median seconds, with total native solves in parentheses (Min1/Min8 are
+minimization query budgets, enabled only in those experimental variants):
+
+Case   Backend       Old cache       Probe learning       Min1             Min8
+M333   scip_eager     4.767 (66)       4.734 (66)         4.798 (67)       4.980 (83)
+M333   scip_lazy      8.481 (66)       8.470 (66)         8.558 (66)       9.010 (75)
+det3   scip_eager    13.893 (737)     13.999 (737)       15.455 (737)     17.095 (837)
+det3   scip_lazy     24.579 (76)      24.485 (76)        25.671 (78)      37.497 (97)
+
+conflict-budget1-results.json contains the eight extra single-query-budget
+runs, with the same source hashes. Their signatures and outer query traces
+also agree with the corresponding backend in the main benchmark. This budget
+produces no generalized or cross-branch conflict hits in these cases and does
+not improve runtime.
+
+  nix develop --command sage -python audit/benchmark_conflicts.py \
+    --case M333 --case det3 --backend scip_eager --backend scip_lazy \
+    --strength default --policy minimize --conflict-budget 1 --repeats 2 \
+    --output audit/conflict-budget1-results.json
+
+Persistent full conflicts add no extra native solves and have essentially
+baseline timing on these cases. All learned clauses in these paper-case
+runs exceed the native-row limit, so they remain bitmask implications.
+This is not evidence of a speedup: the ordinary cache already answers the
+repeated failed queries here. The frozen-core smoke and exact regressions
+also exercise short clauses installed as native rows.
+
+Minimization finds genuinely broader explanations: a regression reuses one
+after reversing an irrelevant branch fixing, and benchmark hit counters also
+record conflicts beyond their original contexts. Its extra solves outweigh
+that benefit here. For example eager det3 needs 548 outer native solves plus
+289 minimization solves, versus 737 total without minimization. The eight-query
+budget does not generally yield inclusion-minimal conflicts. Less constrained
+trial models can be harder than ordinary branch models, particularly in lazy
+mode; a small query budget is not necessarily a small time cost.
+
+The initial unlimited-row experiment made the first eager det3 probe run
+take 20.369s: 215 clauses introduced 169093 total literal occurrences, and
+native solve time rose from about 2.80s to 8.60s. The row limit removes that
+penalty while retaining every conflict in the bitmask pool. The unlimited
+minimization results additionally predate the skip-already-known-core change;
+their full improvement must not be attributed solely to the row limit.
+
+Decision: enable persistent probe learning by default, install only short
+native clauses, and leave additional SCIP minimization disabled by default.
+These measurements do not rule out a benefit on other search workloads.
+
+Final validation: nix flake check -L passed, including all 185 regression
+tests, the interactive empty-search check for each public backend, and the
+design.pdf build. The 40 final benchmark runs preserve canonical candidates
+and each backend's outer query trace across policies; both source manifests
+also match the final implementation files. git diff --check passed.

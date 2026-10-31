@@ -1,6 +1,11 @@
 SCIP reuse across weak-border-apolarity branches
 2026-10-30
 
+Historical measurement: the bounded-cache implementation described below
+predates persistent fixed-point probe clauses. CONFLICT_LEARNING.txt records
+that extension and its separate ablation. benchmark_incremental.py explicitly
+selects conflict_policy='cache' to keep this comparison isolated.
+
 Implementation
 
 Both public SCIP backends now use scip_incremental.BinaryReuse. The eager

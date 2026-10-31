@@ -59,7 +59,7 @@ def collect_trace(case, strength, log_path):
 
     class TracingProgram(SCIPBinaryProgram):
         def __init__(self, lp):
-            super().__init__(lp)
+            super().__init__(lp, conflict_policy='cache')
             programs.append(lp)
 
         def feasible(self):

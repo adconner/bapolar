@@ -430,14 +430,10 @@ class BorderApolarity:
                                 leading_coefficient_by_monomial.setdefault(t,set()).add(m)
                     for t, ms in leading_coefficient_by_monomial.items():
                         ms = [m for m in ms if bp.get_min(m) == 0]
-                        for m in ms:
-                            bp.set_min(m,1)
-                        if not bp.feasible():
+                        if not bp.probe_ones(ms):
                             J += t
                             newrel = True
                             gb_needed = True
-                        for m in ms:
-                            bp.set_min(m,0)
                     if do_square_tests and len(square_tests) > 0:
                         print("SQUARE TESTS")
                         if gb_needed:
@@ -465,14 +461,10 @@ class BorderApolarity:
                                     leading_coefficient_by_monomial.setdefault(t,set()).add(m)
                         for t, ms in leading_coefficient_by_monomial.items():
                             ms = [m for m in ms if bp.get_min((m,2)) == 0]
-                            for m in ms:
-                                bp.set_min((m,2),1)
-                            if not bp.feasible():
+                            if not bp.probe_ones((m,2) for m in ms):
                                 J += t
                                 newrel = True
                                 gb_needed = True
-                            for m in ms:
-                                bp.set_min((m,2),0)
 
                 J,_,yi = self.quick_simplify((J,[J.ring().one()],yi),0 if simplify_existing else xiorig)
                 yield (J,yi)

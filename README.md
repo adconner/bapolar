@@ -137,11 +137,19 @@ raise an error.
 
 Both SCIP modes automatically reuse feasible assignments and infeasible sets
 of branch fixings across backtracking. Bound changes reach the native model
-only when another solve is needed. Lazy mode also checks retained assignments
-against newly learned cuts. The adapters keep at most 128 assignments and
-128 infeasible fixing sets per model; eviction only causes extra solves.
+only when another solve is needed. Failed temporary pivot-group probes in
+the algebraic fixed point also produce persistent constraints forbidding the
+infeasible conjunction of fixings. These constraints include any required
+branch context and remain valid after backtracking. Lazy clones share them.
+Short clauses also enter SCIP's model; longer clauses stay in the bitmask
+conflict pool to avoid the cost of dense linear rows.
+Retained assignments are checked against newly learned cuts. The adapters
+keep at most 128 assignments and 128 ordinary infeasible fixing sets per
+model; eviction only causes extra solves. Learned probe constraints persist.
+Z3 retains clauses from its native assumption cores after failed probes.
 `audit/benchmark_incremental.py` compares this reuse with the same adapters
-running without these caches.
+running without these caches; `audit/benchmark_conflicts.py` separately
+compares conflict learning and bounded conflict minimization.
 
 ## Checks
 

@@ -530,14 +530,41 @@ witness triggers another lookup or solve; it never establishes infeasibility.
 After a completed infeasible solve, the entire current set of pivot fixings
 is a reusable infeasible conjunction. It excludes any later query containing
 all those fixings, even after other fixings have been relaxed. Relaxing one
-of the recorded fixings invalidates that explanation for the query. No
-unsatisfiable-core minimization is performed, and neither solver errors nor
-inconclusive statuses enter this cache. The copied base problem is immutable;
-a shared lazy cut pool is append-only and contains globally valid cuts.
+of the recorded fixings invalidates that explanation for the query. Neither
+solver errors nor inconclusive statuses enter this cache. The copied base
+problem is immutable; a shared lazy cut pool is append-only and contains
+globally valid cuts.
 
-The default caches hold at most 128 witnesses and 128 infeasible conjunctions.
-Eviction affects speed only. Bound setters first update Python state. Only
-when a new native solve is required does the adapter discard the previous
+The temporary pivot-group probes in the algebraic fixed point also learn
+persistent linear constraints. Let $O$ and $Z$ be the pivots fixed to one
+and zero in a proved infeasible query. Every feasible pattern satisfies
+\[
+ \sum_{i\in O} x_i-\sum_{j\in Z}x_j\leq |O|-1.
+\]
+This constraint includes the required branch context, including pivot bounds
+already fixed in the input model. Dropping that context without checking it
+would be unsound. Contradictory assumptions give only a tautology; an empty
+infeasible conjunction certifies that the base discrete problem is infeasible.
+All these constraints persist as bitmask conflicts shared by lazy clones.
+Short clauses, by default at most 32 literals, also enter the original SCIP
+problem and survive transformation resets. Longer clauses remain in the
+bitmask pool: installing hundreds of dense rows can outweigh their propagation
+benefit. This size threshold affects performance only. Witnesses are checked
+against each new constraint before reuse. The clauses do not set the outer
+chart's pivot bounds.
+
+The low-level adapters also provide an experimental bounded minimizer for
+new conflicts. It tries deleting blocks of assumptions, beginning with the ambient branch
+fixings, and accepts a smaller conjunction only after a definite infeasible
+answer. Its query budget limits work, not correctness; exhaustion leaves a
+valid, potentially nonminimal conjunction. All logical bounds are restored
+even if a probe or minimization solve raises. Z3 obtains an assumption core
+directly from a completed infeasible check and retains its negated clause.
+
+The default caches hold at most 128 witnesses and 128 ordinary infeasible
+conjunctions; learned probe constraints persist separately in an append-only
+pool. Eviction affects speed only. Bound setters first update Python state.
+Only when a new native solve is required does the adapter discard the previous
 transformation, persist new lazy cuts, and synchronize the accumulated bound
 changes, applying relaxations before tightenings. Thus a cache hit avoids
 both optimization and transformation reset. Returned pivot assignments come

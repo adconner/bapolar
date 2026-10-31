@@ -137,7 +137,9 @@ class LazyBinaryProgram(BinaryReuse):
     Base constraints and auxiliary bounds remain fixed after construction.
     """
     def __init__(self, lp, separator, statistics=None, *, use_callback=True,
-                 cut_pool=None, reuse=True, cache_size=128, _pivot_names=None):
+                 cut_pool=None, reuse=True, cache_size=128, _pivot_names=None,
+                 conflict_policy='probe', conflict_budget=8, conflict_row_limit=32,
+                 _nogood_pool=None):
         self.lp, self.model, self.variables = copy_binary_model(lp, pivot_names=_pivot_names)
         # Keep an owned *plain* snapshot, independent of caller mutations and
         # safe to copy without a Python constraint handler. Preserve its pivot
@@ -156,7 +158,9 @@ class LazyBinaryProgram(BinaryReuse):
         self.has_solution = False
         self._last_feasible = None
         self._checked_cut_count = 0
-        self._init_reuse(reuse, cache_size)
+        self._init_reuse(reuse, cache_size, conflict_policy=conflict_policy,
+                         conflict_budget=conflict_budget, conflict_row_limit=conflict_row_limit,
+                         nogood_pool=_nogood_pool)
         self.handler = None
         if self.use_callback:
             self.handler = _FlagHandler(self)
@@ -307,26 +311,30 @@ class LazyBinaryProgram(BinaryReuse):
                 self._add_linear_cut(coefficients, rhs)
                 self._installed.add(spec)
                 self._count('cuts_persisted')
+        self._persist_nogoods()
 
     def _valid_witness(self, witness):
-        bits, _, checked = witness
-        if self._known_violation(bits, checked) is not None:
+        if not super()._valid_witness(witness):
             return False
-        witness[2] = len(self.cut_pool)
+        if self._known_violation(witness.bits, witness.cut_count) is not None:
+            return False
+        witness.cut_count = len(self.cut_pool)
         return True
 
     def _remember_solution(self, bits):
         super()._remember_solution(bits)
         if self.reuse:
-            self._witnesses[bits][2] = len(self.cut_pool)
+            self._witnesses[bits].cut_count = len(self.cut_pool)
 
     def feasible(self):
         self._raise_error()
         answer = self._cached_answer()
         if answer is not None:
             return answer
-        if not self._dirty and self.has_solution and self._last_feasible is not None:
+        if (not self._dirty and self.has_solution and self._last_feasible is not None
+                and self._processed_nogood_count == len(self._nogood_pool)):
             if not self._last_feasible:
+                self._last_conflict = self._ones, self._zeros
                 self._count('reused_solves')
                 return False
             if len(self.cut_pool) == self._checked_cut_count:
@@ -383,7 +391,11 @@ class LazyBinaryProgram(BinaryReuse):
         result = type(self)(self._base_lp, self.separator, statistics,
                             use_callback=self.use_callback, cut_pool=self.cut_pool,
                             reuse=self.reuse, cache_size=self._cache_size,
-                            _pivot_names=self._pivot_names)
+                            _pivot_names=self._pivot_names,
+                            conflict_policy=self.conflict_policy,
+                            conflict_budget=self.conflict_budget,
+                            conflict_row_limit=self.conflict_row_limit,
+                            _nogood_pool=self._nogood_pool)
         for key in self.variables:
             result.set_min(key, self.get_min(key))
             result.set_max(key, self.get_max(key))
