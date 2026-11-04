@@ -1,0 +1,284 @@
+Ideal-only algebraic state and exact parameter-ring arity
+2026-11-04
+========================================================
+
+Motivation
+----------
+
+The algebraic search previously carried (J, xi): an ideal together with an
+active-parameter counter. Its cached polynomial rings rounded parameter
+capacity up to powers of two. Consequently the ideal's ambient ring and the
+counter described different numbers of coordinates, and helpers had to carry
+both through substitution, joins, squares, serialization, and recursion.
+
+The new state is the ideal J alone. For n physical variables, a valid family
+ring has the ordered variables
+
+  y_1, ..., y_n, t_0, ..., t_(p-1),
+
+and ba.num_params(J) is J.ring().ngens() - n. ba.get_ring(p) constructs exactly
+p parameter coordinates and caches that exact ring. There is no larger
+capacity ring with an independently stored active count.
+
+Coordinate count is not geometric dimension
+-------------------------------------------
+
+Every parameter coordinate in the ring is counted, including coordinates
+absent from all generators. The count must not be inferred from the variables
+occurring in J. For example, J=(t_0^2) in a ring with parameters t_0,t_1 has
+two coordinates. Its parameter base is Spec(F[t_0,t_1]/(t_0^2)), of dimension
+one, and is nonreduced. family_dimension(J) concerns that parameter locus;
+neither count is necessarily the dimension of the set of distinct ideals.
+
+Pure parameter equations remain generators of J. They describe the base over
+which the physical ideal varies. In particular, no fraction-field conversion
+may make a nonzero parameter polynomial into a unit: doing so would discard
+special fibers. The family (t_0*y_1) must retain its zero fiber t_0=0, and a
+relation such as t_0^2=0 must not be replaced by the scalar equation 1=0.
+
+Explicit simplification can remove redundant private coordinates or eliminate
+coordinates using polynomial relations. This can change the parameterization
+and its dimension while preserving the represented fiber ideals. It does
+not license deleting pure parameter equations or imposing that a parameter
+coefficient be nonzero.
+
+Shared inputs and independent new coordinates
+--------------------------------------------
+
+When several components are searched over the same incoming family, the
+number c of shared input coordinates is captured before the searches begin.
+It is a property of their common base, not a second active count attached to
+each current ideal. Simplification must preserve those first c coordinates
+when the caller requests preservation of shared inputs, even when a
+coordinate is unused by one component.
+
+sum_ideals(Js, common_params=c) identifies those prefixes and gives each
+input's remaining coordinates independent names. For input arities p_i, the
+result has arity
+
+  c + sum_i (p_i - c).
+
+For example, two components over an incoming coordinate u may each introduce
+a local coordinate named t_1. Their joined ring has coordinates u,v,w, not
+just u,t_1. Any equations on u remain shared; the independent new choices
+must not accidentally be identified. Conversely, dropping an unused u from
+one component would destroy the common-coordinate convention.
+
+The starti argument of quick_simplify protects a shared prefix. It is separate
+from num_params(J), which always describes the actual current ring. Only
+unprotected coordinates may be compacted or removed.
+
+Intentional API changes
+-----------------------
+
+The old tuple representation is removed rather than supported in parallel.
+
+  Old                                      New
+  ---------------------------------------  ----------------------------------
+  search(..., Jxi=(J, xi))                  search(..., J=J)
+  for J, xi in search(...)                 for J in search(...)
+  explicit xi                              ba.num_params(J)
+  ba.get_ring(p), possibly extra capacity   ba.get_ring(p), exactly p coordinates
+  JxiDat(ba, (J, xi))                       IdealFamily(ba, J)
+  ba.get_param_ideal(J, xi)                 ba.get_param_ideal(J)
+  ba.family_dimension(J, xi)                ba.family_dimension(J)
+  ba.sum_ideals(Jxis, xi_common=c)          ba.sum_ideals(Js, common_params=c)
+  ba.quick_simplify((J, S, xi), starti)      ba.quick_simplify((J, S), starti)
+  square(ba, (J, xi), degrees)              square(ba, J, degrees)
+  read_JS(ba, path) -> (J, S, xi)           read_JS(ba, path) -> (J, S)
+
+The search entry points include get_ideals_for_tm, search_by_sequence,
+full_search, and full_search_by_deg. Family-dependent leading-ideal,
+codimension, and related helpers likewise take J directly. JDat remains the
+validated parameter-free frozen quotient; IdealFamily describes a working
+family and has no xi field. The auxiliary polynomial list S is still
+transported by quick_simplify and read_JS; it is not a parameter counter.
+
+write_JS now writes a '# bapolar-ring: ' header followed by a JSON list of the
+full variable names. read_JS reconstructs the exact arity through ba and maps
+the saved names positionally. This preserves even parameters absent from both
+J and S. Legacy headerless files remain readable by inferring the largest
+occurring t-index, as before; that old format cannot recover coordinates it
+never recorded.
+
+Review also found and fixed an existing quick_simplify helper error. With
+J=(t_0-1, t_1*y_1^2) and S=[t_1], eliminating t_0 and renaming t_1 to the new
+t_0 must give J'=(t_0*y_1^2) and S'=[1,t_0]. The old code renamed S first,
+then reduced it against the old relation t_0-1, incorrectly replacing its
+free coordinate by one. It now reduces before applying the renaming. The
+main search supplies S=[1], so this helper bug did not affect its unit-list
+path or the earlier paper replay.
+
+Correctness and validation
+--------------------------
+
+The intended mathematical search is unchanged: exact rings replace redundant
+state metadata, and every admissible extension must remain represented. The
+particularly relevant regression cases are:
+
+* Exact arities at non-power-of-two coordinate counts, and ring caching.
+* Parameters absent from generators, and their distinction from locus dimension.
+* Zero specializations and nonreduced pure-parameter bases.
+* Protected incoming prefixes through simplification and independent joins.
+* Ordinary and square searches with both zero and nonmonomial frozen cores.
+* Ideal-only input/output APIs and serialization of unused coordinates.
+* The independent finite-field family references and the characteristic-zero
+  paper replay, rather than merely matching parameter-variable names.
+
+Read-only production review checked the ring-allocation and chart-growth
+changes, shared-prefix capture, family joins, simplification, and serializer.
+An AST check found no remaining production calls that pass old family tuples
+to ideal-only helpers. A Sage smoke check passed the README arity/dimension
+example, exact-ring caching, corrected S transport, and ideal-addition
+aliasing: adding to a local ideal creates a new ideal without mutating the
+caller's object.
+
+The final isolated nix flake check passes all 196 regression tests, the
+interactive Sage smoke for all three public backends, and the design PDF
+build. Its log is /tmp/bapolar-parameter-state-flake-check.log. The eleven
+focused cases in
+tests/test_ideal_families.py cover exact arities and caching, unused inherited
+coordinates, independent fresh tails, shared parameter equations, zero fibers,
+serialization with unused and S-only coordinates, positional saved-name
+mapping, legacy files, corrected S transport, and the ideal-only normal-basis
+and tangent/Hom helper interfaces. The first full run caught a remaining
+tuple argument in JDat.get_core_square; that call was corrected before the
+clean full-suite run.
+
+An additional focused regression preserves the nonreduced three-coordinate
+base J=(t_0^2,t_0*y_1) through quick_simplify(starti=3): its parameter ideal
+contains t_0^2 but not t_0, the unused protected coordinates remain present,
+and its geometric zero fiber is retained. Both its targeted check and the
+final isolated suite pass.
+
+Independent small-family comparisons also match the old representation:
+the nonmonomial-core square case has four charts representing all 40 lines
+of P^3(F_3), and the shared-prefix join/staged case represents all 27 tested
+F_3 parameter fibers. These check the requested finite degrees and zero
+specializations. They do not assert a full point-ideal Hilbert function or
+smoothability.
+
+No timing conclusion follows just from removing the counter: exact arity can
+create more distinct rings than the old capacity rounding. Comparisons must
+check mathematical outcomes and use the same workloads and dependencies.
+
+Measured search comparison
+--------------------------
+
+The baseline is commit 12c31b0b40fa6cfc4b1eccc9cff6f45b2467cdca, archived into
+the immutable directory /tmp/bapolar-xi-baseline-2gly3mv0 for measurement.
+benchmark_parameter_state.py runs each source tree in a separate process in
+the same pinned Nix environment, with the same instrumentation. Each run
+constructs a fresh problem. Native compilation is warmed; measured time
+includes setup and search, but excludes canonical-signature computation.
+
+The evidence is in:
+
+  audit/parameter-state-padded-results.json
+  audit/parameter-state-exact-results.json
+  audit/parameter-state-comparison.json
+
+Each source block contains 16 runs: four cases, two SCIP backends, and two
+repetitions. All 16 old/new pairs (32 runs total) agree on full canonical
+signature dictionaries, family counts, parameter-count histograms, native
+solve counts, and every non-timing solver counter. The parameter-free paper
+cases retain eight M333 candidates and four det3 candidates. Both source
+and benchmark guards remain unchanged within each block; bapolar.py is the
+only differing production source between the blocks.
+The paper workloads enumerate (110) with (210)/(120) checks; these timings
+do not include the later joint (111) exclusions.
+
+Median seconds over two runs:
+
+  Case                    Backend       Padded tuple   Exact ideal
+  ----------------------  ------------  ------------   -----------
+  M333, r=16              scip_eager        4.893          4.645
+  M333, r=16              scip_lazy         8.816          8.522
+  det3, r=16              scip_eager       14.092         13.506
+  det3, r=16              scip_lazy        25.554         24.475
+  Nonmonomial core/square scip_eager        0.1372         0.1358
+  Nonmonomial core/square scip_lazy         0.0705         0.0690
+  Shared-prefix stage     scip_eager        0.00746        0.00708
+  Shared-prefix stage     scip_lazy         0.00433        0.00409
+
+The complete padded block preceded the exact block; the blocks were not
+interleaved. With only two repetitions and possible timing drift, the modest
+differences do not establish a speedup. In particular, millisecond cases are
+sensitive to order and cache effects. These runs show no measured search
+regression on these workloads, with unchanged combinatorial work.
+
+The small families expose the representation difference directly: their
+three-coordinate outputs formerly lived in rings with four parameter slots;
+they now have exactly three. The number of get_ring calls and the number of
+liftR calls and parent changes are identical in these main cases. Those are
+call/arity metrics, not physical allocation or memory measurements: Sage can
+intern polynomial rings. Most tested state arities are at most three, so
+these cases alone do not quantify the benefit formerly obtained by reusing
+spare capacity while growing from three to four coordinates. A separate
+controlled growth measurement addresses that question.
+
+Reproduction from a checkout containing the benchmark:
+
+  bapolar_baseline=$(mktemp -d /tmp/bapolar-parameter-baseline.XXXXXX)
+  git archive 12c31b0b40fa6cfc4b1eccc9cff6f45b2467cdca |
+    tar -x -C "$bapolar_baseline"
+  nix develop --command sage -python audit/benchmark_parameter_state.py \
+    --source "$bapolar_baseline" --label padded --repeats 2 \
+    --output /tmp/parameter-state-padded-results.json
+  nix develop --command sage -python audit/benchmark_parameter_state.py \
+    --source "$PWD" --label exact --repeats 2 \
+    --output /tmp/parameter-state-exact-results.json
+
+Controlled growth measurement
+-----------------------------
+
+benchmark_parameter_growth.py isolates the spare-capacity tradeoff. It uses
+the actual get_ring and liftR helpers while adjoining one parameter and one
+independent monic quadratic row per step in eight physical variables. Each
+row is head_i+t_i*tail in Ann(x_7^2). Rings and maps are warmed before timing.
+There are 100 paired repetitions at each of 16 and 32 growth steps, with the
+padded/exact order reversed on alternate repetitions: 400 measured builds.
+No standard-basis, raising, feasibility, or square computation is timed.
+
+audit/parameter-growth-results.json records the following medians per build:
+
+  Steps  Padded ms  Exact ms  Exact/padded  Ring calls    Old generators embedded
+  -----  ---------  --------  ------------  ------------  -----------------------
+    16      0.461     1.405       3.05x       5 -> 16          15 -> 120
+    32      0.927     5.035       5.43x       6 -> 32          31 -> 496
+
+Exact arity forces a parent change on every single-coordinate growth step.
+For this construction it re-embeds n(n-1)/2 old generators, whereas padded
+power-of-two growth re-embeds only n-1 when n is a power of two. This is a
+real isolated embedding-cost regression: about four additional milliseconds
+for the 32-step build. The totals across its 100 repetitions are 0.0975s
+padded versus 0.5152s exact. It must not be dismissed merely because the main
+search comparisons above did not show a slowdown.
+
+These are warmed helper and embedding costs, not cold ring-allocation counts
+or a prediction of end-to-end search time. Real searches can add several
+coordinates in one step and perform substantial polynomial and solver work.
+The main benchmarks and this growth experiment measure different effects;
+together they support the simpler state representation while making its
+parameter-heavy growth cost explicit.
+
+Outside the timed region, normalized generators agree at every warm-up stage
+and at the end of every measured repetition. The source, benchmark, and
+shared-helper hash guards all pass. Thus the slower builds produce the same
+polynomial ideals; the difference is representation and embedding work.
+
+Using the baseline archive prepared above:
+
+  nix develop --command sage -python audit/benchmark_parameter_growth.py \
+    --padded-source "$bapolar_baseline" --exact-source "$PWD" \
+    --steps 16 --steps 32 --repeats 100 \
+    --output /tmp/parameter-growth-results.json
+
+Historical evidence
+-------------------
+
+Earlier audit notes and JSON manifests describe their recorded revisions,
+including tuple outputs, explicit xi counters, and larger capacity rings.
+They remain historical evidence. Current entry points and the parameter-state
+contract are described here, in README.md, and in design.tex; historical files
+are not rewritten to suggest that they used this representation.

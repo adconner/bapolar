@@ -40,10 +40,10 @@ class LazySearchTests(unittest.TestCase):
                 with self.subTest(case=index, strategy=strategy):
                     with contextlib.redirect_stdout(io.StringIO()):
                         families = list(search_with_strategy(
-                            problem,rank,searched,checks,strategy,Jxi=(K, 0),mod=mod))
+                            problem,rank,searched,checks,strategy,J=K,mod=mod))
                     actual, zero_fibers = oracle.specialize_search(families)
                     self.assertEqual(actual, expected)
-                    if any(xi for _, xi in families):
+                    if any(problem.num_params(J) for J in families):
                         self.assertGreater(zero_fibers, 0)
 
     def test_zero_node_budget_preserves_the_algebraic_search(self):

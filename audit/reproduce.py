@@ -23,8 +23,8 @@ from audit.exact import ExactBinaryProgram
 
 
 def component_basis(problem, candidate):
-    J, xi = candidate
-    if xi:
+    J = candidate
+    if problem.num_params(J):
         raise RuntimeError('candidate has parameters; it needs a family rank test')
     a, b, c = problem.dims
     rows = []

@@ -177,7 +177,7 @@ components grow through multiplication and raising.
 A supplied starting family must already represent physically multigraded,
 weight-homogeneous apolar ideals. The routine adjoins the core and takes
 raising closure, but those operations do not validate all these other
-conditions for an arbitrary \code{Jxi}. Frozen-core validation is a
+conditions for an arbitrary supplied \code{J}. Frozen-core validation is a
 separate, explicit check.
 
 In a searched degree the objective is an explicit component of dimension
@@ -628,19 +628,26 @@ redundancy checks with either feasibility solver.
 
 \subsection{The evolving family}
 
-The algebraic state is a pair \code{(J,xi)}, with
+The algebraic state is a single ideal
 \[
- J\subseteq\kk[y_1,\ldots,y_n,t_1,\ldots,t_\xi].
+ J\subseteq\kk[y_1,\ldots,y_n,t_1,\ldots,t_p],\qquad
+ p=\operatorname{ngens}(J.\operatorname{ring}())-n.
 \]
 The physical-variable block is greater than the parameter block in the
 monomial order. Parameters have physical degree and torus weight zero.
-Unused capacity in a cached polynomial ring is not part of the active
-parameter count $\xi$. Nor is $\xi$ the dimension of the parameter locus.
+The method \code{get_ring(p)} constructs exactly $p$ parameter coordinates,
+and \code{num_params(J)} derives their count from the ring arity. There is
+no separate active count or spare capacity in a larger cached ring.
+A parameter absent from all generators is still a coordinate of this
+description; inspecting which variables occur would not recover its arity.
 
 Pure parameter equations describe the base scheme
 \[
- P=J\cap\kk[t_1,\ldots,t_\xi],\qquad X=\operatorname{Spec}(\kk[t]/P).
+ P=J\cap\kk[t_1,\ldots,t_p],\qquad X=\operatorname{Spec}(\kk[t]/P).
 \]
+The number $p$ is not $\dim X$, nor the dimension of the set of distinct
+fiber ideals. For instance, $(t_1^2)$ in a ring with parameter coordinates
+$t_1,t_2$ has $p=2$ and a one-dimensional, nonreduced parameter base.
 For geometric points $a\in V(P)$, the fiber ideal is obtained by substituting
 $t=a$ into the generators. An inconsistent parameter locus gives an empty
 family. Parameter schemes are not required to be reduced or irreducible,
@@ -652,6 +659,16 @@ The separate object \code{JDat} contains only the frozen core. It caches
 quotient bases and maps that remain fixed while $J$ and its parameter
 equations change. This separation avoids reconstructing the same linear
 algebra at every recursion node.
+The working-family helper is \code{IdealFamily(ba,J)}; it likewise receives
+the ideal directly, without a stored parameter counter.
+
+Search entry points accept a starting family through \code{J=...} and yield
+ideals. The former \code{(J,xi)} input and output convention has been removed,
+including the old \code{JxiDat} helper. \code{get_param_ideal(J)} and
+\code{family_dimension(J)} use the family ring directly. This is an
+intentional public API change, not an alternate tuple representation.
+The migration details and validation record are in
+\code{audit/PARAMETER_STATE.txt}.
 
 \subsection{Choosing the next position}
 
@@ -1109,13 +1126,29 @@ the actual parameter families are then summed and tested jointly.
 An empty complement still selects a component: it must not be confused
 with absence of that component.
 
-\code{sum_ideals} retains the designated original parameters as common
-parameters and renames newly introduced ones independently. Independent
+\code{sum_ideals(Js,common_params=c)} retains the designated first $c$
+parameters as common coordinates and renames each input's remaining
+coordinates independently. If the input arities are $p_1,\ldots,p_q$, the
+sum's ring has
+\[
+ c+\sum_{i=1}^q(p_i-c)
+\]
+parameter coordinates. Independent
 choices are therefore made over the same original parameter base, rather
 than accidentally identifying their new coordinates. Coupled
 multiplication conditions must be checked after summing; passing the
 separate tests is not enough. The batch size controls memory and traversal,
 not a mathematical truncation of the candidate list.
+
+The shared-prefix length is captured from the incoming family before
+component searches start. It is independent of each output's current ring
+arity. Simplification must preserve that prefix, even if a shared coordinate
+is absent from a particular component's generators. The \code{starti}
+argument of \code{quick_simplify((J,S),starti)} protects those input
+coordinates while transporting $J$ and the auxiliary polynomial list $S$
+to a smaller ring. Removing redundant private coordinates can change the
+parameterization, but must preserve the represented fiber ideals and their
+parameter equations; it must not localize away a special fiber.
 
 \subsection{Global completion is a separate certificate}
 \label{sec:completion}
@@ -1233,7 +1266,8 @@ Source & Role\\
 \midrule
 \endhead
 \code{bapolar.py} & Core Python source. Contains
-\code{BorderApolarity}, \code{JDat}, the chart recursion, and stage assembly.\\
+\code{BorderApolarity}, \code{JDat}, \code{IdealFamily}, the chart recursion,
+and stage assembly.\\
 \code{tensors.py}, \code{symmetry.py} & Tensor examples, polarization,
 coordinate changes, and symmetry data.\\
 \code{quiver_ip.py} & Compatible flag bases and eager flag inequalities.\\

@@ -44,7 +44,7 @@ def run():
         started = perf_counter()
         result = original_square(ba, family, degrees)
         square_calls.append(dict(seconds=perf_counter()-started,
-            requested_degrees=degrees, input_generators=len(family[0].gens()),
+            requested_degrees=degrees, input_generators=len(family.gens()),
             output_generators=len(result.gens())))
         return result
 
@@ -66,7 +66,7 @@ def run():
                         square_tests=((1, 1, 2),), subspace_budget=0))
             seconds = perf_counter()-started
             expected = int(rank == 11)
-            if len(families) != expected or any(xi for _, xi in families):
+            if len(families) != expected or any(problem.num_params(J) for J in families):
                 raise AssertionError('unexpected public square-only outcome')
             record = dict(label=label, strategy=strategy, rank_for_square_bound=rank,
                 seconds=seconds, candidates=len(families), expected_candidates=expected,

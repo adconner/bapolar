@@ -117,27 +117,29 @@ class AlgebraAudit(unittest.TestCase):
         problem = self.simple_problem()
         a, b, c, d = problem.R0.gens()
         J = problem.R0.ideal([a+b, a], side='twosided')
-        self.assertEqual(problem.codimension_bounds((J, 0), 1)[0],
+        self.assertEqual(problem.codimension_bounds(J, 1)[0],
                          {(1, 0): [0, 0], (0, 1): [2, 2]})
 
-    def test_parameter_capacity_and_active_count(self):
+    def test_parameter_count_is_exact_ring_arity(self):
         problem = self.simple_problem()
-        R = problem.get_ring(3)  # storage has four parameters
+        R = problem.get_ring(3)
+        self.assertEqual(R.ngens(), problem.nvars+3)
         t = R.gens()[problem.nvarsx:]
         J = R.ideal([t[0]+t[1]], side='twosided')
-        self.assertEqual(problem.family_dimension(J, 3), 2)
+        self.assertEqual(problem.num_params(J), 3)
+        self.assertEqual(problem.family_dimension(J), 2)
 
     def test_parameter_degree_does_not_truncate_low_multidegree_relations(self):
         problem = self.simple_problem()
         R = problem.get_ring(1)
         a, b, t = R.gen(0), R.gen(1), R.gens()[-1]
         J = R.ideal([a*a*t**20+a*b, a*b*t**20+a*a], side='twosided')
-        candidates = list(problem.get_ideals_for_tm(2, ((2, 0),), Jxi=(J, 1)))
+        candidates = list(problem.get_ideals_for_tm(2, ((2, 0),), J=J))
         self.assertTrue(candidates)
-        for K, xi in candidates:
-            Kflat, _ = code.JxiDat(problem, (K, xi)).forget_xs()
+        for K in candidates:
+            Kflat, _ = code.IdealFamily(problem, K).forget_xs()
             self.assertEqual(Kflat.reduce(Kflat.ring().gens()[-1]**40-1), 0)
-            self.assertEqual(problem.family_dimension(K, xi), 0)
+            self.assertEqual(problem.family_dimension(K), 0)
 
     def test_mixed_degree_search_skips_products_already_in_fixed_ideal(self):
         R = PolynomialRing(QQ, 'a0,a1,a2')
@@ -151,10 +153,10 @@ class AlgebraAudit(unittest.TestCase):
         problem = code.BorderApolarity((R.gen(2), (3,), matrix(ZZ, 0, 3), []))
         S = problem.get_ring(1)
         a, b, c, t = S.gens()
-        candidates = list(problem.get_ideals_for_tm(2, (), ((2,),), Jxi=(S.ideal(t*a,t*b), 1)))
+        candidates = list(problem.get_ideals_for_tm(2, (), ((2,),), J=S.ideal(t*a,t*b)))
         self.assertEqual(len(candidates), 1)
-        J, xi = candidates[0]
-        self.assertEqual(xi, 0)
+        J = candidates[0]
+        self.assertEqual(problem.num_params(J), 0)
         self.assertTrue(J.is_zero())
 
     def test_lie_orbit_closes_under_derivations_without_inverting_parameters(self):
@@ -183,9 +185,9 @@ class AlgebraAudit(unittest.TestCase):
         self.assertTrue(problem.get_ring(3).is_commutative())
         self.assertEqual(problem.nvarsx, problem.nvars)
         a, b, c = problem.R0.gens()
-        candidates = list(problem.get_ideals_for_tm(1, ((1,),), Jxi=(problem.R0.ideal(b), 0)))
+        candidates = list(problem.get_ideals_for_tm(1, ((1,),), J=problem.R0.ideal(b)))
         self.assertEqual(len(candidates), 1)
-        J, xi = candidates[0]
+        J = candidates[0]
         self.assertEqual(J.reduce(a), 0)
         self.assertEqual(J.reduce(b), 0)
 
@@ -270,11 +272,11 @@ class AlgebraAudit(unittest.TestCase):
         problem = self.simple_problem()
         a, b, c, d = problem.R0.gens()
         J = problem.R0.ideal([a*c+a*d, c*c], side='twosided')
-        direct, _ = code.JxiDat(problem, (J, 0)).forget_xs()
-        computed, _ = code.JxiDat(problem, (code.square(problem, (J, 0)), 0)).forget_xs()
+        direct, _ = code.IdealFamily(problem, J).forget_xs()
+        computed, _ = code.IdealFamily(problem, code.square(problem, J)).forget_xs()
         self.assertEqual(computed, direct**2)
-        higher = code.square(problem, (J, 0), [(3, 3)])
-        higher, _ = code.JxiDat(problem, (higher, 0)).forget_xs()
+        higher = code.square(problem, J, [(3, 3)])
+        higher, _ = code.IdealFamily(problem, higher).forget_xs()
         for m in problem.all_monomials((3, 3), direct.ring()):
             self.assertEqual(higher.reduce(m), (direct**2).reduce(m))
 
@@ -309,7 +311,7 @@ class AlgebraAudit(unittest.TestCase):
         problem = self.simple_problem()
         R = problem.R0
         J = R.ideal([R.one(), R.gen(0)**5], side='twosided')
-        self.assertEqual(list(problem.get_ideals_for_tm(2, ((1, 1),), Jxi=(J, 0))), [])
+        self.assertEqual(list(problem.get_ideals_for_tm(2, ((1, 1),), J=J)), [])
 
     def test_individual_search_keeps_components_with_empty_complements(self):
         problem = self.simple_problem((2, 2, 2))
@@ -318,7 +320,7 @@ class AlgebraAudit(unittest.TestCase):
         self.assertTrue(candidates)
         for candidate in candidates:
             for tm in degrees:
-                self.assertEqual(len(code.JxiDat(problem, candidate).normal_basis_tm(tm)), 2)
+                self.assertEqual(len(code.IdealFamily(problem, candidate).normal_basis_tm(tm)), 2)
 
     def test_square_constraints_use_conjunctions(self):
         from sage.numerical.linear_functions import LinearFunction

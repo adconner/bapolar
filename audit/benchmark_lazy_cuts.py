@@ -56,8 +56,8 @@ def problem_case(name):
 def signatures(problem, families, searched):
     """Canonical actual QQ subspaces, checked independently of LP pivots."""
     answer = []
-    for J, xi in families:
-        if xi:
+    for J in families:
+        if problem.num_params(J):
             raise RuntimeError('benchmark signature requires parameter-free outputs')
         components = []
         for degree in searched:

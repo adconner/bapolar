@@ -119,7 +119,7 @@ class MultigradedBasisTests(unittest.TestCase):
         R = ba.get_ring(1)
         a, b, c, d, t = R.gens()
         I = R.ideal(a*c+t*b*d, a*d)
-        B = tuple(code.square(ba, (I, 1), ((2, 3),)).gens())
+        B = tuple(code.square(ba, I, ((2, 3),)).gens())
         full = tuple((I**2).groebner_basis(algorithm='libsingular:std'))
         for e in IntegerVectors(2, 2):
             for f in IntegerVectors(3, 2):

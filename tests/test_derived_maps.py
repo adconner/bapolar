@@ -129,10 +129,10 @@ class DerivedMapTests(unittest.TestCase):
         self.assertEqual(len(ordinary), 1)
         self.assertEqual(len(strengthened), 1)
         expected = problem.R0.ideal(z, u*u)
-        self.assertEqual(ordinary[0][0], expected)
-        self.assertEqual(strengthened[0][0], expected)
-        self.assertEqual(ordinary[0][1], 0)
-        self.assertEqual(strengthened[0][1], 0)
+        self.assertEqual(ordinary[0], expected)
+        self.assertEqual(strengthened[0], expected)
+        self.assertEqual(problem.num_params(ordinary[0]), 0)
+        self.assertEqual(problem.num_params(strengthened[0]), 0)
 
 
 if __name__ == '__main__':

@@ -125,12 +125,12 @@ def construct(problem):
             for candidate in problem.get_ideals_for_tm(
                     12, (degree,), checked, mod=core, subspace_budget=0):
                 seen += 1
-                if candidate[1] == 0:
+                if problem.num_params(candidate) == 0:
                     selected = candidate
                     break
         if selected is None:
             raise RuntimeError('no parameter-free pure quadratic completion found')
-        extra = [p for p in selected[0].gens() if p and problem.polynomial_tm(p) == degree]
+        extra = [p for p in selected.gens() if p and problem.polynomial_tm(p) == degree]
         component = Component(problem, degree)
         generators.extend(component.polynomial(row) for row in component.span(extra))
         search_statistics.append(dict(factor=label, candidate_families_seen=seen,

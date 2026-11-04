@@ -1,0 +1,3497 @@
+{
+  "inputs": {
+    "padded": {
+      "path": "audit/parameter-state-padded-results.json",
+      "sha256": "66b72b7afee8d345ff89c5c8b3ae6df6744ac98135327f408e02b05534c7cc65",
+      "source": "/tmp/bapolar-xi-baseline-2gly3mv0",
+      "source_sha256": {
+        "bapolar.py": "cdf18810fdd934a0fb5bdae4ef294f38672fe7040977365baee051e896da14c3",
+        "misc.py": "0032a532a674ba5f5b48551231cc5d507e0acda60bb1eaf3f8c27724f05d1df6",
+        "symmetry.py": "f2db3e49193eef2ccf55f4ee34d15c0fe3e3eba646b38346c6b2c6c810d4c2a9",
+        "hyperplane.py": "9e946fb832fec3b08a79ae1e520e3f4136a92b353e6a5a8c6c18bf19b1fe73aa",
+        "tensors.py": "bbaf385ffb6e93ba36ec7cfac0d5fa4221ec6bf23caa775042afa0bf1742d98e",
+        "quiver_ip.py": "aef7dd4d68faa8e0a4c37ed7a8ad7b2d1acbc5db757230a714730832c1ccfee0",
+        "koszul.py": "5894b802b24cc29d5750528a7764d44537df2303726ee09445e5eb96a6302cfc",
+        "scip_incremental.py": "103dbeb1858fe2e5c3cc07a53cdee0f27de377eb78a2249a6ae9d5077cf42e65",
+        "scip_lazy.py": "ccdfe1074febee575c043ee1585ae629ecb4ee36e8ac250a6305023312fbee40",
+        "z3_backend.py": "8b79b5962b2c975140a78eec37336051b7447ede5fc0ad14b8ad199937705394",
+        "lazy_combinatorics.py": "641abc35f789c0f9b9148aab4a072ae076d24b448ed7062b304deb28bc512d28",
+        "lazy_flag_cuts.py": "ad32fb26fd523f9583d77c94ab7e52a201ba6bf8ebbadca428764baaf279a7e0",
+        "square_cuts.py": "7b405b7dafebcd63694ae5043d00dbb493fda58baa81a158c13e598ce66f04ac",
+        "subspace_cuts.py": "2b2469448252c71ca5f84e1988212233729b96bf7e669061b0f99aa008cc52ac",
+        "quiver_maps.py": "c1268b495ff56fe3b3c0057fd76c6022611305db043a5e726137cdc25b0b974d",
+        "multigraded_gb.py": "de3b86fef42bad962487a5b03001223297d2ccf53d23e66c755c0cecdb37b5b5",
+        "_multigraded_gb.pyx": "af9bdb05653c21fc9f41a731862c05492d8bec22703a12ddb8a53d6ee0900866"
+      },
+      "source_sha256_end": {
+        "bapolar.py": "cdf18810fdd934a0fb5bdae4ef294f38672fe7040977365baee051e896da14c3",
+        "misc.py": "0032a532a674ba5f5b48551231cc5d507e0acda60bb1eaf3f8c27724f05d1df6",
+        "symmetry.py": "f2db3e49193eef2ccf55f4ee34d15c0fe3e3eba646b38346c6b2c6c810d4c2a9",
+        "hyperplane.py": "9e946fb832fec3b08a79ae1e520e3f4136a92b353e6a5a8c6c18bf19b1fe73aa",
+        "tensors.py": "bbaf385ffb6e93ba36ec7cfac0d5fa4221ec6bf23caa775042afa0bf1742d98e",
+        "quiver_ip.py": "aef7dd4d68faa8e0a4c37ed7a8ad7b2d1acbc5db757230a714730832c1ccfee0",
+        "koszul.py": "5894b802b24cc29d5750528a7764d44537df2303726ee09445e5eb96a6302cfc",
+        "scip_incremental.py": "103dbeb1858fe2e5c3cc07a53cdee0f27de377eb78a2249a6ae9d5077cf42e65",
+        "scip_lazy.py": "ccdfe1074febee575c043ee1585ae629ecb4ee36e8ac250a6305023312fbee40",
+        "z3_backend.py": "8b79b5962b2c975140a78eec37336051b7447ede5fc0ad14b8ad199937705394",
+        "lazy_combinatorics.py": "641abc35f789c0f9b9148aab4a072ae076d24b448ed7062b304deb28bc512d28",
+        "lazy_flag_cuts.py": "ad32fb26fd523f9583d77c94ab7e52a201ba6bf8ebbadca428764baaf279a7e0",
+        "square_cuts.py": "7b405b7dafebcd63694ae5043d00dbb493fda58baa81a158c13e598ce66f04ac",
+        "subspace_cuts.py": "2b2469448252c71ca5f84e1988212233729b96bf7e669061b0f99aa008cc52ac",
+        "quiver_maps.py": "c1268b495ff56fe3b3c0057fd76c6022611305db043a5e726137cdc25b0b974d",
+        "multigraded_gb.py": "de3b86fef42bad962487a5b03001223297d2ccf53d23e66c755c0cecdb37b5b5",
+        "_multigraded_gb.pyx": "af9bdb05653c21fc9f41a731862c05492d8bec22703a12ddb8a53d6ee0900866"
+      },
+      "sources_unchanged": true,
+      "benchmark_sha256": "01106fc37b7f6a0fc6dbdd453b04c3050ad42f9540d8f0a0b81277e48dd8da16",
+      "benchmark_unchanged": true
+    },
+    "exact": {
+      "path": "audit/parameter-state-exact-results.json",
+      "sha256": "8a5616954e1414d8782acd485d4156c3a6064c7c09c56def08da631439a4a6e6",
+      "source": "/home/austin/src/bapolar",
+      "source_sha256": {
+        "bapolar.py": "2e93208c82c4d0f7f1fbc5c2c28c2e2198238c9fdeb790dcbb7ca6e18546e3de",
+        "misc.py": "0032a532a674ba5f5b48551231cc5d507e0acda60bb1eaf3f8c27724f05d1df6",
+        "symmetry.py": "f2db3e49193eef2ccf55f4ee34d15c0fe3e3eba646b38346c6b2c6c810d4c2a9",
+        "hyperplane.py": "9e946fb832fec3b08a79ae1e520e3f4136a92b353e6a5a8c6c18bf19b1fe73aa",
+        "tensors.py": "bbaf385ffb6e93ba36ec7cfac0d5fa4221ec6bf23caa775042afa0bf1742d98e",
+        "quiver_ip.py": "aef7dd4d68faa8e0a4c37ed7a8ad7b2d1acbc5db757230a714730832c1ccfee0",
+        "koszul.py": "5894b802b24cc29d5750528a7764d44537df2303726ee09445e5eb96a6302cfc",
+        "scip_incremental.py": "103dbeb1858fe2e5c3cc07a53cdee0f27de377eb78a2249a6ae9d5077cf42e65",
+        "scip_lazy.py": "ccdfe1074febee575c043ee1585ae629ecb4ee36e8ac250a6305023312fbee40",
+        "z3_backend.py": "8b79b5962b2c975140a78eec37336051b7447ede5fc0ad14b8ad199937705394",
+        "lazy_combinatorics.py": "641abc35f789c0f9b9148aab4a072ae076d24b448ed7062b304deb28bc512d28",
+        "lazy_flag_cuts.py": "ad32fb26fd523f9583d77c94ab7e52a201ba6bf8ebbadca428764baaf279a7e0",
+        "square_cuts.py": "7b405b7dafebcd63694ae5043d00dbb493fda58baa81a158c13e598ce66f04ac",
+        "subspace_cuts.py": "2b2469448252c71ca5f84e1988212233729b96bf7e669061b0f99aa008cc52ac",
+        "quiver_maps.py": "c1268b495ff56fe3b3c0057fd76c6022611305db043a5e726137cdc25b0b974d",
+        "multigraded_gb.py": "de3b86fef42bad962487a5b03001223297d2ccf53d23e66c755c0cecdb37b5b5",
+        "_multigraded_gb.pyx": "af9bdb05653c21fc9f41a731862c05492d8bec22703a12ddb8a53d6ee0900866"
+      },
+      "source_sha256_end": {
+        "bapolar.py": "2e93208c82c4d0f7f1fbc5c2c28c2e2198238c9fdeb790dcbb7ca6e18546e3de",
+        "misc.py": "0032a532a674ba5f5b48551231cc5d507e0acda60bb1eaf3f8c27724f05d1df6",
+        "symmetry.py": "f2db3e49193eef2ccf55f4ee34d15c0fe3e3eba646b38346c6b2c6c810d4c2a9",
+        "hyperplane.py": "9e946fb832fec3b08a79ae1e520e3f4136a92b353e6a5a8c6c18bf19b1fe73aa",
+        "tensors.py": "bbaf385ffb6e93ba36ec7cfac0d5fa4221ec6bf23caa775042afa0bf1742d98e",
+        "quiver_ip.py": "aef7dd4d68faa8e0a4c37ed7a8ad7b2d1acbc5db757230a714730832c1ccfee0",
+        "koszul.py": "5894b802b24cc29d5750528a7764d44537df2303726ee09445e5eb96a6302cfc",
+        "scip_incremental.py": "103dbeb1858fe2e5c3cc07a53cdee0f27de377eb78a2249a6ae9d5077cf42e65",
+        "scip_lazy.py": "ccdfe1074febee575c043ee1585ae629ecb4ee36e8ac250a6305023312fbee40",
+        "z3_backend.py": "8b79b5962b2c975140a78eec37336051b7447ede5fc0ad14b8ad199937705394",
+        "lazy_combinatorics.py": "641abc35f789c0f9b9148aab4a072ae076d24b448ed7062b304deb28bc512d28",
+        "lazy_flag_cuts.py": "ad32fb26fd523f9583d77c94ab7e52a201ba6bf8ebbadca428764baaf279a7e0",
+        "square_cuts.py": "7b405b7dafebcd63694ae5043d00dbb493fda58baa81a158c13e598ce66f04ac",
+        "subspace_cuts.py": "2b2469448252c71ca5f84e1988212233729b96bf7e669061b0f99aa008cc52ac",
+        "quiver_maps.py": "c1268b495ff56fe3b3c0057fd76c6022611305db043a5e726137cdc25b0b974d",
+        "multigraded_gb.py": "de3b86fef42bad962487a5b03001223297d2ccf53d23e66c755c0cecdb37b5b5",
+        "_multigraded_gb.pyx": "af9bdb05653c21fc9f41a731862c05492d8bec22703a12ddb8a53d6ee0900866"
+      },
+      "sources_unchanged": true,
+      "benchmark_sha256": "01106fc37b7f6a0fc6dbdd453b04c3050ad42f9540d8f0a0b81277e48dd8da16",
+      "benchmark_unchanged": true
+    }
+  },
+  "benchmark_identical": true,
+  "all_16_pairs_preserve_canonical_ideals": true,
+  "all_exact_output_rings_have_no_spare_parameters": true,
+  "changed_production_sources": [
+    "bapolar.py"
+  ],
+  "all_pairs_have_same_native_solve_count": true,
+  "all_pairs_have_same_non_timing_solver_counters": true,
+  "caveats": [
+    "Two repeats per case/backend; the entire padded block preceded the exact block, so timing differences can include drift.",
+    "Small cases have millisecond runtimes and order/cache effects; no speedup claim follows from these timings.",
+    "Both blocks include the same get_ring/liftR/native-adapter instrumentation; signature computation and warmed compilation are excluded.",
+    "get_ring counts calls and returned ring arities, not physical ring allocations; Sage can intern rings.",
+    "Parameterized comparisons enumerate every F_3 specialization (including zeros) of these chosen integral families; they do not prove equivalence over every field.",
+    "Small ideal families test only requested finite-degree and square conditions, not a full point-ideal Hilbert function or smoothability."
+  ],
+  "summaries": [
+    {
+      "case": "M333",
+      "backend": "scip_eager",
+      "padded": {
+        "median_seconds": 4.893349267500014,
+        "median_native_solves": 66.0,
+        "median_native_seconds": 0.2307932429997095,
+        "median_get_ring_calls": 3.0,
+        "median_get_ring_seconds": 0.00026264399997444343,
+        "median_liftR_calls": 9419.0,
+        "median_liftR_parent_changes": 9366.0,
+        "median_liftR_seconds": 0.23396605449966046,
+        "families": 8,
+        "distinct_ideals": 8,
+        "maximum_output_parameters": 0,
+        "maximum_output_physical_parameters": 0,
+        "maximum_unused_capacity": 0,
+        "requested_parameter_arities": [
+          {
+            "0": 2,
+            "1": 1
+          },
+          {
+            "0": 2,
+            "1": 1
+          }
+        ],
+        "returned_parameter_arities": [
+          {
+            "0": 2,
+            "1": 1
+          },
+          {
+            "0": 2,
+            "1": 1
+          }
+        ]
+      },
+      "exact": {
+        "median_seconds": 4.6445919689999755,
+        "median_native_solves": 66.0,
+        "median_native_seconds": 0.21650498500025606,
+        "median_get_ring_calls": 3.0,
+        "median_get_ring_seconds": 0.00024100900009216275,
+        "median_liftR_calls": 9419.0,
+        "median_liftR_parent_changes": 9366.0,
+        "median_liftR_seconds": 0.22241887999769006,
+        "families": 8,
+        "distinct_ideals": 8,
+        "maximum_output_parameters": 0,
+        "maximum_output_physical_parameters": 0,
+        "maximum_unused_capacity": 0,
+        "requested_parameter_arities": [
+          {
+            "0": 2,
+            "1": 1
+          },
+          {
+            "0": 2,
+            "1": 1
+          }
+        ],
+        "returned_parameter_arities": [
+          {
+            "0": 2,
+            "1": 1
+          },
+          {
+            "0": 2,
+            "1": 1
+          }
+        ]
+      },
+      "padded_over_exact": 1.0535584826741191
+    },
+    {
+      "case": "M333",
+      "backend": "scip_lazy",
+      "padded": {
+        "median_seconds": 8.815947648500014,
+        "median_native_solves": 66.0,
+        "median_native_seconds": 7.258673191500009,
+        "median_get_ring_calls": 3.0,
+        "median_get_ring_seconds": 0.0001656340000408818,
+        "median_liftR_calls": 9419.0,
+        "median_liftR_parent_changes": 9366.0,
+        "median_liftR_seconds": 0.22708787400148367,
+        "families": 8,
+        "distinct_ideals": 8,
+        "maximum_output_parameters": 0,
+        "maximum_output_physical_parameters": 0,
+        "maximum_unused_capacity": 0,
+        "requested_parameter_arities": [
+          {
+            "0": 2,
+            "1": 1
+          },
+          {
+            "0": 2,
+            "1": 1
+          }
+        ],
+        "returned_parameter_arities": [
+          {
+            "0": 2,
+            "1": 1
+          },
+          {
+            "0": 2,
+            "1": 1
+          }
+        ]
+      },
+      "exact": {
+        "median_seconds": 8.52219532950005,
+        "median_native_solves": 66.0,
+        "median_native_seconds": 6.964516488000527,
+        "median_get_ring_calls": 3.0,
+        "median_get_ring_seconds": 0.00015939749994231533,
+        "median_liftR_calls": 9419.0,
+        "median_liftR_parent_changes": 9366.0,
+        "median_liftR_seconds": 0.23233184350988267,
+        "families": 8,
+        "distinct_ideals": 8,
+        "maximum_output_parameters": 0,
+        "maximum_output_physical_parameters": 0,
+        "maximum_unused_capacity": 0,
+        "requested_parameter_arities": [
+          {
+            "0": 2,
+            "1": 1
+          },
+          {
+            "0": 2,
+            "1": 1
+          }
+        ],
+        "returned_parameter_arities": [
+          {
+            "0": 2,
+            "1": 1
+          },
+          {
+            "0": 2,
+            "1": 1
+          }
+        ]
+      },
+      "padded_over_exact": 1.0344690901396174
+    },
+    {
+      "case": "det3",
+      "backend": "scip_eager",
+      "padded": {
+        "median_seconds": 14.09209297000001,
+        "median_native_solves": 737.0,
+        "median_native_seconds": 2.8476539089995754,
+        "median_get_ring_calls": 5.0,
+        "median_get_ring_seconds": 0.00041643099996235833,
+        "median_liftR_calls": 13373.0,
+        "median_liftR_parent_changes": 13260.0,
+        "median_liftR_seconds": 0.27323540899976706,
+        "families": 4,
+        "distinct_ideals": 4,
+        "maximum_output_parameters": 0,
+        "maximum_output_physical_parameters": 0,
+        "maximum_unused_capacity": 0,
+        "requested_parameter_arities": [
+          {
+            "0": 2,
+            "1": 1,
+            "2": 1,
+            "3": 1
+          },
+          {
+            "0": 2,
+            "1": 1,
+            "2": 1,
+            "3": 1
+          }
+        ],
+        "returned_parameter_arities": [
+          {
+            "0": 2,
+            "1": 1,
+            "2": 1,
+            "4": 1
+          },
+          {
+            "0": 2,
+            "1": 1,
+            "2": 1,
+            "4": 1
+          }
+        ]
+      },
+      "exact": {
+        "median_seconds": 13.50572046100001,
+        "median_native_solves": 737.0,
+        "median_native_seconds": 2.7170905454989907,
+        "median_get_ring_calls": 5.0,
+        "median_get_ring_seconds": 0.00040279949996602227,
+        "median_liftR_calls": 13373.0,
+        "median_liftR_parent_changes": 13260.0,
+        "median_liftR_seconds": 0.2751585809904782,
+        "families": 4,
+        "distinct_ideals": 4,
+        "maximum_output_parameters": 0,
+        "maximum_output_physical_parameters": 0,
+        "maximum_unused_capacity": 0,
+        "requested_parameter_arities": [
+          {
+            "0": 2,
+            "1": 1,
+            "2": 1,
+            "3": 1
+          },
+          {
+            "0": 2,
+            "1": 1,
+            "2": 1,
+            "3": 1
+          }
+        ],
+        "returned_parameter_arities": [
+          {
+            "0": 2,
+            "1": 1,
+            "2": 1,
+            "3": 1
+          },
+          {
+            "0": 2,
+            "1": 1,
+            "2": 1,
+            "3": 1
+          }
+        ]
+      },
+      "padded_over_exact": 1.0434166034084036
+    },
+    {
+      "case": "det3",
+      "backend": "scip_lazy",
+      "padded": {
+        "median_seconds": 25.55362255800003,
+        "median_native_solves": 76.0,
+        "median_native_seconds": 23.863158064500226,
+        "median_get_ring_calls": 4.0,
+        "median_get_ring_seconds": 0.00023536849994343356,
+        "median_liftR_calls": 8981.0,
+        "median_liftR_parent_changes": 8949.0,
+        "median_liftR_seconds": 0.26910368449620137,
+        "families": 4,
+        "distinct_ideals": 4,
+        "maximum_output_parameters": 0,
+        "maximum_output_physical_parameters": 0,
+        "maximum_unused_capacity": 0,
+        "requested_parameter_arities": [
+          {
+            "0": 2,
+            "1": 1,
+            "2": 1
+          },
+          {
+            "0": 2,
+            "1": 1,
+            "2": 1
+          }
+        ],
+        "returned_parameter_arities": [
+          {
+            "0": 2,
+            "1": 1,
+            "2": 1
+          },
+          {
+            "0": 2,
+            "1": 1,
+            "2": 1
+          }
+        ]
+      },
+      "exact": {
+        "median_seconds": 24.475317331500037,
+        "median_native_solves": 76.0,
+        "median_native_seconds": 22.892296936000207,
+        "median_get_ring_calls": 4.0,
+        "median_get_ring_seconds": 0.00022016799994162284,
+        "median_liftR_calls": 8981.0,
+        "median_liftR_parent_changes": 8949.0,
+        "median_liftR_seconds": 0.22580748849816246,
+        "families": 4,
+        "distinct_ideals": 4,
+        "maximum_output_parameters": 0,
+        "maximum_output_physical_parameters": 0,
+        "maximum_unused_capacity": 0,
+        "requested_parameter_arities": [
+          {
+            "0": 2,
+            "1": 1,
+            "2": 1
+          },
+          {
+            "0": 2,
+            "1": 1,
+            "2": 1
+          }
+        ],
+        "returned_parameter_arities": [
+          {
+            "0": 2,
+            "1": 1,
+            "2": 1
+          },
+          {
+            "0": 2,
+            "1": 1,
+            "2": 1
+          }
+        ]
+      },
+      "padded_over_exact": 1.0440568435495707
+    },
+    {
+      "case": "nonmonomial_square",
+      "backend": "scip_eager",
+      "padded": {
+        "median_seconds": 0.1372328129999687,
+        "median_native_solves": 11.0,
+        "median_native_seconds": 0.003911978499957058,
+        "median_get_ring_calls": 5.0,
+        "median_get_ring_seconds": 0.0003285454999399917,
+        "median_liftR_calls": 485.0,
+        "median_liftR_parent_changes": 483.0,
+        "median_liftR_seconds": 0.004499208000083854,
+        "families": 4,
+        "distinct_ideals": 40,
+        "maximum_output_parameters": 3,
+        "maximum_output_physical_parameters": 4,
+        "maximum_unused_capacity": 1,
+        "requested_parameter_arities": [
+          {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          }
+        ],
+        "returned_parameter_arities": [
+          {
+            "0": 1,
+            "4": 2,
+            "2": 1,
+            "1": 1
+          },
+          {
+            "0": 1,
+            "4": 2,
+            "2": 1,
+            "1": 1
+          }
+        ]
+      },
+      "exact": {
+        "median_seconds": 0.13579056899993702,
+        "median_native_solves": 11.0,
+        "median_native_seconds": 0.003769275999729871,
+        "median_get_ring_calls": 5.0,
+        "median_get_ring_seconds": 0.0003318330000183778,
+        "median_liftR_calls": 485.0,
+        "median_liftR_parent_changes": 483.0,
+        "median_liftR_seconds": 0.005721817001358431,
+        "families": 4,
+        "distinct_ideals": 40,
+        "maximum_output_parameters": 3,
+        "maximum_output_physical_parameters": 3,
+        "maximum_unused_capacity": 0,
+        "requested_parameter_arities": [
+          {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          }
+        ],
+        "returned_parameter_arities": [
+          {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          }
+        ]
+      },
+      "padded_over_exact": 1.0106210910717397
+    },
+    {
+      "case": "nonmonomial_square",
+      "backend": "scip_lazy",
+      "padded": {
+        "median_seconds": 0.0704674055000396,
+        "median_native_solves": 11.0,
+        "median_native_seconds": 0.014291465000212611,
+        "median_get_ring_calls": 5.0,
+        "median_get_ring_seconds": 0.00019751950009094799,
+        "median_liftR_calls": 485.0,
+        "median_liftR_parent_changes": 483.0,
+        "median_liftR_seconds": 0.003965875500398397,
+        "families": 4,
+        "distinct_ideals": 40,
+        "maximum_output_parameters": 3,
+        "maximum_output_physical_parameters": 4,
+        "maximum_unused_capacity": 1,
+        "requested_parameter_arities": [
+          {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          }
+        ],
+        "returned_parameter_arities": [
+          {
+            "0": 1,
+            "4": 2,
+            "2": 1,
+            "1": 1
+          },
+          {
+            "0": 1,
+            "4": 2,
+            "2": 1,
+            "1": 1
+          }
+        ]
+      },
+      "exact": {
+        "median_seconds": 0.0689765309999757,
+        "median_native_solves": 11.0,
+        "median_native_seconds": 0.013578856999743039,
+        "median_get_ring_calls": 5.0,
+        "median_get_ring_seconds": 0.000173801999949319,
+        "median_liftR_calls": 485.0,
+        "median_liftR_parent_changes": 483.0,
+        "median_liftR_seconds": 0.005221328498123512,
+        "families": 4,
+        "distinct_ideals": 40,
+        "maximum_output_parameters": 3,
+        "maximum_output_physical_parameters": 3,
+        "maximum_unused_capacity": 0,
+        "requested_parameter_arities": [
+          {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          }
+        ],
+        "returned_parameter_arities": [
+          {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          }
+        ]
+      },
+      "padded_over_exact": 1.021614228469455
+    },
+    {
+      "case": "shared_prefix",
+      "backend": "scip_eager",
+      "padded": {
+        "median_seconds": 0.007458476000010705,
+        "median_native_solves": 0.0,
+        "median_native_seconds": 0.0,
+        "median_get_ring_calls": 3.0,
+        "median_get_ring_seconds": 0.00015072350015543634,
+        "median_liftR_calls": 1.0,
+        "median_liftR_parent_changes": 1.0,
+        "median_liftR_seconds": 8.10000017281709e-07,
+        "families": 1,
+        "distinct_ideals": 27,
+        "maximum_output_parameters": 3,
+        "maximum_output_physical_parameters": 4,
+        "maximum_unused_capacity": 1,
+        "requested_parameter_arities": [
+          {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          }
+        ],
+        "returned_parameter_arities": [
+          {
+            "0": 1,
+            "2": 1,
+            "4": 1
+          },
+          {
+            "0": 1,
+            "2": 1,
+            "4": 1
+          }
+        ]
+      },
+      "exact": {
+        "median_seconds": 0.007077513000012914,
+        "median_native_solves": 0.0,
+        "median_native_seconds": 0.0,
+        "median_get_ring_calls": 3.0,
+        "median_get_ring_seconds": 0.00012591649999649235,
+        "median_liftR_calls": 1.0,
+        "median_liftR_parent_changes": 1.0,
+        "median_liftR_seconds": 7.549999736511381e-07,
+        "families": 1,
+        "distinct_ideals": 27,
+        "maximum_output_parameters": 3,
+        "maximum_output_physical_parameters": 3,
+        "maximum_unused_capacity": 0,
+        "requested_parameter_arities": [
+          {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          }
+        ],
+        "returned_parameter_arities": [
+          {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          }
+        ]
+      },
+      "padded_over_exact": 1.0538272412918346
+    },
+    {
+      "case": "shared_prefix",
+      "backend": "scip_lazy",
+      "padded": {
+        "median_seconds": 0.0043312635000347655,
+        "median_native_solves": 0.0,
+        "median_native_seconds": 0.0,
+        "median_get_ring_calls": 3.0,
+        "median_get_ring_seconds": 7.668399996418884e-05,
+        "median_liftR_calls": 1.0,
+        "median_liftR_parent_changes": 1.0,
+        "median_liftR_seconds": 7.950000053824624e-07,
+        "families": 1,
+        "distinct_ideals": 27,
+        "maximum_output_parameters": 3,
+        "maximum_output_physical_parameters": 4,
+        "maximum_unused_capacity": 1,
+        "requested_parameter_arities": [
+          {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          }
+        ],
+        "returned_parameter_arities": [
+          {
+            "0": 1,
+            "2": 1,
+            "4": 1
+          },
+          {
+            "0": 1,
+            "2": 1,
+            "4": 1
+          }
+        ]
+      },
+      "exact": {
+        "median_seconds": 0.004087812999955531,
+        "median_native_solves": 0.0,
+        "median_native_seconds": 0.0,
+        "median_get_ring_calls": 3.0,
+        "median_get_ring_seconds": 7.20209997098209e-05,
+        "median_liftR_calls": 1.0,
+        "median_liftR_parent_changes": 1.0,
+        "median_liftR_seconds": 7.150000556066516e-07,
+        "families": 1,
+        "distinct_ideals": 27,
+        "maximum_output_parameters": 3,
+        "maximum_output_physical_parameters": 3,
+        "maximum_unused_capacity": 0,
+        "requested_parameter_arities": [
+          {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          }
+        ],
+        "returned_parameter_arities": [
+          {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          }
+        ]
+      },
+      "padded_over_exact": 1.0595551949372153
+    }
+  ],
+  "pairs": [
+    {
+      "case": "M333",
+      "backend": "scip_eager",
+      "repetition": 0,
+      "same_canonical_ideals": true,
+      "families": 8,
+      "distinct_ideals": 8,
+      "signature": {
+        "field": "Rational Field",
+        "degrees": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "valid_assignments": 8,
+        "distinct_ideals": 8,
+        "sha256": "004bfa4045c103b955e39ba01a2c2b47fd432e1a2e80575e8c022b0d491c93fe"
+      },
+      "same_native_solve_count": true,
+      "same_non_timing_solver_counters": true,
+      "padded": {
+        "seconds": 4.80057208300002,
+        "metrics": {
+          "get_ring_seconds": 0.0003563880000001518,
+          "get_ring_calls": 3.0,
+          "liftR_seconds": 0.23154742700432962,
+          "liftR_calls": 9419.0,
+          "liftR_parent_changes": 9366.0,
+          "models": 1.0,
+          "variables": 882.0,
+          "constraints": 1956.0,
+          "requested_parameter_arities": {
+            "0": 2,
+            "1": 1
+          },
+          "returned_parameter_arities": {
+            "0": 2,
+            "1": 1
+          },
+          "distinct_ring_objects": 2
+        },
+        "counters": {
+          "solves": 66.0,
+          "solve_seconds": 0.22178581099979056,
+          "nodes": 13.0,
+          "witness_hits": 105.0,
+          "reused_solves": 105.0,
+          "transform_resets": 65.0,
+          "probe_calls": 14.0,
+          "probe_unsat": 4.0,
+          "nogoods_learned": 4.0,
+          "nogood_literals_raw": 2935.0,
+          "nogood_literals": 2935.0,
+          "nogood_rows_skipped": 4.0
+        },
+        "output_states": [
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      },
+      "exact": {
+        "seconds": 4.664418867999984,
+        "metrics": {
+          "get_ring_seconds": 0.0003282160000708245,
+          "get_ring_calls": 3.0,
+          "liftR_seconds": 0.22232379998854412,
+          "liftR_calls": 9419.0,
+          "liftR_parent_changes": 9366.0,
+          "models": 1.0,
+          "variables": 882.0,
+          "constraints": 1956.0,
+          "requested_parameter_arities": {
+            "0": 2,
+            "1": 1
+          },
+          "returned_parameter_arities": {
+            "0": 2,
+            "1": 1
+          },
+          "distinct_ring_objects": 2
+        },
+        "counters": {
+          "solves": 66.0,
+          "solve_seconds": 0.21479928499979906,
+          "nodes": 13.0,
+          "witness_hits": 105.0,
+          "reused_solves": 105.0,
+          "transform_resets": 65.0,
+          "probe_calls": 14.0,
+          "probe_unsat": 4.0,
+          "nogoods_learned": 4.0,
+          "nogood_literals_raw": 2935.0,
+          "nogood_literals": 2935.0,
+          "nogood_rows_skipped": 4.0
+        },
+        "output_states": [
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      }
+    },
+    {
+      "case": "M333",
+      "backend": "scip_lazy",
+      "repetition": 0,
+      "same_canonical_ideals": true,
+      "families": 8,
+      "distinct_ideals": 8,
+      "signature": {
+        "field": "Rational Field",
+        "degrees": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "valid_assignments": 8,
+        "distinct_ideals": 8,
+        "sha256": "004bfa4045c103b955e39ba01a2c2b47fd432e1a2e80575e8c022b0d491c93fe"
+      },
+      "same_native_solve_count": true,
+      "same_non_timing_solver_counters": true,
+      "padded": {
+        "seconds": 8.524148368000056,
+        "metrics": {
+          "get_ring_seconds": 0.000168038999959208,
+          "get_ring_calls": 3.0,
+          "liftR_seconds": 0.22347044900357105,
+          "liftR_calls": 9419.0,
+          "liftR_parent_changes": 9366.0,
+          "models": 1.0,
+          "variables": 882.0,
+          "constraints": 3.0,
+          "requested_parameter_arities": {
+            "0": 2,
+            "1": 1
+          },
+          "returned_parameter_arities": {
+            "0": 2,
+            "1": 1
+          },
+          "distinct_ring_objects": 2
+        },
+        "counters": {
+          "flag_calls": 421.0,
+          "flag_cache_hits": 0.0,
+          "flag_seconds": 4.054649296001003,
+          "flag_cuts": 992.0,
+          "flag_stars": 557.0,
+          "solves": 66.0,
+          "checks": 702.0,
+          "getvalues_seconds": 0.17359564599996702,
+          "known_cut_seconds": 0.08467490200246175,
+          "oracle_calls": 421.0,
+          "flag_nodes": 21713.0,
+          "flag_rank_updates": 20535.0,
+          "flag_budget_hits": 222.0,
+          "flag_coordinate_witness_skips": 4492.0,
+          "oracle_seconds": 4.0746457439996675,
+          "callback_seconds": 4.73793352000007,
+          "cuts_found": 992.0,
+          "cache_hits": 100.0,
+          "enforcements": 243.0,
+          "cuts_added": 985.0,
+          "solve_seconds": 7.008303102000127,
+          "nodes": 278.0,
+          "witness_hits": 105.0,
+          "reused_solves": 105.0,
+          "transform_resets": 65.0,
+          "cuts_persisted": 992.0,
+          "probe_calls": 14.0,
+          "probe_unsat": 4.0,
+          "nogoods_learned": 4.0,
+          "nogood_literals_raw": 2935.0,
+          "nogood_literals": 2935.0,
+          "nogood_rows_skipped": 4.0
+        },
+        "output_states": [
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      },
+      "exact": {
+        "seconds": 8.463328791000094,
+        "metrics": {
+          "get_ring_seconds": 0.0001600729997335293,
+          "get_ring_calls": 3.0,
+          "liftR_seconds": 0.22105650101320862,
+          "liftR_calls": 9419.0,
+          "liftR_parent_changes": 9366.0,
+          "models": 1.0,
+          "variables": 882.0,
+          "constraints": 3.0,
+          "requested_parameter_arities": {
+            "0": 2,
+            "1": 1
+          },
+          "returned_parameter_arities": {
+            "0": 2,
+            "1": 1
+          },
+          "distinct_ring_objects": 2
+        },
+        "counters": {
+          "flag_calls": 421.0,
+          "flag_cache_hits": 0.0,
+          "flag_seconds": 3.9455552939966765,
+          "flag_cuts": 992.0,
+          "flag_stars": 557.0,
+          "solves": 66.0,
+          "checks": 702.0,
+          "getvalues_seconds": 0.17308650500035583,
+          "known_cut_seconds": 0.08371500899875173,
+          "oracle_calls": 421.0,
+          "flag_nodes": 21713.0,
+          "flag_rank_updates": 20535.0,
+          "flag_budget_hits": 222.0,
+          "flag_coordinate_witness_skips": 4492.0,
+          "oracle_seconds": 3.9647054020008454,
+          "callback_seconds": 4.6202042289978635,
+          "cuts_found": 992.0,
+          "cache_hits": 100.0,
+          "enforcements": 243.0,
+          "cuts_added": 985.0,
+          "solve_seconds": 6.879189803001509,
+          "nodes": 278.0,
+          "witness_hits": 105.0,
+          "reused_solves": 105.0,
+          "transform_resets": 65.0,
+          "cuts_persisted": 992.0,
+          "probe_calls": 14.0,
+          "probe_unsat": 4.0,
+          "nogoods_learned": 4.0,
+          "nogood_literals_raw": 2935.0,
+          "nogood_literals": 2935.0,
+          "nogood_rows_skipped": 4.0
+        },
+        "output_states": [
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      }
+    },
+    {
+      "case": "M333",
+      "backend": "scip_eager",
+      "repetition": 1,
+      "same_canonical_ideals": true,
+      "families": 8,
+      "distinct_ideals": 8,
+      "signature": {
+        "field": "Rational Field",
+        "degrees": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "valid_assignments": 8,
+        "distinct_ideals": 8,
+        "sha256": "004bfa4045c103b955e39ba01a2c2b47fd432e1a2e80575e8c022b0d491c93fe"
+      },
+      "same_native_solve_count": true,
+      "same_non_timing_solver_counters": true,
+      "padded": {
+        "seconds": 4.986126452000008,
+        "metrics": {
+          "get_ring_seconds": 0.00016889999994873506,
+          "get_ring_calls": 3.0,
+          "liftR_seconds": 0.2363846819949913,
+          "liftR_calls": 9419.0,
+          "liftR_parent_changes": 9366.0,
+          "models": 1.0,
+          "variables": 882.0,
+          "constraints": 1956.0,
+          "requested_parameter_arities": {
+            "0": 2,
+            "1": 1
+          },
+          "returned_parameter_arities": {
+            "0": 2,
+            "1": 1
+          },
+          "distinct_ring_objects": 2
+        },
+        "counters": {
+          "solves": 66.0,
+          "solve_seconds": 0.23980067499962843,
+          "nodes": 13.0,
+          "witness_hits": 105.0,
+          "reused_solves": 105.0,
+          "transform_resets": 65.0,
+          "probe_calls": 14.0,
+          "probe_unsat": 4.0,
+          "nogoods_learned": 4.0,
+          "nogood_literals_raw": 2935.0,
+          "nogood_literals": 2935.0,
+          "nogood_rows_skipped": 4.0
+        },
+        "output_states": [
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      },
+      "exact": {
+        "seconds": 4.624765069999967,
+        "metrics": {
+          "get_ring_seconds": 0.00015380200011350098,
+          "get_ring_calls": 3.0,
+          "liftR_seconds": 0.222513960006836,
+          "liftR_calls": 9419.0,
+          "liftR_parent_changes": 9366.0,
+          "models": 1.0,
+          "variables": 882.0,
+          "constraints": 1956.0,
+          "requested_parameter_arities": {
+            "0": 2,
+            "1": 1
+          },
+          "returned_parameter_arities": {
+            "0": 2,
+            "1": 1
+          },
+          "distinct_ring_objects": 2
+        },
+        "counters": {
+          "solves": 66.0,
+          "solve_seconds": 0.21821068500071306,
+          "nodes": 13.0,
+          "witness_hits": 105.0,
+          "reused_solves": 105.0,
+          "transform_resets": 65.0,
+          "probe_calls": 14.0,
+          "probe_unsat": 4.0,
+          "nogoods_learned": 4.0,
+          "nogood_literals_raw": 2935.0,
+          "nogood_literals": 2935.0,
+          "nogood_rows_skipped": 4.0
+        },
+        "output_states": [
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      }
+    },
+    {
+      "case": "M333",
+      "backend": "scip_lazy",
+      "repetition": 1,
+      "same_canonical_ideals": true,
+      "families": 8,
+      "distinct_ideals": 8,
+      "signature": {
+        "field": "Rational Field",
+        "degrees": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "valid_assignments": 8,
+        "distinct_ideals": 8,
+        "sha256": "004bfa4045c103b955e39ba01a2c2b47fd432e1a2e80575e8c022b0d491c93fe"
+      },
+      "same_native_solve_count": true,
+      "same_non_timing_solver_counters": true,
+      "padded": {
+        "seconds": 9.107746928999973,
+        "metrics": {
+          "get_ring_seconds": 0.0001632290001225556,
+          "get_ring_calls": 3.0,
+          "liftR_seconds": 0.2307052989993963,
+          "liftR_calls": 9419.0,
+          "liftR_parent_changes": 9366.0,
+          "models": 1.0,
+          "variables": 882.0,
+          "constraints": 3.0,
+          "requested_parameter_arities": {
+            "0": 2,
+            "1": 1
+          },
+          "returned_parameter_arities": {
+            "0": 2,
+            "1": 1
+          },
+          "distinct_ring_objects": 2
+        },
+        "counters": {
+          "flag_calls": 421.0,
+          "flag_cache_hits": 0.0,
+          "flag_seconds": 4.292753225998467,
+          "flag_cuts": 992.0,
+          "flag_stars": 557.0,
+          "solves": 66.0,
+          "checks": 702.0,
+          "getvalues_seconds": 0.18392347599990444,
+          "known_cut_seconds": 0.09885945899793569,
+          "oracle_calls": 421.0,
+          "flag_nodes": 21713.0,
+          "flag_rank_updates": 20535.0,
+          "flag_budget_hits": 222.0,
+          "flag_coordinate_witness_skips": 4492.0,
+          "oracle_seconds": 4.313530943999808,
+          "callback_seconds": 5.021255228999735,
+          "cuts_found": 992.0,
+          "cache_hits": 100.0,
+          "enforcements": 243.0,
+          "cuts_added": 985.0,
+          "solve_seconds": 7.50904328099989,
+          "nodes": 278.0,
+          "witness_hits": 105.0,
+          "reused_solves": 105.0,
+          "transform_resets": 65.0,
+          "cuts_persisted": 992.0,
+          "probe_calls": 14.0,
+          "probe_unsat": 4.0,
+          "nogoods_learned": 4.0,
+          "nogood_literals_raw": 2935.0,
+          "nogood_literals": 2935.0,
+          "nogood_rows_skipped": 4.0
+        },
+        "output_states": [
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      },
+      "exact": {
+        "seconds": 8.581061868000006,
+        "metrics": {
+          "get_ring_seconds": 0.00015872200015110138,
+          "get_ring_calls": 3.0,
+          "liftR_seconds": 0.24360718600655673,
+          "liftR_calls": 9419.0,
+          "liftR_parent_changes": 9366.0,
+          "models": 1.0,
+          "variables": 882.0,
+          "constraints": 3.0,
+          "requested_parameter_arities": {
+            "0": 2,
+            "1": 1
+          },
+          "returned_parameter_arities": {
+            "0": 2,
+            "1": 1
+          },
+          "distinct_ring_objects": 2
+        },
+        "counters": {
+          "flag_calls": 421.0,
+          "flag_cache_hits": 0.0,
+          "flag_seconds": 4.068017630999293,
+          "flag_cuts": 992.0,
+          "flag_stars": 557.0,
+          "solves": 66.0,
+          "checks": 702.0,
+          "getvalues_seconds": 0.17404963299895826,
+          "known_cut_seconds": 0.08627473200226632,
+          "oracle_calls": 421.0,
+          "flag_nodes": 21713.0,
+          "flag_rank_updates": 20535.0,
+          "flag_budget_hits": 222.0,
+          "flag_coordinate_witness_skips": 4492.0,
+          "oracle_seconds": 4.087802759001534,
+          "callback_seconds": 4.752903644003709,
+          "cuts_found": 992.0,
+          "cache_hits": 100.0,
+          "enforcements": 243.0,
+          "cuts_added": 985.0,
+          "solve_seconds": 7.0498431729995445,
+          "nodes": 278.0,
+          "witness_hits": 105.0,
+          "reused_solves": 105.0,
+          "transform_resets": 65.0,
+          "cuts_persisted": 992.0,
+          "probe_calls": 14.0,
+          "probe_unsat": 4.0,
+          "nogoods_learned": 4.0,
+          "nogood_literals_raw": 2935.0,
+          "nogood_literals": 2935.0,
+          "nogood_rows_skipped": 4.0
+        },
+        "output_states": [
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      }
+    },
+    {
+      "case": "det3",
+      "backend": "scip_eager",
+      "repetition": 0,
+      "same_canonical_ideals": true,
+      "families": 4,
+      "distinct_ideals": 4,
+      "signature": {
+        "field": "Rational Field",
+        "degrees": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "valid_assignments": 4,
+        "distinct_ideals": 4,
+        "sha256": "437c4bb293750c25103bca0e7d80edad68b8d06d49eec1dc01da6f96e572ae76"
+      },
+      "same_native_solve_count": true,
+      "same_non_timing_solver_counters": true,
+      "padded": {
+        "seconds": 13.880595973000027,
+        "metrics": {
+          "get_ring_seconds": 0.0005332250000265049,
+          "get_ring_calls": 5.0,
+          "liftR_seconds": 0.27510689700261537,
+          "liftR_calls": 13373.0,
+          "liftR_parent_changes": 13260.0,
+          "models": 1.0,
+          "variables": 882.0,
+          "constraints": 1773.0,
+          "requested_parameter_arities": {
+            "0": 2,
+            "1": 1,
+            "2": 1,
+            "3": 1
+          },
+          "returned_parameter_arities": {
+            "0": 2,
+            "1": 1,
+            "2": 1,
+            "4": 1
+          },
+          "distinct_ring_objects": 4
+        },
+        "counters": {
+          "solves": 737.0,
+          "solve_seconds": 2.8689001709994955,
+          "nodes": 303.0,
+          "witness_hits": 1349.0,
+          "reused_solves": 1370.0,
+          "transform_resets": 736.0,
+          "probe_calls": 1454.0,
+          "probe_unsat": 234.0,
+          "nogoods_learned": 215.0,
+          "nogood_literals_raw": 169093.0,
+          "nogood_literals": 169093.0,
+          "nogood_rows_skipped": 215.0,
+          "nogood_hits": 21.0,
+          "nogood_subsumed": 19.0
+        },
+        "output_states": [
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      },
+      "exact": {
+        "seconds": 13.116383229999883,
+        "metrics": {
+          "get_ring_seconds": 0.0005189359999349108,
+          "get_ring_calls": 5.0,
+          "liftR_seconds": 0.2936975309921763,
+          "liftR_calls": 13373.0,
+          "liftR_parent_changes": 13260.0,
+          "models": 1.0,
+          "variables": 882.0,
+          "constraints": 1773.0,
+          "requested_parameter_arities": {
+            "0": 2,
+            "1": 1,
+            "2": 1,
+            "3": 1
+          },
+          "returned_parameter_arities": {
+            "0": 2,
+            "1": 1,
+            "2": 1,
+            "3": 1
+          },
+          "distinct_ring_objects": 4
+        },
+        "counters": {
+          "solves": 737.0,
+          "solve_seconds": 2.6955635159959,
+          "nodes": 303.0,
+          "witness_hits": 1349.0,
+          "reused_solves": 1370.0,
+          "transform_resets": 736.0,
+          "probe_calls": 1454.0,
+          "probe_unsat": 234.0,
+          "nogoods_learned": 215.0,
+          "nogood_literals_raw": 169093.0,
+          "nogood_literals": 169093.0,
+          "nogood_rows_skipped": 215.0,
+          "nogood_hits": 21.0,
+          "nogood_subsumed": 19.0
+        },
+        "output_states": [
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      }
+    },
+    {
+      "case": "det3",
+      "backend": "scip_lazy",
+      "repetition": 0,
+      "same_canonical_ideals": true,
+      "families": 4,
+      "distinct_ideals": 4,
+      "signature": {
+        "field": "Rational Field",
+        "degrees": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "valid_assignments": 4,
+        "distinct_ideals": 4,
+        "sha256": "437c4bb293750c25103bca0e7d80edad68b8d06d49eec1dc01da6f96e572ae76"
+      },
+      "same_native_solve_count": true,
+      "same_non_timing_solver_counters": true,
+      "padded": {
+        "seconds": 25.421346382000024,
+        "metrics": {
+          "get_ring_seconds": 0.00023641799987217382,
+          "get_ring_calls": 4.0,
+          "liftR_seconds": 0.2590348159963014,
+          "liftR_calls": 8981.0,
+          "liftR_parent_changes": 8949.0,
+          "models": 1.0,
+          "variables": 882.0,
+          "constraints": 3.0,
+          "requested_parameter_arities": {
+            "0": 2,
+            "1": 1,
+            "2": 1
+          },
+          "returned_parameter_arities": {
+            "0": 2,
+            "1": 1,
+            "2": 1
+          },
+          "distinct_ring_objects": 3
+        },
+        "counters": {
+          "flag_calls": 494.0,
+          "flag_cache_hits": 0.0,
+          "flag_seconds": 9.712443173000906,
+          "flag_cuts": 1181.0,
+          "flag_stars": 271.0,
+          "solves": 76.0,
+          "checks": 1004.0,
+          "getvalues_seconds": 0.32058406900409864,
+          "known_cut_seconds": 0.14763947100391306,
+          "oracle_calls": 494.0,
+          "flag_nodes": 110604.0,
+          "flag_rank_updates": 107582.0,
+          "flag_budget_hits": 1081.0,
+          "flag_coordinate_witness_skips": 6379.0,
+          "oracle_seconds": 9.749193953999452,
+          "callback_seconds": 10.719199260002142,
+          "cuts_found": 1181.0,
+          "cache_hits": 196.0,
+          "enforcements": 255.0,
+          "cuts_added": 1164.0,
+          "solve_seconds": 23.742613723000545,
+          "nodes": 508.0,
+          "witness_hits": 141.0,
+          "reused_solves": 147.0,
+          "transform_resets": 75.0,
+          "cuts_persisted": 1179.0,
+          "probe_calls": 79.0,
+          "probe_unsat": 16.0,
+          "nogoods_learned": 11.0,
+          "nogood_literals_raw": 7995.0,
+          "nogood_literals": 7995.0,
+          "nogood_rows_skipped": 11.0,
+          "nogood_hits": 6.0,
+          "nogood_subsumed": 5.0
+        },
+        "output_states": [
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      },
+      "exact": {
+        "seconds": 24.50542289200007,
+        "metrics": {
+          "get_ring_seconds": 0.00021214399998825684,
+          "get_ring_calls": 4.0,
+          "liftR_seconds": 0.21234710098951837,
+          "liftR_calls": 8981.0,
+          "liftR_parent_changes": 8949.0,
+          "models": 1.0,
+          "variables": 882.0,
+          "constraints": 3.0,
+          "requested_parameter_arities": {
+            "0": 2,
+            "1": 1,
+            "2": 1
+          },
+          "returned_parameter_arities": {
+            "0": 2,
+            "1": 1,
+            "2": 1
+          },
+          "distinct_ring_objects": 3
+        },
+        "counters": {
+          "flag_calls": 494.0,
+          "flag_cache_hits": 0.0,
+          "flag_seconds": 9.429158887000767,
+          "flag_cuts": 1181.0,
+          "flag_stars": 271.0,
+          "solves": 76.0,
+          "checks": 1004.0,
+          "getvalues_seconds": 0.30378863599867145,
+          "known_cut_seconds": 0.14040260000206217,
+          "oracle_calls": 494.0,
+          "flag_nodes": 110604.0,
+          "flag_rank_updates": 107582.0,
+          "flag_budget_hits": 1081.0,
+          "flag_coordinate_witness_skips": 6379.0,
+          "oracle_seconds": 9.464615723000634,
+          "callback_seconds": 10.394909767003355,
+          "cuts_found": 1181.0,
+          "cache_hits": 196.0,
+          "enforcements": 255.0,
+          "cuts_added": 1164.0,
+          "solve_seconds": 22.93125192099933,
+          "nodes": 508.0,
+          "witness_hits": 141.0,
+          "reused_solves": 147.0,
+          "transform_resets": 75.0,
+          "cuts_persisted": 1179.0,
+          "probe_calls": 79.0,
+          "probe_unsat": 16.0,
+          "nogoods_learned": 11.0,
+          "nogood_literals_raw": 7995.0,
+          "nogood_literals": 7995.0,
+          "nogood_rows_skipped": 11.0,
+          "nogood_hits": 6.0,
+          "nogood_subsumed": 5.0
+        },
+        "output_states": [
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      }
+    },
+    {
+      "case": "det3",
+      "backend": "scip_eager",
+      "repetition": 1,
+      "same_canonical_ideals": true,
+      "families": 4,
+      "distinct_ideals": 4,
+      "signature": {
+        "field": "Rational Field",
+        "degrees": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "valid_assignments": 4,
+        "distinct_ideals": 4,
+        "sha256": "437c4bb293750c25103bca0e7d80edad68b8d06d49eec1dc01da6f96e572ae76"
+      },
+      "same_native_solve_count": true,
+      "same_non_timing_solver_counters": true,
+      "padded": {
+        "seconds": 14.303589966999994,
+        "metrics": {
+          "get_ring_seconds": 0.0002996369998982118,
+          "get_ring_calls": 5.0,
+          "liftR_seconds": 0.27136392099691875,
+          "liftR_calls": 13373.0,
+          "liftR_parent_changes": 13260.0,
+          "models": 1.0,
+          "variables": 882.0,
+          "constraints": 1773.0,
+          "requested_parameter_arities": {
+            "0": 2,
+            "1": 1,
+            "2": 1,
+            "3": 1
+          },
+          "returned_parameter_arities": {
+            "0": 2,
+            "1": 1,
+            "2": 1,
+            "4": 1
+          },
+          "distinct_ring_objects": 4
+        },
+        "counters": {
+          "solves": 737.0,
+          "solve_seconds": 2.8264076469996553,
+          "nodes": 303.0,
+          "witness_hits": 1349.0,
+          "reused_solves": 1370.0,
+          "transform_resets": 736.0,
+          "probe_calls": 1454.0,
+          "probe_unsat": 234.0,
+          "nogoods_learned": 215.0,
+          "nogood_literals_raw": 169093.0,
+          "nogood_literals": 169093.0,
+          "nogood_rows_skipped": 215.0,
+          "nogood_hits": 21.0,
+          "nogood_subsumed": 19.0
+        },
+        "output_states": [
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      },
+      "exact": {
+        "seconds": 13.895057692000137,
+        "metrics": {
+          "get_ring_seconds": 0.00028666299999713374,
+          "get_ring_calls": 5.0,
+          "liftR_seconds": 0.25661963098878005,
+          "liftR_calls": 13373.0,
+          "liftR_parent_changes": 13260.0,
+          "models": 1.0,
+          "variables": 882.0,
+          "constraints": 1773.0,
+          "requested_parameter_arities": {
+            "0": 2,
+            "1": 1,
+            "2": 1,
+            "3": 1
+          },
+          "returned_parameter_arities": {
+            "0": 2,
+            "1": 1,
+            "2": 1,
+            "3": 1
+          },
+          "distinct_ring_objects": 4
+        },
+        "counters": {
+          "solves": 737.0,
+          "solve_seconds": 2.738617575002081,
+          "nodes": 303.0,
+          "witness_hits": 1349.0,
+          "reused_solves": 1370.0,
+          "transform_resets": 736.0,
+          "probe_calls": 1454.0,
+          "probe_unsat": 234.0,
+          "nogoods_learned": 215.0,
+          "nogood_literals_raw": 169093.0,
+          "nogood_literals": 169093.0,
+          "nogood_rows_skipped": 215.0,
+          "nogood_hits": 21.0,
+          "nogood_subsumed": 19.0
+        },
+        "output_states": [
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      }
+    },
+    {
+      "case": "det3",
+      "backend": "scip_lazy",
+      "repetition": 1,
+      "same_canonical_ideals": true,
+      "families": 4,
+      "distinct_ideals": 4,
+      "signature": {
+        "field": "Rational Field",
+        "degrees": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "valid_assignments": 4,
+        "distinct_ideals": 4,
+        "sha256": "437c4bb293750c25103bca0e7d80edad68b8d06d49eec1dc01da6f96e572ae76"
+      },
+      "same_native_solve_count": true,
+      "same_non_timing_solver_counters": true,
+      "padded": {
+        "seconds": 25.685898734000034,
+        "metrics": {
+          "get_ring_seconds": 0.0002343190000146933,
+          "get_ring_calls": 4.0,
+          "liftR_seconds": 0.27917255299610133,
+          "liftR_calls": 8981.0,
+          "liftR_parent_changes": 8949.0,
+          "models": 1.0,
+          "variables": 882.0,
+          "constraints": 3.0,
+          "requested_parameter_arities": {
+            "0": 2,
+            "1": 1,
+            "2": 1
+          },
+          "returned_parameter_arities": {
+            "0": 2,
+            "1": 1,
+            "2": 1
+          },
+          "distinct_ring_objects": 3
+        },
+        "counters": {
+          "flag_calls": 494.0,
+          "flag_cache_hits": 0.0,
+          "flag_seconds": 9.840152399998829,
+          "flag_cuts": 1181.0,
+          "flag_stars": 271.0,
+          "solves": 76.0,
+          "checks": 1004.0,
+          "getvalues_seconds": 0.3127692929975865,
+          "known_cut_seconds": 0.15797417400222002,
+          "oracle_calls": 494.0,
+          "flag_nodes": 110604.0,
+          "flag_rank_updates": 107582.0,
+          "flag_budget_hits": 1081.0,
+          "flag_coordinate_witness_skips": 6379.0,
+          "oracle_seconds": 9.877212377002706,
+          "callback_seconds": 10.852374359003193,
+          "cuts_found": 1181.0,
+          "cache_hits": 196.0,
+          "enforcements": 255.0,
+          "cuts_added": 1164.0,
+          "solve_seconds": 23.983702405999907,
+          "nodes": 508.0,
+          "witness_hits": 141.0,
+          "reused_solves": 147.0,
+          "transform_resets": 75.0,
+          "cuts_persisted": 1179.0,
+          "probe_calls": 79.0,
+          "probe_unsat": 16.0,
+          "nogoods_learned": 11.0,
+          "nogood_literals_raw": 7995.0,
+          "nogood_literals": 7995.0,
+          "nogood_rows_skipped": 11.0,
+          "nogood_hits": 6.0,
+          "nogood_subsumed": 5.0
+        },
+        "output_states": [
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      },
+      "exact": {
+        "seconds": 24.445211771000004,
+        "metrics": {
+          "get_ring_seconds": 0.00022819199989498884,
+          "get_ring_calls": 4.0,
+          "liftR_seconds": 0.23926787600680655,
+          "liftR_calls": 8981.0,
+          "liftR_parent_changes": 8949.0,
+          "models": 1.0,
+          "variables": 882.0,
+          "constraints": 3.0,
+          "requested_parameter_arities": {
+            "0": 2,
+            "1": 1,
+            "2": 1
+          },
+          "returned_parameter_arities": {
+            "0": 2,
+            "1": 1,
+            "2": 1
+          },
+          "distinct_ring_objects": 3
+        },
+        "counters": {
+          "flag_calls": 494.0,
+          "flag_cache_hits": 0.0,
+          "flag_seconds": 9.438869354999724,
+          "flag_cuts": 1181.0,
+          "flag_stars": 271.0,
+          "solves": 76.0,
+          "checks": 1004.0,
+          "getvalues_seconds": 0.2797554270030105,
+          "known_cut_seconds": 0.14181031699285995,
+          "oracle_calls": 494.0,
+          "flag_nodes": 110604.0,
+          "flag_rank_updates": 107582.0,
+          "flag_budget_hits": 1081.0,
+          "flag_coordinate_witness_skips": 6379.0,
+          "oracle_seconds": 9.473755535002056,
+          "callback_seconds": 10.373816714000213,
+          "cuts_found": 1181.0,
+          "cache_hits": 196.0,
+          "enforcements": 255.0,
+          "cuts_added": 1164.0,
+          "solve_seconds": 22.853341951001084,
+          "nodes": 508.0,
+          "witness_hits": 141.0,
+          "reused_solves": 147.0,
+          "transform_resets": 75.0,
+          "cuts_persisted": 1179.0,
+          "probe_calls": 79.0,
+          "probe_unsat": 16.0,
+          "nogoods_learned": 11.0,
+          "nogood_literals_raw": 7995.0,
+          "nogood_literals": 7995.0,
+          "nogood_rows_skipped": 11.0,
+          "nogood_hits": 6.0,
+          "nogood_subsumed": 5.0
+        },
+        "output_states": [
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      }
+    },
+    {
+      "case": "nonmonomial_square",
+      "backend": "scip_eager",
+      "repetition": 0,
+      "same_canonical_ideals": true,
+      "families": 4,
+      "distinct_ideals": 40,
+      "signature": {
+        "field": "Finite Field of size 3",
+        "degrees": [
+          [
+            1
+          ]
+        ],
+        "valid_assignments": 40,
+        "distinct_ideals": 40,
+        "sha256": "773ff564d4c16c7f3c847dcddf44939af9138f0d234d772909fcfc160fff4b5c"
+      },
+      "same_native_solve_count": true,
+      "same_non_timing_solver_counters": true,
+      "padded": {
+        "seconds": 0.1449599909999506,
+        "metrics": {
+          "get_ring_seconds": 0.00046845399992889725,
+          "get_ring_calls": 5.0,
+          "liftR_seconds": 0.0049815840004612255,
+          "liftR_calls": 485.0,
+          "liftR_parent_changes": 483.0,
+          "models": 1.0,
+          "variables": 44.0,
+          "constraints": 79.0,
+          "requested_parameter_arities": {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          "returned_parameter_arities": {
+            "0": 1,
+            "4": 2,
+            "2": 1,
+            "1": 1
+          },
+          "distinct_ring_objects": 4
+        },
+        "counters": {
+          "solves": 11.0,
+          "solve_seconds": 0.0039084739998997975,
+          "nodes": 4.0,
+          "witness_hits": 24.0,
+          "reused_solves": 24.0,
+          "transform_resets": 10.0
+        },
+        "output_states": [
+          {
+            "parameters": 3,
+            "physical_parameters": 4,
+            "unused_capacity": 1
+          },
+          {
+            "parameters": 2,
+            "physical_parameters": 2,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 1,
+            "physical_parameters": 1,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      },
+      "exact": {
+        "seconds": 0.14531652499999836,
+        "metrics": {
+          "get_ring_seconds": 0.00047889400002532057,
+          "get_ring_calls": 5.0,
+          "liftR_seconds": 0.006320047999452072,
+          "liftR_calls": 485.0,
+          "liftR_parent_changes": 483.0,
+          "models": 1.0,
+          "variables": 44.0,
+          "constraints": 79.0,
+          "requested_parameter_arities": {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          "returned_parameter_arities": {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          "distinct_ring_objects": 5
+        },
+        "counters": {
+          "solves": 11.0,
+          "solve_seconds": 0.0037533009997332556,
+          "nodes": 4.0,
+          "witness_hits": 24.0,
+          "reused_solves": 24.0,
+          "transform_resets": 10.0
+        },
+        "output_states": [
+          {
+            "parameters": 3,
+            "physical_parameters": 3,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 2,
+            "physical_parameters": 2,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 1,
+            "physical_parameters": 1,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      }
+    },
+    {
+      "case": "nonmonomial_square",
+      "backend": "scip_lazy",
+      "repetition": 0,
+      "same_canonical_ideals": true,
+      "families": 4,
+      "distinct_ideals": 40,
+      "signature": {
+        "field": "Finite Field of size 3",
+        "degrees": [
+          [
+            1
+          ]
+        ],
+        "valid_assignments": 40,
+        "distinct_ideals": 40,
+        "sha256": "773ff564d4c16c7f3c847dcddf44939af9138f0d234d772909fcfc160fff4b5c"
+      },
+      "same_native_solve_count": true,
+      "same_non_timing_solver_counters": true,
+      "padded": {
+        "seconds": 0.06941639300009683,
+        "metrics": {
+          "get_ring_seconds": 0.00019145000010212243,
+          "get_ring_calls": 5.0,
+          "liftR_seconds": 0.003924717999893801,
+          "liftR_calls": 485.0,
+          "liftR_parent_changes": 483.0,
+          "models": 1.0,
+          "variables": 44.0,
+          "constraints": 59.0,
+          "requested_parameter_arities": {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          "returned_parameter_arities": {
+            "0": 1,
+            "4": 2,
+            "2": 1,
+            "1": 1
+          },
+          "distinct_ring_objects": 4
+        },
+        "counters": {
+          "flag_calls": 33.0,
+          "flag_cache_hits": 9.0,
+          "flag_seconds": 0.0090029760001471,
+          "flag_cuts": 10.0,
+          "flag_stars": 2.0,
+          "solves": 11.0,
+          "checks": 56.0,
+          "getvalues_seconds": 0.000544411999840122,
+          "known_cut_seconds": 0.0001897990006227701,
+          "oracle_calls": 33.0,
+          "flag_nodes": 91.0,
+          "flag_rank_updates": 90.0,
+          "flag_budget_hits": 0.0,
+          "flag_coordinate_witness_skips": 38.0,
+          "oracle_seconds": 0.009267682999848148,
+          "callback_seconds": 0.010601979999592004,
+          "cache_hits": 15.0,
+          "solve_seconds": 0.013954556000271623,
+          "nodes": 4.0,
+          "witness_hits": 24.0,
+          "reused_solves": 24.0,
+          "transform_resets": 10.0,
+          "cuts_found": 10.0,
+          "cuts_persisted": 10.0
+        },
+        "output_states": [
+          {
+            "parameters": 3,
+            "physical_parameters": 4,
+            "unused_capacity": 1
+          },
+          {
+            "parameters": 2,
+            "physical_parameters": 2,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 1,
+            "physical_parameters": 1,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      },
+      "exact": {
+        "seconds": 0.06814762099998006,
+        "metrics": {
+          "get_ring_seconds": 0.00016944299977694754,
+          "get_ring_calls": 5.0,
+          "liftR_seconds": 0.005221418998416993,
+          "liftR_calls": 485.0,
+          "liftR_parent_changes": 483.0,
+          "models": 1.0,
+          "variables": 44.0,
+          "constraints": 59.0,
+          "requested_parameter_arities": {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          "returned_parameter_arities": {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          "distinct_ring_objects": 5
+        },
+        "counters": {
+          "flag_calls": 33.0,
+          "flag_cache_hits": 9.0,
+          "flag_seconds": 0.008797132999688984,
+          "flag_cuts": 10.0,
+          "flag_stars": 2.0,
+          "solves": 11.0,
+          "checks": 56.0,
+          "getvalues_seconds": 0.0005212830003529234,
+          "known_cut_seconds": 0.0001814719996673375,
+          "oracle_calls": 33.0,
+          "flag_nodes": 91.0,
+          "flag_rank_updates": 90.0,
+          "flag_budget_hits": 0.0,
+          "flag_coordinate_witness_skips": 38.0,
+          "oracle_seconds": 0.009043364999570258,
+          "callback_seconds": 0.010323054999616943,
+          "cache_hits": 15.0,
+          "solve_seconds": 0.013598171999774422,
+          "nodes": 4.0,
+          "witness_hits": 24.0,
+          "reused_solves": 24.0,
+          "transform_resets": 10.0,
+          "cuts_found": 10.0,
+          "cuts_persisted": 10.0
+        },
+        "output_states": [
+          {
+            "parameters": 3,
+            "physical_parameters": 3,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 2,
+            "physical_parameters": 2,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 1,
+            "physical_parameters": 1,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      }
+    },
+    {
+      "case": "nonmonomial_square",
+      "backend": "scip_eager",
+      "repetition": 1,
+      "same_canonical_ideals": true,
+      "families": 4,
+      "distinct_ideals": 40,
+      "signature": {
+        "field": "Finite Field of size 3",
+        "degrees": [
+          [
+            1
+          ]
+        ],
+        "valid_assignments": 40,
+        "distinct_ideals": 40,
+        "sha256": "773ff564d4c16c7f3c847dcddf44939af9138f0d234d772909fcfc160fff4b5c"
+      },
+      "same_native_solve_count": true,
+      "same_non_timing_solver_counters": true,
+      "padded": {
+        "seconds": 0.1295056349999868,
+        "metrics": {
+          "get_ring_seconds": 0.00018863699995108618,
+          "get_ring_calls": 5.0,
+          "liftR_seconds": 0.004016831999706483,
+          "liftR_calls": 485.0,
+          "liftR_parent_changes": 483.0,
+          "models": 1.0,
+          "variables": 44.0,
+          "constraints": 79.0,
+          "requested_parameter_arities": {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          "returned_parameter_arities": {
+            "0": 1,
+            "4": 2,
+            "2": 1,
+            "1": 1
+          },
+          "distinct_ring_objects": 4
+        },
+        "counters": {
+          "solves": 11.0,
+          "solve_seconds": 0.003915483000014319,
+          "nodes": 4.0,
+          "witness_hits": 24.0,
+          "reused_solves": 24.0,
+          "transform_resets": 10.0
+        },
+        "output_states": [
+          {
+            "parameters": 3,
+            "physical_parameters": 4,
+            "unused_capacity": 1
+          },
+          {
+            "parameters": 2,
+            "physical_parameters": 2,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 1,
+            "physical_parameters": 1,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      },
+      "exact": {
+        "seconds": 0.12626461299987568,
+        "metrics": {
+          "get_ring_seconds": 0.000184772000011435,
+          "get_ring_calls": 5.0,
+          "liftR_seconds": 0.005123586003264791,
+          "liftR_calls": 485.0,
+          "liftR_parent_changes": 483.0,
+          "models": 1.0,
+          "variables": 44.0,
+          "constraints": 79.0,
+          "requested_parameter_arities": {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          "returned_parameter_arities": {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          "distinct_ring_objects": 5
+        },
+        "counters": {
+          "solves": 11.0,
+          "solve_seconds": 0.003785250999726486,
+          "nodes": 4.0,
+          "witness_hits": 24.0,
+          "reused_solves": 24.0,
+          "transform_resets": 10.0
+        },
+        "output_states": [
+          {
+            "parameters": 3,
+            "physical_parameters": 3,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 2,
+            "physical_parameters": 2,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 1,
+            "physical_parameters": 1,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      }
+    },
+    {
+      "case": "nonmonomial_square",
+      "backend": "scip_lazy",
+      "repetition": 1,
+      "same_canonical_ideals": true,
+      "families": 4,
+      "distinct_ideals": 40,
+      "signature": {
+        "field": "Finite Field of size 3",
+        "degrees": [
+          [
+            1
+          ]
+        ],
+        "valid_assignments": 40,
+        "distinct_ideals": 40,
+        "sha256": "773ff564d4c16c7f3c847dcddf44939af9138f0d234d772909fcfc160fff4b5c"
+      },
+      "same_native_solve_count": true,
+      "same_non_timing_solver_counters": true,
+      "padded": {
+        "seconds": 0.07151841799998238,
+        "metrics": {
+          "get_ring_seconds": 0.00020358900007977354,
+          "get_ring_calls": 5.0,
+          "liftR_seconds": 0.004007033000902993,
+          "liftR_calls": 485.0,
+          "liftR_parent_changes": 483.0,
+          "models": 1.0,
+          "variables": 44.0,
+          "constraints": 59.0,
+          "requested_parameter_arities": {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          "returned_parameter_arities": {
+            "0": 1,
+            "4": 2,
+            "2": 1,
+            "1": 1
+          },
+          "distinct_ring_objects": 4
+        },
+        "counters": {
+          "flag_calls": 33.0,
+          "flag_cache_hits": 9.0,
+          "flag_seconds": 0.009562340999650587,
+          "flag_cuts": 10.0,
+          "flag_stars": 2.0,
+          "solves": 11.0,
+          "checks": 56.0,
+          "getvalues_seconds": 0.0005557000004046131,
+          "known_cut_seconds": 0.00018649799972081382,
+          "oracle_calls": 33.0,
+          "flag_nodes": 91.0,
+          "flag_rank_updates": 90.0,
+          "flag_budget_hits": 0.0,
+          "flag_coordinate_witness_skips": 38.0,
+          "oracle_seconds": 0.009830509000380516,
+          "callback_seconds": 0.01118831900043915,
+          "cache_hits": 15.0,
+          "solve_seconds": 0.014628374000153599,
+          "nodes": 4.0,
+          "witness_hits": 24.0,
+          "reused_solves": 24.0,
+          "transform_resets": 10.0,
+          "cuts_found": 10.0,
+          "cuts_persisted": 10.0
+        },
+        "output_states": [
+          {
+            "parameters": 3,
+            "physical_parameters": 4,
+            "unused_capacity": 1
+          },
+          {
+            "parameters": 2,
+            "physical_parameters": 2,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 1,
+            "physical_parameters": 1,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      },
+      "exact": {
+        "seconds": 0.06980544099997132,
+        "metrics": {
+          "get_ring_seconds": 0.00017816100012169045,
+          "get_ring_calls": 5.0,
+          "liftR_seconds": 0.0052212379978300305,
+          "liftR_calls": 485.0,
+          "liftR_parent_changes": 483.0,
+          "models": 1.0,
+          "variables": 44.0,
+          "constraints": 59.0,
+          "requested_parameter_arities": {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          "returned_parameter_arities": {
+            "0": 1,
+            "3": 1,
+            "2": 1,
+            "4": 1,
+            "1": 1
+          },
+          "distinct_ring_objects": 5
+        },
+        "counters": {
+          "flag_calls": 33.0,
+          "flag_cache_hits": 9.0,
+          "flag_seconds": 0.00878416199975618,
+          "flag_cuts": 10.0,
+          "flag_stars": 2.0,
+          "solves": 11.0,
+          "checks": 56.0,
+          "getvalues_seconds": 0.0005246269995495823,
+          "known_cut_seconds": 0.00018432199885864975,
+          "oracle_calls": 33.0,
+          "flag_nodes": 91.0,
+          "flag_rank_updates": 90.0,
+          "flag_budget_hits": 0.0,
+          "flag_coordinate_witness_skips": 38.0,
+          "oracle_seconds": 0.009027772999843364,
+          "callback_seconds": 0.010299416999487221,
+          "cache_hits": 15.0,
+          "solve_seconds": 0.013559541999711655,
+          "nodes": 4.0,
+          "witness_hits": 24.0,
+          "reused_solves": 24.0,
+          "transform_resets": 10.0,
+          "cuts_found": 10.0,
+          "cuts_persisted": 10.0
+        },
+        "output_states": [
+          {
+            "parameters": 3,
+            "physical_parameters": 3,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 2,
+            "physical_parameters": 2,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 1,
+            "physical_parameters": 1,
+            "unused_capacity": 0
+          },
+          {
+            "parameters": 0,
+            "physical_parameters": 0,
+            "unused_capacity": 0
+          }
+        ]
+      }
+    },
+    {
+      "case": "shared_prefix",
+      "backend": "scip_eager",
+      "repetition": 0,
+      "same_canonical_ideals": true,
+      "families": 1,
+      "distinct_ideals": 27,
+      "signature": {
+        "field": "Finite Field of size 3",
+        "degrees": [
+          [
+            1
+          ]
+        ],
+        "valid_assignments": 27,
+        "distinct_ideals": 27,
+        "sha256": "42a93f7740e64505143b9a0053b2c94b9873f13500322df9d13939e87449b5ba"
+      },
+      "same_native_solve_count": true,
+      "same_non_timing_solver_counters": true,
+      "padded": {
+        "seconds": 0.010648812999988877,
+        "metrics": {
+          "get_ring_seconds": 0.00022533700018811942,
+          "get_ring_calls": 3.0,
+          "liftR_seconds": 8.100000741251279e-07,
+          "liftR_calls": 1.0,
+          "liftR_parent_changes": 1.0,
+          "requested_parameter_arities": {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          "returned_parameter_arities": {
+            "0": 1,
+            "2": 1,
+            "4": 1
+          },
+          "distinct_ring_objects": 3
+        },
+        "counters": {},
+        "output_states": [
+          {
+            "parameters": 3,
+            "physical_parameters": 4,
+            "unused_capacity": 1
+          }
+        ]
+      },
+      "exact": {
+        "seconds": 0.010099002000060864,
+        "metrics": {
+          "get_ring_seconds": 0.0001814629999898898,
+          "get_ring_calls": 3.0,
+          "liftR_seconds": 8.500001058564521e-07,
+          "liftR_calls": 1.0,
+          "liftR_parent_changes": 1.0,
+          "requested_parameter_arities": {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          "returned_parameter_arities": {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          "distinct_ring_objects": 3
+        },
+        "counters": {},
+        "output_states": [
+          {
+            "parameters": 3,
+            "physical_parameters": 3,
+            "unused_capacity": 0
+          }
+        ]
+      }
+    },
+    {
+      "case": "shared_prefix",
+      "backend": "scip_lazy",
+      "repetition": 0,
+      "same_canonical_ideals": true,
+      "families": 1,
+      "distinct_ideals": 27,
+      "signature": {
+        "field": "Finite Field of size 3",
+        "degrees": [
+          [
+            1
+          ]
+        ],
+        "valid_assignments": 27,
+        "distinct_ideals": 27,
+        "sha256": "42a93f7740e64505143b9a0053b2c94b9873f13500322df9d13939e87449b5ba"
+      },
+      "same_native_solve_count": true,
+      "same_non_timing_solver_counters": true,
+      "padded": {
+        "seconds": 0.004389317999994091,
+        "metrics": {
+          "get_ring_seconds": 7.649899998796172e-05,
+          "get_ring_calls": 3.0,
+          "liftR_seconds": 7.300000106624793e-07,
+          "liftR_calls": 1.0,
+          "liftR_parent_changes": 1.0,
+          "requested_parameter_arities": {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          "returned_parameter_arities": {
+            "0": 1,
+            "2": 1,
+            "4": 1
+          },
+          "distinct_ring_objects": 3
+        },
+        "counters": {},
+        "output_states": [
+          {
+            "parameters": 3,
+            "physical_parameters": 4,
+            "unused_capacity": 1
+          }
+        ]
+      },
+      "exact": {
+        "seconds": 0.00409659299998566,
+        "metrics": {
+          "get_ring_seconds": 7.404099983432388e-05,
+          "get_ring_calls": 3.0,
+          "liftR_seconds": 7.20000116416486e-07,
+          "liftR_calls": 1.0,
+          "liftR_parent_changes": 1.0,
+          "requested_parameter_arities": {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          "returned_parameter_arities": {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          "distinct_ring_objects": 3
+        },
+        "counters": {},
+        "output_states": [
+          {
+            "parameters": 3,
+            "physical_parameters": 3,
+            "unused_capacity": 0
+          }
+        ]
+      }
+    },
+    {
+      "case": "shared_prefix",
+      "backend": "scip_eager",
+      "repetition": 1,
+      "same_canonical_ideals": true,
+      "families": 1,
+      "distinct_ideals": 27,
+      "signature": {
+        "field": "Finite Field of size 3",
+        "degrees": [
+          [
+            1
+          ]
+        ],
+        "valid_assignments": 27,
+        "distinct_ideals": 27,
+        "sha256": "42a93f7740e64505143b9a0053b2c94b9873f13500322df9d13939e87449b5ba"
+      },
+      "same_native_solve_count": true,
+      "same_non_timing_solver_counters": true,
+      "padded": {
+        "seconds": 0.004268139000032534,
+        "metrics": {
+          "get_ring_seconds": 7.611000012275326e-05,
+          "get_ring_calls": 3.0,
+          "liftR_seconds": 8.099999604382901e-07,
+          "liftR_calls": 1.0,
+          "liftR_parent_changes": 1.0,
+          "requested_parameter_arities": {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          "returned_parameter_arities": {
+            "0": 1,
+            "2": 1,
+            "4": 1
+          },
+          "distinct_ring_objects": 3
+        },
+        "counters": {},
+        "output_states": [
+          {
+            "parameters": 3,
+            "physical_parameters": 4,
+            "unused_capacity": 1
+          }
+        ]
+      },
+      "exact": {
+        "seconds": 0.004056023999964964,
+        "metrics": {
+          "get_ring_seconds": 7.03700000030949e-05,
+          "get_ring_calls": 3.0,
+          "liftR_seconds": 6.599998414458241e-07,
+          "liftR_calls": 1.0,
+          "liftR_parent_changes": 1.0,
+          "requested_parameter_arities": {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          "returned_parameter_arities": {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          "distinct_ring_objects": 3
+        },
+        "counters": {},
+        "output_states": [
+          {
+            "parameters": 3,
+            "physical_parameters": 3,
+            "unused_capacity": 0
+          }
+        ]
+      }
+    },
+    {
+      "case": "shared_prefix",
+      "backend": "scip_lazy",
+      "repetition": 1,
+      "same_canonical_ideals": true,
+      "families": 1,
+      "distinct_ideals": 27,
+      "signature": {
+        "field": "Finite Field of size 3",
+        "degrees": [
+          [
+            1
+          ]
+        ],
+        "valid_assignments": 27,
+        "distinct_ideals": 27,
+        "sha256": "42a93f7740e64505143b9a0053b2c94b9873f13500322df9d13939e87449b5ba"
+      },
+      "same_native_solve_count": true,
+      "same_non_timing_solver_counters": true,
+      "padded": {
+        "seconds": 0.00427320900007544,
+        "metrics": {
+          "get_ring_seconds": 7.686899994041596e-05,
+          "get_ring_calls": 3.0,
+          "liftR_seconds": 8.600000001024455e-07,
+          "liftR_calls": 1.0,
+          "liftR_parent_changes": 1.0,
+          "requested_parameter_arities": {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          "returned_parameter_arities": {
+            "0": 1,
+            "2": 1,
+            "4": 1
+          },
+          "distinct_ring_objects": 3
+        },
+        "counters": {},
+        "output_states": [
+          {
+            "parameters": 3,
+            "physical_parameters": 4,
+            "unused_capacity": 1
+          }
+        ]
+      },
+      "exact": {
+        "seconds": 0.004079032999925403,
+        "metrics": {
+          "get_ring_seconds": 7.000099958531791e-05,
+          "get_ring_calls": 3.0,
+          "liftR_seconds": 7.099999947968172e-07,
+          "liftR_calls": 1.0,
+          "liftR_parent_changes": 1.0,
+          "requested_parameter_arities": {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          "returned_parameter_arities": {
+            "0": 1,
+            "2": 1,
+            "3": 1
+          },
+          "distinct_ring_objects": 3
+        },
+        "counters": {},
+        "output_states": [
+          {
+            "parameters": 3,
+            "physical_parameters": 3,
+            "unused_capacity": 0
+          }
+        ]
+      }
+    }
+  ],
+  "growth_microbenchmark": {
+    "path": "audit/parameter-growth-results.json",
+    "sha256": "718b583bd8bc73ead97f813ae2c01dbbd3352b0390b05aea8a3abc871f46d305",
+    "scope": "Separate interleaved warmed embedding workload; no end-to-end search, GB, raising, or solver timing.",
+    "summaries": [
+      {
+        "steps": 16,
+        "stage_generators_equal": true,
+        "normalized_generator_sha256": "6406a351a84edf6eeb7bb9dc2b73225a2d0513a55696718ec93378f41e5824e8",
+        "padded": {
+          "median_seconds": 0.0004608699999835153,
+          "total_seconds": 0.047167020001097626,
+          "median_metrics": {
+            "distinct_parameter_ring_arities": 5.0,
+            "existing_generator_embedding_seconds": 0.00012584000000970263,
+            "existing_generators_embedded": 15.0,
+            "get_ring_calls": 5.0,
+            "get_ring_seconds": 7.399999049084727e-07,
+            "parent_changes": 47.0,
+            "physical_monomial_lifts": 32.0,
+            "ring_expansions": 5.0
+          },
+          "requested_arities": [
+            1,
+            2,
+            3,
+            5,
+            9
+          ],
+          "returned_arities": [
+            1,
+            2,
+            4,
+            8,
+            16
+          ],
+          "physical_parameters": 16
+        },
+        "exact": {
+          "median_seconds": 0.0014046034999637413,
+          "total_seconds": 0.14193656000088595,
+          "median_metrics": {
+            "distinct_parameter_ring_arities": 16.0,
+            "existing_generator_embedding_seconds": 0.0009773545001507955,
+            "existing_generators_embedded": 120.0,
+            "get_ring_calls": 16.0,
+            "get_ring_seconds": 1.880000581877539e-06,
+            "parent_changes": 152.0,
+            "physical_monomial_lifts": 32.0,
+            "ring_expansions": 16.0
+          },
+          "requested_arities": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "returned_arities": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "physical_parameters": 16
+        },
+        "exact_over_padded": 3.0477217002928856
+      },
+      {
+        "steps": 32,
+        "stage_generators_equal": true,
+        "normalized_generator_sha256": "8136ecfcb55dc9c290b677f4b1cc505c41f9c3b0a5a281ae425cd9731060d0d7",
+        "padded": {
+          "median_seconds": 0.0009271894998619246,
+          "total_seconds": 0.09750627700009318,
+          "median_metrics": {
+            "distinct_parameter_ring_arities": 6.0,
+            "existing_generator_embedding_seconds": 0.00025606999997762614,
+            "existing_generators_embedded": 31.0,
+            "get_ring_calls": 6.0,
+            "get_ring_seconds": 9.699999736767495e-07,
+            "parent_changes": 95.0,
+            "physical_monomial_lifts": 64.0,
+            "ring_expansions": 6.0
+          },
+          "requested_arities": [
+            1,
+            2,
+            3,
+            5,
+            9,
+            17
+          ],
+          "returned_arities": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            32
+          ],
+          "physical_parameters": 32
+        },
+        "exact": {
+          "median_seconds": 0.005035195000004933,
+          "total_seconds": 0.5152100459990834,
+          "median_metrics": {
+            "distinct_parameter_ring_arities": 32.0,
+            "existing_generator_embedding_seconds": 0.004086946000029457,
+            "existing_generators_embedded": 496.0,
+            "get_ring_calls": 32.0,
+            "get_ring_seconds": 3.644999765128887e-06,
+            "parent_changes": 560.0,
+            "physical_monomial_lifts": 64.0,
+            "ring_expansions": 32.0
+          },
+          "requested_arities": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "returned_arities": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "physical_parameters": 32
+        },
+        "exact_over_padded": 5.43059967865767
+      }
+    ]
+  }
+}

@@ -102,6 +102,44 @@ many raising directions. Here it selects a seven-dimensional solvable
 subgroup (corresponding to the Borel of SL_3 x (C^*)^2). The constructor
 converts this primal action to the dual action used on apolar ideals.
 
+## Ideal families and parameter coordinates
+
+Search routines yield ideals directly. A family is an ideal `J` in a ring
+whose tensor variables come first and whose remaining variables are parameter
+coordinates. `ba.get_ring(n)` supplies exactly `n` parameter coordinates, and
+`ba.num_params(J)` derives their count from `J.ring()`. There is no separate
+active-parameter counter.
+
+The coordinate count includes parameters absent from the generators; it is
+not the dimension of the parameter locus or of the set of distinct ideals.
+For example:
+
+```python
+R = ba.get_ring(2)
+t0, t1 = R.gens()[ba.nvars:]
+J = R.ideal(t0**2)
+assert ba.num_params(J) == 2
+assert ba.family_dimension(J) == 1
+```
+
+Here the base has the nonreduced equation `t0**2 = 0` and a free coordinate
+`t1`. Parameter equations remain part of `J`; computations do not invert
+parameter coefficients and discard their zero fibers. Explicit simplification
+can remove redundant coordinates when they are not needed as shared inputs.
+
+Pass a starting family with `J=...` to `get_ideals_for_tm` or the staged search
+routines. To join separately searched components, use
+`ba.sum_ideals(Js, common_params=c)`: the first `c` parameter coordinates are
+shared, and each input's remaining coordinates are renamed independently.
+The shared prefix is a property of the join, not another parameter count
+stored alongside each ideal.
+
+This intentionally replaces the previous `(J, xi)` interface. Old tuple
+inputs and outputs are removed; use `J`, `ba.num_params(J)`,
+`IdealFamily(ba, J)`, and `square(ba, J, degrees)` instead. The complete API
+migration and validation record are in
+[`audit/PARAMETER_STATE.txt`](audit/PARAMETER_STATE.txt).
+
 ## Choosing the feasibility backend
 
 Use the single `backend` option to select both the solver and flag-cut strategy:

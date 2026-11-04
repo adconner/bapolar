@@ -41,7 +41,7 @@ def make_case(name):
     R = problem.get_ring(1)
     a, b, c, d, t = R.gens()
     J = R.ideal(a*a-b*b, c*c-d*d, a*c-b*d+t*(a*d+b*c), a*d-b*c)
-    return problem, core, 2, ((1, 1),), ((2, 1), (1, 2)), ((2, 2),), (J, 1)
+    return problem, core, 2, ((1, 1),), ((2, 1), (1, 2)), ((2, 2),), J
 
 
 def setup(name, squares):
@@ -65,7 +65,7 @@ def setup(name, squares):
                 square_construction=construction)
 
 
-def square_stats(problem, Jxi, degrees):
+def square_stats(problem, J, degrees):
     records = []
     original = namespace['multigraded_groebner_basis']
 
@@ -80,7 +80,7 @@ def square_stats(problem, Jxi, degrees):
     namespace['multigraded_groebner_basis'] = traced
     try:
         start = perf_counter()
-        answer = code.square(problem, Jxi, degrees)
+        answer = code.square(problem, J, degrees)
         elapsed = perf_counter()-start
     finally:
         namespace['multigraded_groebner_basis'] = original
@@ -92,7 +92,7 @@ def m224():
     saved = json.loads((ROOT/'audit'/'M224-degree3-results.json').read_text())
     J = problem.R0.ideal([problem.R0(p) for p in saved['generators']])
     degrees = tuple((a, b, 4-a-b) for a in range(5) for b in range(5-a))
-    B, stats = square_stats(problem, (J, 0), degrees)
+    B, stats = square_stats(problem, J, degrees)
     leading = [p.lm().exponents()[0] for p in B.gens() if p]
     pieces = []
     for degree in degrees:
@@ -116,8 +116,8 @@ def search(name, squares):
     square_calls = []
     original = namespace['square']
 
-    def traced(ba, Jxi, tests=None):
-        answer, stats = square_stats(ba, Jxi, tests)
+    def traced(ba, J, tests=None):
+        answer, stats = square_stats(ba, J, tests)
         square_calls.append(stats)
         return answer
 
@@ -125,13 +125,13 @@ def search(name, squares):
     try:
         with (ROOT/'audit'/('square-profile-search-'+name+'-'+str(squares)+'.log')).open('w') as log, contextlib.redirect_stdout(log):
             start = perf_counter()
-            result = list(problem.get_ideals_for_tm(rank, searched, checked, Jxi=initial,
+            result = list(problem.get_ideals_for_tm(rank, searched, checked, J=initial,
                 mod=core, square_tests=degrees if squares else (), simplify_existing=False))
             seconds = perf_counter()-start
     finally:
         namespace['square'] = original
     return dict(case=name, square_tests=squares, seconds=seconds, candidates=len(result),
-                parameter_histogram=dict(Counter(int(xi) for _, xi in result)),
+                parameter_histogram=dict(Counter(int(problem.num_params(J)) for J in result)),
                 square_calls=len(square_calls), square_seconds=sum(s['seconds'] for s in square_calls),
                 square_gb_calls=[s for call in square_calls for s in call['gb']])
 

@@ -26,8 +26,8 @@ code, namespace = load_code()
 
 
 def component_basis(problem, candidate, pair):
-    J, xi = candidate
-    if xi:
+    J = candidate
+    if problem.num_params(J):
         raise ValueError('a parameter family requires a family rank test')
     first, second = pair
     a, b = problem.dims[first], problem.dims[second]
@@ -81,18 +81,19 @@ def search_pair(problem, pair, r):
             r, (degree,), checked, backend='z3', subspace_budget=0))
     bases, point_indices, ranks, families = [], [], [], []
     for index, candidate in enumerate(candidates):
-        J, xi = candidate
-        families.append({'index': index, 'parameters': int(xi),
+        J = candidate
+        parameters = int(problem.num_params(J))
+        families.append({'index': index, 'parameters': parameters,
                          'ring_variables': list(map(str, J.ring().gens())),
                          'generators': list(map(str, J.gens()))})
-        if xi:
+        if parameters:
             continue
         S = component_basis(problem, candidate, pair)
         ranks.append(verify_candidate(problem, S, r, pair))
         bases.append(S)
         point_indices.append(index)
     result = {'degree': degree, 'rank_tested': r, 'candidates': len(candidates),
-              'parameter_histogram': dict(Counter(int(c[1]) for c in candidates)),
+              'parameter_histogram': dict(Counter(int(problem.num_params(c)) for c in candidates)),
               'point_candidate_indices': point_indices, 'point_multiplication_ranks_QQ': ranks,
               'exact_feasibility_checks': ExactBinaryProgram.checks-before[0],
               'exact_infeasibility_checks': ExactBinaryProgram.unsat_checks-before[1],

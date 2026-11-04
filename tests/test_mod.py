@@ -54,11 +54,11 @@ class FrozenCoreAudit(unittest.TestCase):
         """Enumerate actual fibers and compare their ambient vector subspaces."""
         R = problem.zero.R
         result = set()
-        for J, xi in families:
-            flat, _ = code.JxiDat(problem, (J, xi)).forget_xs()
-            for values in itertools.product(problem.F, repeat=xi):
-                subs = (R.gens()+tuple(R(v) for v in values)+
-                        (R.zero(),)*(flat.ring().ngens()-problem.nvars-xi))
+        for J in families:
+            flat, _ = code.IdealFamily(problem, J).forget_xs()
+            nparams = flat.ring().ngens()-problem.nvars
+            for values in itertools.product(problem.F, repeat=nparams):
+                subs = R.gens()+tuple(R(v) for v in values)
                 generators = [p(subs) for p in flat.gens()]
                 if any(p and p.is_constant() for p in generators):
                     continue
@@ -74,28 +74,28 @@ class FrozenCoreAudit(unittest.TestCase):
         a, b, c, d = problem.R0.gens()[:4]
         K = problem.R0.ideal([a*d+b*c])
         mod = code.JDat(problem, K)
-        direct = list(problem.get_ideals_for_tm(2, ((1, 1),), Jxi=(K, 0)))
+        direct = list(problem.get_ideals_for_tm(2, ((1, 1),), J=K))
         quotient = list(problem.get_ideals_for_tm(2, ((1, 1),), mod=mod))
         D = self.specialized_components(problem, direct, (1, 1), mod)
         Q = self.specialized_components(problem, quotient, (1, 1), mod)
         self.assertEqual(D, Q)
         self.assertEqual(len(Q), 6)  # The six points of P^1(F_5).
         self.assertTrue(all(len(basis) == 2 for basis in Q))
-        self.assertEqual(sorted(xi for _, xi in quotient), [0, 1])
+        self.assertEqual(sorted(problem.num_params(J) for J in quotient), [0, 1])
 
     def test_nonmonomial_core_with_raising_preserves_all_37_extensions(self):
         problem = self.raising_problem(GF(5))
         a, b, c, d = problem.R0.gens()[:4]
         K = problem.R0.ideal([a*a, a*b+a*c])
         mod = code.JDat(problem, K)
-        direct = list(problem.get_ideals_for_tm(7, ((2,),), ((3,),), Jxi=(K, 0)))
+        direct = list(problem.get_ideals_for_tm(7, ((2,),), ((3,),), J=K))
         quotient = list(problem.get_ideals_for_tm(7, ((2,),), ((3,),), mod=mod))
         D = self.specialized_components(problem, direct, (2,), mod)
         Q = self.specialized_components(problem, quotient, (2,), mod)
         self.assertEqual(D, Q)
         self.assertEqual(len(Q), 37)  # P^1(F_5) and P^2(F_5) in two weights.
         self.assertTrue(all(len(basis) == 3 for basis in Q))
-        self.assertEqual(sorted(xi for _, xi in quotient), [0, 0, 1, 1, 2])
+        self.assertEqual(sorted(problem.num_params(J) for J in quotient), [0, 0, 1, 1, 2])
 
     def test_quotient_quiver_matrices_are_actual_raising_and_multiplication(self):
         problem = self.raising_problem(GF(5))
@@ -136,10 +136,10 @@ class FrozenCoreAudit(unittest.TestCase):
         a, b, c, d = problem.R0.gens()[:4]
         mod = code.JDat(problem, problem.R0.ideal([a*d+b*c]))
         empty = problem.R0.ideal([])
-        families = list(problem.get_ideals_for_tm(2, ((1, 1),), Jxi=(empty, 0), mod=mod))
+        families = list(problem.get_ideals_for_tm(2, ((1, 1),), J=empty, mod=mod))
         self.assertTrue(families)
-        for J, xi in families:
-            flat, _ = code.JxiDat(problem, (J, xi)).forget_xs()
+        for J in families:
+            flat, _ = code.IdealFamily(problem, J).forget_xs()
             for p in mod.J.gens():
                 self.assertEqual(flat.reduce(flat.ring()(p)), 0)
 
@@ -153,8 +153,8 @@ class FrozenCoreAudit(unittest.TestCase):
         t = R.gen(problem.nvarsx)
         J = R.ideal([a*c-b*d+t*a*d])
         reference = R.ideal(list(J.gens())+[a*d+b*c])
-        direct = list(problem.get_ideals_for_tm(2, ((1, 1),), Jxi=(reference, 1)))
-        quotient = list(problem.get_ideals_for_tm(2, ((1, 1),), Jxi=(J, 1), mod=mod))
+        direct = list(problem.get_ideals_for_tm(2, ((1, 1),), J=reference))
+        quotient = list(problem.get_ideals_for_tm(2, ((1, 1),), J=J, mod=mod))
         D = self.specialized_components(problem, direct, (1, 1), mod)
         Q = self.specialized_components(problem, quotient, (1, 1), mod)
         self.assertEqual(D, Q)
@@ -219,7 +219,7 @@ class FrozenCoreAudit(unittest.TestCase):
         u, v, a, c, b, w = R.gens()[:6]
         t = R.gen(problem.nvarsx)
         J = R.ideal([u*a-v*c, a-t*c, b-t*t*c])
-        flat, back = code.JxiDat(problem, (J, 1)).forget_xs()
+        flat, back = code.IdealFamily(problem, J).forget_xs()
         for p in J.gens():
             image = problem.raise_polynomial(p, problem.Bxs[0])
             self.assertEqual(flat.reduce(code.liftR(image, flat.ring())), 0)

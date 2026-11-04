@@ -1,0 +1,1520 @@
+{
+  "label": "exact",
+  "source": "/home/austin/src/bapolar",
+  "sage": "10.9",
+  "python": "3.14.8",
+  "pyscipopt": "6.3.0",
+  "repeats": 2,
+  "cases": [
+    "M333",
+    "det3",
+    "nonmonomial_square",
+    "shared_prefix"
+  ],
+  "backends": [
+    "scip_eager",
+    "scip_lazy"
+  ],
+  "source_sha256": {
+    "bapolar.py": "2e93208c82c4d0f7f1fbc5c2c28c2e2198238c9fdeb790dcbb7ca6e18546e3de",
+    "misc.py": "0032a532a674ba5f5b48551231cc5d507e0acda60bb1eaf3f8c27724f05d1df6",
+    "symmetry.py": "f2db3e49193eef2ccf55f4ee34d15c0fe3e3eba646b38346c6b2c6c810d4c2a9",
+    "hyperplane.py": "9e946fb832fec3b08a79ae1e520e3f4136a92b353e6a5a8c6c18bf19b1fe73aa",
+    "tensors.py": "bbaf385ffb6e93ba36ec7cfac0d5fa4221ec6bf23caa775042afa0bf1742d98e",
+    "quiver_ip.py": "aef7dd4d68faa8e0a4c37ed7a8ad7b2d1acbc5db757230a714730832c1ccfee0",
+    "koszul.py": "5894b802b24cc29d5750528a7764d44537df2303726ee09445e5eb96a6302cfc",
+    "scip_incremental.py": "103dbeb1858fe2e5c3cc07a53cdee0f27de377eb78a2249a6ae9d5077cf42e65",
+    "scip_lazy.py": "ccdfe1074febee575c043ee1585ae629ecb4ee36e8ac250a6305023312fbee40",
+    "z3_backend.py": "8b79b5962b2c975140a78eec37336051b7447ede5fc0ad14b8ad199937705394",
+    "lazy_combinatorics.py": "641abc35f789c0f9b9148aab4a072ae076d24b448ed7062b304deb28bc512d28",
+    "lazy_flag_cuts.py": "ad32fb26fd523f9583d77c94ab7e52a201ba6bf8ebbadca428764baaf279a7e0",
+    "square_cuts.py": "7b405b7dafebcd63694ae5043d00dbb493fda58baa81a158c13e598ce66f04ac",
+    "subspace_cuts.py": "2b2469448252c71ca5f84e1988212233729b96bf7e669061b0f99aa008cc52ac",
+    "quiver_maps.py": "c1268b495ff56fe3b3c0057fd76c6022611305db043a5e726137cdc25b0b974d",
+    "multigraded_gb.py": "de3b86fef42bad962487a5b03001223297d2ccf53d23e66c755c0cecdb37b5b5",
+    "_multigraded_gb.pyx": "af9bdb05653c21fc9f41a731862c05492d8bec22703a12ddb8a53d6ee0900866"
+  },
+  "benchmark_sha256": "01106fc37b7f6a0fc6dbdd453b04c3050ad42f9540d8f0a0b81277e48dd8da16",
+  "runs": [
+    {
+      "case": "M333",
+      "backend": "scip_eager",
+      "repetition": 0,
+      "seconds": 4.664418867999984,
+      "signature_seconds": 4.394313994999948,
+      "signature": {
+        "field": "Rational Field",
+        "degrees": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "valid_assignments": 8,
+        "distinct_ideals": 8,
+        "sha256": "004bfa4045c103b955e39ba01a2c2b47fd432e1a2e80575e8c022b0d491c93fe"
+      },
+      "families": 8,
+      "metrics": {
+        "get_ring_seconds": 0.0003282160000708245,
+        "get_ring_calls": 3.0,
+        "liftR_seconds": 0.22232379998854412,
+        "liftR_calls": 9419.0,
+        "liftR_parent_changes": 9366.0,
+        "models": 1.0,
+        "variables": 882.0,
+        "constraints": 1956.0,
+        "requested_parameter_arities": {
+          "0": 2,
+          "1": 1
+        },
+        "returned_parameter_arities": {
+          "0": 2,
+          "1": 1
+        },
+        "distinct_ring_objects": 2
+      },
+      "counters": {
+        "solves": 66.0,
+        "solve_seconds": 0.21479928499979906,
+        "nodes": 13.0,
+        "witness_hits": 105.0,
+        "reused_solves": 105.0,
+        "transform_resets": 65.0,
+        "probe_calls": 14.0,
+        "probe_unsat": 4.0,
+        "nogoods_learned": 4.0,
+        "nogood_literals_raw": 2935.0,
+        "nogood_literals": 2935.0,
+        "nogood_rows_skipped": 4.0
+      },
+      "parameter_histogram": {
+        "0": 8
+      },
+      "output_states": [
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        }
+      ],
+      "log": "/home/austin/src/bapolar/audit/parameter-state-exact-results-logs/M333-scip_eager-0.log"
+    },
+    {
+      "case": "M333",
+      "backend": "scip_lazy",
+      "repetition": 0,
+      "seconds": 8.463328791000094,
+      "signature_seconds": 4.460940716000096,
+      "signature": {
+        "field": "Rational Field",
+        "degrees": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "valid_assignments": 8,
+        "distinct_ideals": 8,
+        "sha256": "004bfa4045c103b955e39ba01a2c2b47fd432e1a2e80575e8c022b0d491c93fe"
+      },
+      "families": 8,
+      "metrics": {
+        "get_ring_seconds": 0.0001600729997335293,
+        "get_ring_calls": 3.0,
+        "liftR_seconds": 0.22105650101320862,
+        "liftR_calls": 9419.0,
+        "liftR_parent_changes": 9366.0,
+        "models": 1.0,
+        "variables": 882.0,
+        "constraints": 3.0,
+        "requested_parameter_arities": {
+          "0": 2,
+          "1": 1
+        },
+        "returned_parameter_arities": {
+          "0": 2,
+          "1": 1
+        },
+        "distinct_ring_objects": 2
+      },
+      "counters": {
+        "flag_calls": 421.0,
+        "flag_cache_hits": 0.0,
+        "flag_seconds": 3.9455552939966765,
+        "flag_cuts": 992.0,
+        "flag_stars": 557.0,
+        "solves": 66.0,
+        "checks": 702.0,
+        "getvalues_seconds": 0.17308650500035583,
+        "known_cut_seconds": 0.08371500899875173,
+        "oracle_calls": 421.0,
+        "flag_nodes": 21713.0,
+        "flag_rank_updates": 20535.0,
+        "flag_budget_hits": 222.0,
+        "flag_coordinate_witness_skips": 4492.0,
+        "oracle_seconds": 3.9647054020008454,
+        "callback_seconds": 4.6202042289978635,
+        "cuts_found": 992.0,
+        "cache_hits": 100.0,
+        "enforcements": 243.0,
+        "cuts_added": 985.0,
+        "solve_seconds": 6.879189803001509,
+        "nodes": 278.0,
+        "witness_hits": 105.0,
+        "reused_solves": 105.0,
+        "transform_resets": 65.0,
+        "cuts_persisted": 992.0,
+        "probe_calls": 14.0,
+        "probe_unsat": 4.0,
+        "nogoods_learned": 4.0,
+        "nogood_literals_raw": 2935.0,
+        "nogood_literals": 2935.0,
+        "nogood_rows_skipped": 4.0
+      },
+      "parameter_histogram": {
+        "0": 8
+      },
+      "output_states": [
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        }
+      ],
+      "log": "/home/austin/src/bapolar/audit/parameter-state-exact-results-logs/M333-scip_lazy-0.log"
+    },
+    {
+      "case": "M333",
+      "backend": "scip_eager",
+      "repetition": 1,
+      "seconds": 4.624765069999967,
+      "signature_seconds": 4.383858888999839,
+      "signature": {
+        "field": "Rational Field",
+        "degrees": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "valid_assignments": 8,
+        "distinct_ideals": 8,
+        "sha256": "004bfa4045c103b955e39ba01a2c2b47fd432e1a2e80575e8c022b0d491c93fe"
+      },
+      "families": 8,
+      "metrics": {
+        "get_ring_seconds": 0.00015380200011350098,
+        "get_ring_calls": 3.0,
+        "liftR_seconds": 0.222513960006836,
+        "liftR_calls": 9419.0,
+        "liftR_parent_changes": 9366.0,
+        "models": 1.0,
+        "variables": 882.0,
+        "constraints": 1956.0,
+        "requested_parameter_arities": {
+          "0": 2,
+          "1": 1
+        },
+        "returned_parameter_arities": {
+          "0": 2,
+          "1": 1
+        },
+        "distinct_ring_objects": 2
+      },
+      "counters": {
+        "solves": 66.0,
+        "solve_seconds": 0.21821068500071306,
+        "nodes": 13.0,
+        "witness_hits": 105.0,
+        "reused_solves": 105.0,
+        "transform_resets": 65.0,
+        "probe_calls": 14.0,
+        "probe_unsat": 4.0,
+        "nogoods_learned": 4.0,
+        "nogood_literals_raw": 2935.0,
+        "nogood_literals": 2935.0,
+        "nogood_rows_skipped": 4.0
+      },
+      "parameter_histogram": {
+        "0": 8
+      },
+      "output_states": [
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        }
+      ],
+      "log": "/home/austin/src/bapolar/audit/parameter-state-exact-results-logs/M333-scip_eager-1.log"
+    },
+    {
+      "case": "M333",
+      "backend": "scip_lazy",
+      "repetition": 1,
+      "seconds": 8.581061868000006,
+      "signature_seconds": 4.4788184999999885,
+      "signature": {
+        "field": "Rational Field",
+        "degrees": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "valid_assignments": 8,
+        "distinct_ideals": 8,
+        "sha256": "004bfa4045c103b955e39ba01a2c2b47fd432e1a2e80575e8c022b0d491c93fe"
+      },
+      "families": 8,
+      "metrics": {
+        "get_ring_seconds": 0.00015872200015110138,
+        "get_ring_calls": 3.0,
+        "liftR_seconds": 0.24360718600655673,
+        "liftR_calls": 9419.0,
+        "liftR_parent_changes": 9366.0,
+        "models": 1.0,
+        "variables": 882.0,
+        "constraints": 3.0,
+        "requested_parameter_arities": {
+          "0": 2,
+          "1": 1
+        },
+        "returned_parameter_arities": {
+          "0": 2,
+          "1": 1
+        },
+        "distinct_ring_objects": 2
+      },
+      "counters": {
+        "flag_calls": 421.0,
+        "flag_cache_hits": 0.0,
+        "flag_seconds": 4.068017630999293,
+        "flag_cuts": 992.0,
+        "flag_stars": 557.0,
+        "solves": 66.0,
+        "checks": 702.0,
+        "getvalues_seconds": 0.17404963299895826,
+        "known_cut_seconds": 0.08627473200226632,
+        "oracle_calls": 421.0,
+        "flag_nodes": 21713.0,
+        "flag_rank_updates": 20535.0,
+        "flag_budget_hits": 222.0,
+        "flag_coordinate_witness_skips": 4492.0,
+        "oracle_seconds": 4.087802759001534,
+        "callback_seconds": 4.752903644003709,
+        "cuts_found": 992.0,
+        "cache_hits": 100.0,
+        "enforcements": 243.0,
+        "cuts_added": 985.0,
+        "solve_seconds": 7.0498431729995445,
+        "nodes": 278.0,
+        "witness_hits": 105.0,
+        "reused_solves": 105.0,
+        "transform_resets": 65.0,
+        "cuts_persisted": 992.0,
+        "probe_calls": 14.0,
+        "probe_unsat": 4.0,
+        "nogoods_learned": 4.0,
+        "nogood_literals_raw": 2935.0,
+        "nogood_literals": 2935.0,
+        "nogood_rows_skipped": 4.0
+      },
+      "parameter_histogram": {
+        "0": 8
+      },
+      "output_states": [
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        }
+      ],
+      "log": "/home/austin/src/bapolar/audit/parameter-state-exact-results-logs/M333-scip_lazy-1.log"
+    },
+    {
+      "case": "det3",
+      "backend": "scip_eager",
+      "repetition": 0,
+      "seconds": 13.116383229999883,
+      "signature_seconds": 2.2044268610000017,
+      "signature": {
+        "field": "Rational Field",
+        "degrees": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "valid_assignments": 4,
+        "distinct_ideals": 4,
+        "sha256": "437c4bb293750c25103bca0e7d80edad68b8d06d49eec1dc01da6f96e572ae76"
+      },
+      "families": 4,
+      "metrics": {
+        "get_ring_seconds": 0.0005189359999349108,
+        "get_ring_calls": 5.0,
+        "liftR_seconds": 0.2936975309921763,
+        "liftR_calls": 13373.0,
+        "liftR_parent_changes": 13260.0,
+        "models": 1.0,
+        "variables": 882.0,
+        "constraints": 1773.0,
+        "requested_parameter_arities": {
+          "0": 2,
+          "1": 1,
+          "2": 1,
+          "3": 1
+        },
+        "returned_parameter_arities": {
+          "0": 2,
+          "1": 1,
+          "2": 1,
+          "3": 1
+        },
+        "distinct_ring_objects": 4
+      },
+      "counters": {
+        "solves": 737.0,
+        "solve_seconds": 2.6955635159959,
+        "nodes": 303.0,
+        "witness_hits": 1349.0,
+        "reused_solves": 1370.0,
+        "transform_resets": 736.0,
+        "probe_calls": 1454.0,
+        "probe_unsat": 234.0,
+        "nogoods_learned": 215.0,
+        "nogood_literals_raw": 169093.0,
+        "nogood_literals": 169093.0,
+        "nogood_rows_skipped": 215.0,
+        "nogood_hits": 21.0,
+        "nogood_subsumed": 19.0
+      },
+      "parameter_histogram": {
+        "0": 4
+      },
+      "output_states": [
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        }
+      ],
+      "log": "/home/austin/src/bapolar/audit/parameter-state-exact-results-logs/det3-scip_eager-0.log"
+    },
+    {
+      "case": "det3",
+      "backend": "scip_lazy",
+      "repetition": 0,
+      "seconds": 24.50542289200007,
+      "signature_seconds": 2.2300996669998767,
+      "signature": {
+        "field": "Rational Field",
+        "degrees": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "valid_assignments": 4,
+        "distinct_ideals": 4,
+        "sha256": "437c4bb293750c25103bca0e7d80edad68b8d06d49eec1dc01da6f96e572ae76"
+      },
+      "families": 4,
+      "metrics": {
+        "get_ring_seconds": 0.00021214399998825684,
+        "get_ring_calls": 4.0,
+        "liftR_seconds": 0.21234710098951837,
+        "liftR_calls": 8981.0,
+        "liftR_parent_changes": 8949.0,
+        "models": 1.0,
+        "variables": 882.0,
+        "constraints": 3.0,
+        "requested_parameter_arities": {
+          "0": 2,
+          "1": 1,
+          "2": 1
+        },
+        "returned_parameter_arities": {
+          "0": 2,
+          "1": 1,
+          "2": 1
+        },
+        "distinct_ring_objects": 3
+      },
+      "counters": {
+        "flag_calls": 494.0,
+        "flag_cache_hits": 0.0,
+        "flag_seconds": 9.429158887000767,
+        "flag_cuts": 1181.0,
+        "flag_stars": 271.0,
+        "solves": 76.0,
+        "checks": 1004.0,
+        "getvalues_seconds": 0.30378863599867145,
+        "known_cut_seconds": 0.14040260000206217,
+        "oracle_calls": 494.0,
+        "flag_nodes": 110604.0,
+        "flag_rank_updates": 107582.0,
+        "flag_budget_hits": 1081.0,
+        "flag_coordinate_witness_skips": 6379.0,
+        "oracle_seconds": 9.464615723000634,
+        "callback_seconds": 10.394909767003355,
+        "cuts_found": 1181.0,
+        "cache_hits": 196.0,
+        "enforcements": 255.0,
+        "cuts_added": 1164.0,
+        "solve_seconds": 22.93125192099933,
+        "nodes": 508.0,
+        "witness_hits": 141.0,
+        "reused_solves": 147.0,
+        "transform_resets": 75.0,
+        "cuts_persisted": 1179.0,
+        "probe_calls": 79.0,
+        "probe_unsat": 16.0,
+        "nogoods_learned": 11.0,
+        "nogood_literals_raw": 7995.0,
+        "nogood_literals": 7995.0,
+        "nogood_rows_skipped": 11.0,
+        "nogood_hits": 6.0,
+        "nogood_subsumed": 5.0
+      },
+      "parameter_histogram": {
+        "0": 4
+      },
+      "output_states": [
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        }
+      ],
+      "log": "/home/austin/src/bapolar/audit/parameter-state-exact-results-logs/det3-scip_lazy-0.log"
+    },
+    {
+      "case": "det3",
+      "backend": "scip_eager",
+      "repetition": 1,
+      "seconds": 13.895057692000137,
+      "signature_seconds": 2.201526235000074,
+      "signature": {
+        "field": "Rational Field",
+        "degrees": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "valid_assignments": 4,
+        "distinct_ideals": 4,
+        "sha256": "437c4bb293750c25103bca0e7d80edad68b8d06d49eec1dc01da6f96e572ae76"
+      },
+      "families": 4,
+      "metrics": {
+        "get_ring_seconds": 0.00028666299999713374,
+        "get_ring_calls": 5.0,
+        "liftR_seconds": 0.25661963098878005,
+        "liftR_calls": 13373.0,
+        "liftR_parent_changes": 13260.0,
+        "models": 1.0,
+        "variables": 882.0,
+        "constraints": 1773.0,
+        "requested_parameter_arities": {
+          "0": 2,
+          "1": 1,
+          "2": 1,
+          "3": 1
+        },
+        "returned_parameter_arities": {
+          "0": 2,
+          "1": 1,
+          "2": 1,
+          "3": 1
+        },
+        "distinct_ring_objects": 4
+      },
+      "counters": {
+        "solves": 737.0,
+        "solve_seconds": 2.738617575002081,
+        "nodes": 303.0,
+        "witness_hits": 1349.0,
+        "reused_solves": 1370.0,
+        "transform_resets": 736.0,
+        "probe_calls": 1454.0,
+        "probe_unsat": 234.0,
+        "nogoods_learned": 215.0,
+        "nogood_literals_raw": 169093.0,
+        "nogood_literals": 169093.0,
+        "nogood_rows_skipped": 215.0,
+        "nogood_hits": 21.0,
+        "nogood_subsumed": 19.0
+      },
+      "parameter_histogram": {
+        "0": 4
+      },
+      "output_states": [
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        }
+      ],
+      "log": "/home/austin/src/bapolar/audit/parameter-state-exact-results-logs/det3-scip_eager-1.log"
+    },
+    {
+      "case": "det3",
+      "backend": "scip_lazy",
+      "repetition": 1,
+      "seconds": 24.445211771000004,
+      "signature_seconds": 2.2113564719998067,
+      "signature": {
+        "field": "Rational Field",
+        "degrees": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "valid_assignments": 4,
+        "distinct_ideals": 4,
+        "sha256": "437c4bb293750c25103bca0e7d80edad68b8d06d49eec1dc01da6f96e572ae76"
+      },
+      "families": 4,
+      "metrics": {
+        "get_ring_seconds": 0.00022819199989498884,
+        "get_ring_calls": 4.0,
+        "liftR_seconds": 0.23926787600680655,
+        "liftR_calls": 8981.0,
+        "liftR_parent_changes": 8949.0,
+        "models": 1.0,
+        "variables": 882.0,
+        "constraints": 3.0,
+        "requested_parameter_arities": {
+          "0": 2,
+          "1": 1,
+          "2": 1
+        },
+        "returned_parameter_arities": {
+          "0": 2,
+          "1": 1,
+          "2": 1
+        },
+        "distinct_ring_objects": 3
+      },
+      "counters": {
+        "flag_calls": 494.0,
+        "flag_cache_hits": 0.0,
+        "flag_seconds": 9.438869354999724,
+        "flag_cuts": 1181.0,
+        "flag_stars": 271.0,
+        "solves": 76.0,
+        "checks": 1004.0,
+        "getvalues_seconds": 0.2797554270030105,
+        "known_cut_seconds": 0.14181031699285995,
+        "oracle_calls": 494.0,
+        "flag_nodes": 110604.0,
+        "flag_rank_updates": 107582.0,
+        "flag_budget_hits": 1081.0,
+        "flag_coordinate_witness_skips": 6379.0,
+        "oracle_seconds": 9.473755535002056,
+        "callback_seconds": 10.373816714000213,
+        "cuts_found": 1181.0,
+        "cache_hits": 196.0,
+        "enforcements": 255.0,
+        "cuts_added": 1164.0,
+        "solve_seconds": 22.853341951001084,
+        "nodes": 508.0,
+        "witness_hits": 141.0,
+        "reused_solves": 147.0,
+        "transform_resets": 75.0,
+        "cuts_persisted": 1179.0,
+        "probe_calls": 79.0,
+        "probe_unsat": 16.0,
+        "nogoods_learned": 11.0,
+        "nogood_literals_raw": 7995.0,
+        "nogood_literals": 7995.0,
+        "nogood_rows_skipped": 11.0,
+        "nogood_hits": 6.0,
+        "nogood_subsumed": 5.0
+      },
+      "parameter_histogram": {
+        "0": 4
+      },
+      "output_states": [
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        }
+      ],
+      "log": "/home/austin/src/bapolar/audit/parameter-state-exact-results-logs/det3-scip_lazy-1.log"
+    },
+    {
+      "case": "nonmonomial_square",
+      "backend": "scip_eager",
+      "repetition": 0,
+      "seconds": 0.14531652499999836,
+      "signature_seconds": 0.018356511000092723,
+      "signature": {
+        "field": "Finite Field of size 3",
+        "degrees": [
+          [
+            1
+          ]
+        ],
+        "valid_assignments": 40,
+        "distinct_ideals": 40,
+        "sha256": "773ff564d4c16c7f3c847dcddf44939af9138f0d234d772909fcfc160fff4b5c"
+      },
+      "families": 4,
+      "metrics": {
+        "get_ring_seconds": 0.00047889400002532057,
+        "get_ring_calls": 5.0,
+        "liftR_seconds": 0.006320047999452072,
+        "liftR_calls": 485.0,
+        "liftR_parent_changes": 483.0,
+        "models": 1.0,
+        "variables": 44.0,
+        "constraints": 79.0,
+        "requested_parameter_arities": {
+          "0": 1,
+          "3": 1,
+          "2": 1,
+          "4": 1,
+          "1": 1
+        },
+        "returned_parameter_arities": {
+          "0": 1,
+          "3": 1,
+          "2": 1,
+          "4": 1,
+          "1": 1
+        },
+        "distinct_ring_objects": 5
+      },
+      "counters": {
+        "solves": 11.0,
+        "solve_seconds": 0.0037533009997332556,
+        "nodes": 4.0,
+        "witness_hits": 24.0,
+        "reused_solves": 24.0,
+        "transform_resets": 10.0
+      },
+      "parameter_histogram": {
+        "3": 1,
+        "2": 1,
+        "1": 1,
+        "0": 1
+      },
+      "output_states": [
+        {
+          "parameters": 3,
+          "physical_parameters": 3,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 2,
+          "physical_parameters": 2,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 1,
+          "physical_parameters": 1,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        }
+      ],
+      "log": "/home/austin/src/bapolar/audit/parameter-state-exact-results-logs/nonmonomial_square-scip_eager-0.log"
+    },
+    {
+      "case": "nonmonomial_square",
+      "backend": "scip_lazy",
+      "repetition": 0,
+      "seconds": 0.06814762099998006,
+      "signature_seconds": 0.011825627000007444,
+      "signature": {
+        "field": "Finite Field of size 3",
+        "degrees": [
+          [
+            1
+          ]
+        ],
+        "valid_assignments": 40,
+        "distinct_ideals": 40,
+        "sha256": "773ff564d4c16c7f3c847dcddf44939af9138f0d234d772909fcfc160fff4b5c"
+      },
+      "families": 4,
+      "metrics": {
+        "get_ring_seconds": 0.00016944299977694754,
+        "get_ring_calls": 5.0,
+        "liftR_seconds": 0.005221418998416993,
+        "liftR_calls": 485.0,
+        "liftR_parent_changes": 483.0,
+        "models": 1.0,
+        "variables": 44.0,
+        "constraints": 59.0,
+        "requested_parameter_arities": {
+          "0": 1,
+          "3": 1,
+          "2": 1,
+          "4": 1,
+          "1": 1
+        },
+        "returned_parameter_arities": {
+          "0": 1,
+          "3": 1,
+          "2": 1,
+          "4": 1,
+          "1": 1
+        },
+        "distinct_ring_objects": 5
+      },
+      "counters": {
+        "flag_calls": 33.0,
+        "flag_cache_hits": 9.0,
+        "flag_seconds": 0.008797132999688984,
+        "flag_cuts": 10.0,
+        "flag_stars": 2.0,
+        "solves": 11.0,
+        "checks": 56.0,
+        "getvalues_seconds": 0.0005212830003529234,
+        "known_cut_seconds": 0.0001814719996673375,
+        "oracle_calls": 33.0,
+        "flag_nodes": 91.0,
+        "flag_rank_updates": 90.0,
+        "flag_budget_hits": 0.0,
+        "flag_coordinate_witness_skips": 38.0,
+        "oracle_seconds": 0.009043364999570258,
+        "callback_seconds": 0.010323054999616943,
+        "cache_hits": 15.0,
+        "solve_seconds": 0.013598171999774422,
+        "nodes": 4.0,
+        "witness_hits": 24.0,
+        "reused_solves": 24.0,
+        "transform_resets": 10.0,
+        "cuts_found": 10.0,
+        "cuts_persisted": 10.0
+      },
+      "parameter_histogram": {
+        "3": 1,
+        "2": 1,
+        "1": 1,
+        "0": 1
+      },
+      "output_states": [
+        {
+          "parameters": 3,
+          "physical_parameters": 3,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 2,
+          "physical_parameters": 2,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 1,
+          "physical_parameters": 1,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        }
+      ],
+      "log": "/home/austin/src/bapolar/audit/parameter-state-exact-results-logs/nonmonomial_square-scip_lazy-0.log"
+    },
+    {
+      "case": "nonmonomial_square",
+      "backend": "scip_eager",
+      "repetition": 1,
+      "seconds": 0.12626461299987568,
+      "signature_seconds": 0.01158836399986285,
+      "signature": {
+        "field": "Finite Field of size 3",
+        "degrees": [
+          [
+            1
+          ]
+        ],
+        "valid_assignments": 40,
+        "distinct_ideals": 40,
+        "sha256": "773ff564d4c16c7f3c847dcddf44939af9138f0d234d772909fcfc160fff4b5c"
+      },
+      "families": 4,
+      "metrics": {
+        "get_ring_seconds": 0.000184772000011435,
+        "get_ring_calls": 5.0,
+        "liftR_seconds": 0.005123586003264791,
+        "liftR_calls": 485.0,
+        "liftR_parent_changes": 483.0,
+        "models": 1.0,
+        "variables": 44.0,
+        "constraints": 79.0,
+        "requested_parameter_arities": {
+          "0": 1,
+          "3": 1,
+          "2": 1,
+          "4": 1,
+          "1": 1
+        },
+        "returned_parameter_arities": {
+          "0": 1,
+          "3": 1,
+          "2": 1,
+          "4": 1,
+          "1": 1
+        },
+        "distinct_ring_objects": 5
+      },
+      "counters": {
+        "solves": 11.0,
+        "solve_seconds": 0.003785250999726486,
+        "nodes": 4.0,
+        "witness_hits": 24.0,
+        "reused_solves": 24.0,
+        "transform_resets": 10.0
+      },
+      "parameter_histogram": {
+        "3": 1,
+        "2": 1,
+        "1": 1,
+        "0": 1
+      },
+      "output_states": [
+        {
+          "parameters": 3,
+          "physical_parameters": 3,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 2,
+          "physical_parameters": 2,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 1,
+          "physical_parameters": 1,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        }
+      ],
+      "log": "/home/austin/src/bapolar/audit/parameter-state-exact-results-logs/nonmonomial_square-scip_eager-1.log"
+    },
+    {
+      "case": "nonmonomial_square",
+      "backend": "scip_lazy",
+      "repetition": 1,
+      "seconds": 0.06980544099997132,
+      "signature_seconds": 0.011881677000019408,
+      "signature": {
+        "field": "Finite Field of size 3",
+        "degrees": [
+          [
+            1
+          ]
+        ],
+        "valid_assignments": 40,
+        "distinct_ideals": 40,
+        "sha256": "773ff564d4c16c7f3c847dcddf44939af9138f0d234d772909fcfc160fff4b5c"
+      },
+      "families": 4,
+      "metrics": {
+        "get_ring_seconds": 0.00017816100012169045,
+        "get_ring_calls": 5.0,
+        "liftR_seconds": 0.0052212379978300305,
+        "liftR_calls": 485.0,
+        "liftR_parent_changes": 483.0,
+        "models": 1.0,
+        "variables": 44.0,
+        "constraints": 59.0,
+        "requested_parameter_arities": {
+          "0": 1,
+          "3": 1,
+          "2": 1,
+          "4": 1,
+          "1": 1
+        },
+        "returned_parameter_arities": {
+          "0": 1,
+          "3": 1,
+          "2": 1,
+          "4": 1,
+          "1": 1
+        },
+        "distinct_ring_objects": 5
+      },
+      "counters": {
+        "flag_calls": 33.0,
+        "flag_cache_hits": 9.0,
+        "flag_seconds": 0.00878416199975618,
+        "flag_cuts": 10.0,
+        "flag_stars": 2.0,
+        "solves": 11.0,
+        "checks": 56.0,
+        "getvalues_seconds": 0.0005246269995495823,
+        "known_cut_seconds": 0.00018432199885864975,
+        "oracle_calls": 33.0,
+        "flag_nodes": 91.0,
+        "flag_rank_updates": 90.0,
+        "flag_budget_hits": 0.0,
+        "flag_coordinate_witness_skips": 38.0,
+        "oracle_seconds": 0.009027772999843364,
+        "callback_seconds": 0.010299416999487221,
+        "cache_hits": 15.0,
+        "solve_seconds": 0.013559541999711655,
+        "nodes": 4.0,
+        "witness_hits": 24.0,
+        "reused_solves": 24.0,
+        "transform_resets": 10.0,
+        "cuts_found": 10.0,
+        "cuts_persisted": 10.0
+      },
+      "parameter_histogram": {
+        "3": 1,
+        "2": 1,
+        "1": 1,
+        "0": 1
+      },
+      "output_states": [
+        {
+          "parameters": 3,
+          "physical_parameters": 3,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 2,
+          "physical_parameters": 2,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 1,
+          "physical_parameters": 1,
+          "unused_capacity": 0
+        },
+        {
+          "parameters": 0,
+          "physical_parameters": 0,
+          "unused_capacity": 0
+        }
+      ],
+      "log": "/home/austin/src/bapolar/audit/parameter-state-exact-results-logs/nonmonomial_square-scip_lazy-1.log"
+    },
+    {
+      "case": "shared_prefix",
+      "backend": "scip_eager",
+      "repetition": 0,
+      "seconds": 0.010099002000060864,
+      "signature_seconds": 0.010863269000083164,
+      "signature": {
+        "field": "Finite Field of size 3",
+        "degrees": [
+          [
+            1
+          ]
+        ],
+        "valid_assignments": 27,
+        "distinct_ideals": 27,
+        "sha256": "42a93f7740e64505143b9a0053b2c94b9873f13500322df9d13939e87449b5ba"
+      },
+      "families": 1,
+      "metrics": {
+        "get_ring_seconds": 0.0001814629999898898,
+        "get_ring_calls": 3.0,
+        "liftR_seconds": 8.500001058564521e-07,
+        "liftR_calls": 1.0,
+        "liftR_parent_changes": 1.0,
+        "requested_parameter_arities": {
+          "0": 1,
+          "2": 1,
+          "3": 1
+        },
+        "returned_parameter_arities": {
+          "0": 1,
+          "2": 1,
+          "3": 1
+        },
+        "distinct_ring_objects": 3
+      },
+      "counters": {},
+      "parameter_histogram": {
+        "3": 1
+      },
+      "output_states": [
+        {
+          "parameters": 3,
+          "physical_parameters": 3,
+          "unused_capacity": 0
+        }
+      ],
+      "log": "/home/austin/src/bapolar/audit/parameter-state-exact-results-logs/shared_prefix-scip_eager-0.log"
+    },
+    {
+      "case": "shared_prefix",
+      "backend": "scip_lazy",
+      "repetition": 0,
+      "seconds": 0.00409659299998566,
+      "signature_seconds": 0.010261114000059024,
+      "signature": {
+        "field": "Finite Field of size 3",
+        "degrees": [
+          [
+            1
+          ]
+        ],
+        "valid_assignments": 27,
+        "distinct_ideals": 27,
+        "sha256": "42a93f7740e64505143b9a0053b2c94b9873f13500322df9d13939e87449b5ba"
+      },
+      "families": 1,
+      "metrics": {
+        "get_ring_seconds": 7.404099983432388e-05,
+        "get_ring_calls": 3.0,
+        "liftR_seconds": 7.20000116416486e-07,
+        "liftR_calls": 1.0,
+        "liftR_parent_changes": 1.0,
+        "requested_parameter_arities": {
+          "0": 1,
+          "2": 1,
+          "3": 1
+        },
+        "returned_parameter_arities": {
+          "0": 1,
+          "2": 1,
+          "3": 1
+        },
+        "distinct_ring_objects": 3
+      },
+      "counters": {},
+      "parameter_histogram": {
+        "3": 1
+      },
+      "output_states": [
+        {
+          "parameters": 3,
+          "physical_parameters": 3,
+          "unused_capacity": 0
+        }
+      ],
+      "log": "/home/austin/src/bapolar/audit/parameter-state-exact-results-logs/shared_prefix-scip_lazy-0.log"
+    },
+    {
+      "case": "shared_prefix",
+      "backend": "scip_eager",
+      "repetition": 1,
+      "seconds": 0.004056023999964964,
+      "signature_seconds": 0.010744927999894571,
+      "signature": {
+        "field": "Finite Field of size 3",
+        "degrees": [
+          [
+            1
+          ]
+        ],
+        "valid_assignments": 27,
+        "distinct_ideals": 27,
+        "sha256": "42a93f7740e64505143b9a0053b2c94b9873f13500322df9d13939e87449b5ba"
+      },
+      "families": 1,
+      "metrics": {
+        "get_ring_seconds": 7.03700000030949e-05,
+        "get_ring_calls": 3.0,
+        "liftR_seconds": 6.599998414458241e-07,
+        "liftR_calls": 1.0,
+        "liftR_parent_changes": 1.0,
+        "requested_parameter_arities": {
+          "0": 1,
+          "2": 1,
+          "3": 1
+        },
+        "returned_parameter_arities": {
+          "0": 1,
+          "2": 1,
+          "3": 1
+        },
+        "distinct_ring_objects": 3
+      },
+      "counters": {},
+      "parameter_histogram": {
+        "3": 1
+      },
+      "output_states": [
+        {
+          "parameters": 3,
+          "physical_parameters": 3,
+          "unused_capacity": 0
+        }
+      ],
+      "log": "/home/austin/src/bapolar/audit/parameter-state-exact-results-logs/shared_prefix-scip_eager-1.log"
+    },
+    {
+      "case": "shared_prefix",
+      "backend": "scip_lazy",
+      "repetition": 1,
+      "seconds": 0.004079032999925403,
+      "signature_seconds": 0.010294813999962571,
+      "signature": {
+        "field": "Finite Field of size 3",
+        "degrees": [
+          [
+            1
+          ]
+        ],
+        "valid_assignments": 27,
+        "distinct_ideals": 27,
+        "sha256": "42a93f7740e64505143b9a0053b2c94b9873f13500322df9d13939e87449b5ba"
+      },
+      "families": 1,
+      "metrics": {
+        "get_ring_seconds": 7.000099958531791e-05,
+        "get_ring_calls": 3.0,
+        "liftR_seconds": 7.099999947968172e-07,
+        "liftR_calls": 1.0,
+        "liftR_parent_changes": 1.0,
+        "requested_parameter_arities": {
+          "0": 1,
+          "2": 1,
+          "3": 1
+        },
+        "returned_parameter_arities": {
+          "0": 1,
+          "2": 1,
+          "3": 1
+        },
+        "distinct_ring_objects": 3
+      },
+      "counters": {},
+      "parameter_histogram": {
+        "3": 1
+      },
+      "output_states": [
+        {
+          "parameters": 3,
+          "physical_parameters": 3,
+          "unused_capacity": 0
+        }
+      ],
+      "log": "/home/austin/src/bapolar/audit/parameter-state-exact-results-logs/shared_prefix-scip_lazy-1.log"
+    }
+  ],
+  "timing_scope": "Fresh setup and search; native compilation warmed; signatures excluded.",
+  "ring_metric_scope": "get_ring calls/returns, not physical allocator events; Sage can intern rings.",
+  "signature_scope": "QQ canonical generating components, or every GF(3) fiber for parameterized cases.",
+  "source_sha256_end": {
+    "bapolar.py": "2e93208c82c4d0f7f1fbc5c2c28c2e2198238c9fdeb790dcbb7ca6e18546e3de",
+    "misc.py": "0032a532a674ba5f5b48551231cc5d507e0acda60bb1eaf3f8c27724f05d1df6",
+    "symmetry.py": "f2db3e49193eef2ccf55f4ee34d15c0fe3e3eba646b38346c6b2c6c810d4c2a9",
+    "hyperplane.py": "9e946fb832fec3b08a79ae1e520e3f4136a92b353e6a5a8c6c18bf19b1fe73aa",
+    "tensors.py": "bbaf385ffb6e93ba36ec7cfac0d5fa4221ec6bf23caa775042afa0bf1742d98e",
+    "quiver_ip.py": "aef7dd4d68faa8e0a4c37ed7a8ad7b2d1acbc5db757230a714730832c1ccfee0",
+    "koszul.py": "5894b802b24cc29d5750528a7764d44537df2303726ee09445e5eb96a6302cfc",
+    "scip_incremental.py": "103dbeb1858fe2e5c3cc07a53cdee0f27de377eb78a2249a6ae9d5077cf42e65",
+    "scip_lazy.py": "ccdfe1074febee575c043ee1585ae629ecb4ee36e8ac250a6305023312fbee40",
+    "z3_backend.py": "8b79b5962b2c975140a78eec37336051b7447ede5fc0ad14b8ad199937705394",
+    "lazy_combinatorics.py": "641abc35f789c0f9b9148aab4a072ae076d24b448ed7062b304deb28bc512d28",
+    "lazy_flag_cuts.py": "ad32fb26fd523f9583d77c94ab7e52a201ba6bf8ebbadca428764baaf279a7e0",
+    "square_cuts.py": "7b405b7dafebcd63694ae5043d00dbb493fda58baa81a158c13e598ce66f04ac",
+    "subspace_cuts.py": "2b2469448252c71ca5f84e1988212233729b96bf7e669061b0f99aa008cc52ac",
+    "quiver_maps.py": "c1268b495ff56fe3b3c0057fd76c6022611305db043a5e726137cdc25b0b974d",
+    "multigraded_gb.py": "de3b86fef42bad962487a5b03001223297d2ccf53d23e66c755c0cecdb37b5b5",
+    "_multigraded_gb.pyx": "af9bdb05653c21fc9f41a731862c05492d8bec22703a12ddb8a53d6ee0900866"
+  },
+  "sources_unchanged": true,
+  "benchmark_unchanged": true
+}

@@ -48,11 +48,11 @@ class SquareSearchModesTests(unittest.TestCase):
                     with contextlib.redirect_stdout(io.StringIO()):
                         candidates = list(problem.get_ideals_for_tm(
                             2, ((1, 1),), ((2, 1), (1, 2)),
-                            Jxi=(initial, 1), mod=mod,
+                            J=initial, mod=mod,
                             square_tests=((2, 2),), simplify_existing=False,
                             backend=backend))
                     self.assertEqual(len(candidates), 1)
-                    equations, _ = problem.get_param_ideal(*candidates[0])
+                    equations, _ = problem.get_param_ideal(candidates[0])
                     self.assertEqual(equations.radical(),
                                      equations.ring().ideal(equations.ring().gen()))
 

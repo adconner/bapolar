@@ -87,7 +87,7 @@ class PublicBackendTests(unittest.TestCase):
                 for mod in (None, core):
                     with self.subTest(core=bool(generators), backend=backend, quotient=mod is core):
                         families = list(problem.get_ideals_for_tm(
-                            2, searched, checked, Jxi=(K, 0), mod=mod, backend=backend))
+                            2, searched, checked, J=K, mod=mod, backend=backend))
                         actual, zero_fibers = reference.specialize_search(families)
                         self.assertEqual(actual, expected)
                         self.assertGreater(zero_fibers, 0)
@@ -127,8 +127,8 @@ class PublicBackendTests(unittest.TestCase):
                                     'scip_lazy.LazyBinaryProgram', wraps=LazyBinaryProgram) as lazy_factory:
                                 families = list(wrapper(problem, 1, mode=mode, **extra, **options))
                             self.assertEqual(len(families), 1)
-                            J, xi = families[0]
-                            self.assertEqual(xi, 0)
+                            J = families[0]
+                            self.assertEqual(problem.num_params(J), 0)
                             self.assertEqual(problem.R0.ideal(J.gens()), expected)
                             factory = z3_factory if backend == 'z3' else lazy_factory
                             unused = lazy_factory if backend == 'z3' else z3_factory

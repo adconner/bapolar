@@ -131,10 +131,10 @@ class FoundationAssemblyTests(unittest.TestCase):
             for mod in (problem.zero, core):
                 with self.subTest(frozen_core=mod is core):
                     candidates = list(problem.get_ideals_for_tm(
-                        2, ((1,),), ((2,),), Jxi=(K, 0), mod=mod))
-                    self.assertTrue(all(xi == 0 for _, xi in candidates))
+                        2, ((1,),), ((2,),), J=K, mod=mod))
+                    self.assertTrue(all(problem.num_params(J) == 0 for J in candidates))
                     actual = {tuple(R.ideal(J.gens()).groebner_basis())
-                              for J, _ in candidates}
+                              for J in candidates}
                     self.assertEqual(actual, expected)
 
 

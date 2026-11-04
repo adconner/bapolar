@@ -28,7 +28,7 @@ class TruncatedCompletionTests(unittest.TestCase):
         a, b, c, d = problem.R0.gens()
         J = problem.R0.ideal([a*b, a*d, b*c+b*d, c*d+2*d*d])
         code.JDat(problem, J)  # The counterexample satisfies the input contract.
-        _, lower, upper = problem.codimension_bounds((J, 0), 2)
+        _, lower, upper = problem.codimension_bounds(J, 2)
         for leading in (lower, upper):
             self.assertEqual(leading.hilbert_series(), problem.target_hilbert_series_td(2))
             self.assertEqual(problem.multigraded_hilbert_series(leading),
@@ -37,17 +37,17 @@ class TruncatedCompletionTests(unittest.TestCase):
         self.assertEqual(sum(J.reduce(m) == m for m in problem.all_monomials((1, 2))), 1)
         schedule = [[(2, 0), (1, 1), (0, 2)]]
         self.assertEqual(list(code.search_by_sequence(
-            problem, 2, schedule, Jxi=(J, 0), mode='together')), [])
+            problem, 2, schedule, J=J, mode='together')), [])
 
     def test_genuine_two_point_ideal_still_completes(self):
         problem = self.problem
         a, b, c, d = problem.R0.gens()
         J = problem.R0.ideal([a*b, a*d, b*c, c*d])
         result = list(code.search_by_sequence(
-            problem, 2, [[(2, 0), (1, 1), (0, 2)]], Jxi=(J, 0), mode='together'))
+            problem, 2, [[(2, 0), (1, 1), (0, 2)]], J=J, mode='together'))
         self.assertEqual(len(result), 1)
-        ideal, xi = result[0]
-        self.assertEqual(xi, 0)
+        ideal = result[0]
+        self.assertEqual(problem.num_params(ideal), 0)
         self.assertEqual(ideal, J)
         for tm in ((1, 2), (2, 1), (3, 3)):
             self.assertEqual(sum(ideal.reduce(m) == m for m in problem.all_monomials(tm)), 2)
@@ -58,10 +58,10 @@ class TruncatedCompletionTests(unittest.TestCase):
         a, b, c, d, t = R.gens()
         J = R.ideal([a*b, a*d, b*c+t*b*d, c*d+t*d*d])
         result = list(code.search_by_sequence(
-            problem, 2, [[(2, 0), (1, 1), (0, 2)]], Jxi=(J, 1), mode='together'))
+            problem, 2, [[(2, 0), (1, 1), (0, 2)]], J=J, mode='together'))
         self.assertEqual(len(result), 1)
-        ideal, xi = result[0]
-        self.assertEqual(xi, 1)
+        ideal = result[0]
+        self.assertEqual(problem.num_params(ideal), 1)
         self.assertEqual(ideal, J)
         for value in (0, 1, -1):
             specialize = ideal.ring().hom(problem.R0.gens()+(problem.R0(value),), problem.R0)

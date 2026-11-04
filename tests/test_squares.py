@@ -55,8 +55,8 @@ class SquareTests(unittest.TestCase):
         N = R.ideal([a*d, b*c])
         I = K+N
         degrees = ((4, 0), (3, 1), (2, 2), (1, 3), (0, 4))
-        computed, _ = code.JxiDat(
-            problem, (code.square(problem, (I, 0), degrees), 0)).forget_xs()
+        computed, _ = code.IdealFamily(
+            problem, code.square(problem, I, degrees)).forget_xs()
         # This identity includes K^2, K*N, and N^2.
         self.assertEqual(computed, computed.ring().ideal(I.gens())**2)
         for tm, expected in zip(degrees, (4, 6, 6, 6, 4)):
@@ -72,8 +72,8 @@ class SquareTests(unittest.TestCase):
         I = K+R.ideal([a*d, b*c])
         frozen = code.JDat(problem, K)
         degrees = ((4, 0), (3, 1), (2, 2), (1, 3), (0, 4))
-        cases = ((problem.zero, (I, 0)), (frozen, (I, 0)),
-                 (problem.zero, (K, 0)), (frozen, (K, 0)), (frozen, None))
+        cases = ((problem.zero, I), (frozen, I),
+                 (problem.zero, K), (frozen, K), (frozen, None))
         for case, (mod, initial) in enumerate(cases):
             for enabled in (False, True):
                 with self.subTest(case=case, square_tests=enabled):
@@ -92,11 +92,11 @@ class SquareTests(unittest.TestCase):
             # Degree zero alone cannot distinguish one point from two points.
             with self.subTest(case=case, square_tests=False):
                 self.assertEqual(len(list(problem.get_ideals_for_tm(
-                    2, ((0, 0),), Jxi=(I, 0), mod=mod))), 1)
+                    2, ((0, 0),), J=I, mod=mod))), 1)
             for rank, expected in ((1, 1), (2, 0)):
                 with self.subTest(case=case, rank=rank, square_tests=True):
                     self.assertEqual(len(list(problem.get_ideals_for_tm(
-                        rank, ((0, 0),), Jxi=(I, 0), mod=mod,
+                        rank, ((0, 0),), J=I, mod=mod,
                         square_tests=degrees))), expected)
 
     def test_square_checks_multiples_of_lower_degree_generators(self):
@@ -110,7 +110,7 @@ class SquareTests(unittest.TestCase):
             for rank, expected in ((1, 1), (2, 0)):
                 with self.subTest(case=case, rank=rank):
                     self.assertEqual(len(list(problem.get_ideals_for_tm(
-                        rank, ((0, 0),), Jxi=(I, 0), mod=mod,
+                        rank, ((0, 0),), J=I, mod=mod,
                         square_tests=((2, 2),)))), expected)
 
     def test_nonmonomial_core_and_parameter_specialization(self):
@@ -141,18 +141,18 @@ class SquareTests(unittest.TestCase):
         for case, mod in enumerate((problem.zero, code.JDat(problem, K))):
             with self.subTest(case=case, square_tests=False):
                 untested = list(problem.get_ideals_for_tm(
-                    2, ((1, 1),), Jxi=(J, 1), mod=mod,
+                    2, ((1, 1),), J=J, mod=mod,
                     simplify_existing=False))
                 self.assertEqual(len(untested), 1)
-                base, _ = problem.get_param_ideal(*untested[0])
+                base, _ = problem.get_param_ideal(untested[0])
                 self.assertTrue(base.is_zero())
             with self.subTest(case=case, square_tests=True):
                 tested = list(problem.get_ideals_for_tm(
-                    2, ((1, 1),), Jxi=(J, 1), mod=mod,
+                    2, ((1, 1),), J=J, mod=mod,
                     square_tests=((2, 2),), simplify_existing=False))
                 self.assertEqual(len(tested), 1)
-                ideal, xi = tested[0]
-                base, _ = problem.get_param_ideal(ideal, xi)
+                ideal = tested[0]
+                base, _ = problem.get_param_ideal(ideal)
                 parameter = base.ring().gen()
                 # Allow a nonreduced equation supported at zero. Zero must
                 # survive, and every nonzero parameter value must be excluded.

@@ -163,10 +163,10 @@ class FiniteWeakReference:
     def specialize_search(self, families):
         result = set()
         zero_fibers = 0
-        for J, xi in families:
-            for parameters in itertools.product(self.F, repeat=xi):
-                images = (self.R.gens()+tuple(self.R(c) for c in parameters)+
-                          (self.R.zero(),)*(J.ring().ngens()-self.problem.nvars-xi))
+        for J in families:
+            nparams = J.ring().ngens()-self.problem.nvars
+            for parameters in itertools.product(self.F, repeat=nparams):
+                images = self.R.gens()+tuple(self.R(c) for c in parameters)
                 specialize = J.ring().hom(images, self.R)
                 generators = [specialize(p) for p in J.gens()]
                 if any(p and p.is_constant() for p in generators):
@@ -193,7 +193,7 @@ class FiniteWeakReference:
                            for operator in self.problem.Bxs):
                         raise AssertionError('a produced fiber is not fixed by raising')
                 result.add(tuple(self.space_key(space) for space in spaces))
-                if xi and not any(parameters):
+                if nparams and not any(parameters):
                     zero_fibers += 1
         return result, zero_fibers
 
@@ -217,19 +217,19 @@ class FoundationEnumerationTests(unittest.TestCase):
         for name, quotient in modes:
             with self.subTest(quotient=name):
                 families = list(problem.get_ideals_for_tm(
-                    rank, tuple(searched), tuple(checks), Jxi=(K, 0), mod=quotient,
+                    rank, tuple(searched), tuple(checks), J=K, mod=quotient,
                     square_tests=()))
                 actual, zero_fibers = reference.specialize_search(families)
                 self.assertEqual(actual, wanted,
                                  'missing=%d unexpected=%d' % (len(wanted-actual), len(actual-wanted)))
-                if any(xi for _, xi in families):
+                if any(problem.num_params(J) for J in families):
                     self.assertGreater(zero_fibers, 0)
         schedule = [[degree for degree in searched if sum(degree) == total]
                     for total in sorted({sum(degree) for degree in searched})]
         for mode in (('individual', 100), 'together'):
             with self.subTest(sequence_mode=mode):
                 families = list(code.search_by_sequence(
-                    problem, rank, schedule, Jxi=(K, 0), mode=mode, test_squares=False))
+                    problem, rank, schedule, J=K, mode=mode, test_squares=False))
                 actual, _ = reference.specialize_search(families)
                 self.assertEqual(actual, wanted,
                                  'missing=%d unexpected=%d' % (len(wanted-actual), len(actual-wanted)))

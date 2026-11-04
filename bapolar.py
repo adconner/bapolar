@@ -5,7 +5,7 @@ from functools import cache
 from multigraded_gb import multigraded_groebner_basis
 
 
-def full_search(ba,r,deg_bound=2,tperp_codim_bound=0,Jxi=None,mode=('individual',100),test_squares=False,backend=None):
+def full_search(ba,r,deg_bound=2,tperp_codim_bound=0,J=None,mode=('individual',100),test_squares=False,backend=None):
     tm_groups = {}
     for k in range(1,deg_bound+1):
         for tm in IntegerVectors(k,len(ba.dims)):
@@ -15,13 +15,13 @@ def full_search(ba,r,deg_bound=2,tperp_codim_bound=0,Jxi=None,mode=('individual'
             tm_groups.setdefault((sum(tm),ba.tm_codim_tperp(tm)),[]).append(tm)
     tmss = [tms for _,tms in sorted(tm_groups.items())]
     print(tmss)
-    return search_by_sequence(ba,r,tmss,Jxi,mode=mode,test_squares=test_squares,backend=backend)
+    return search_by_sequence(ba,r,tmss,J,mode=mode,test_squares=test_squares,backend=backend)
 
-def full_search_by_deg(ba,r,deg_bound=2,Jxi=None,mode=('individual',100),test_squares=False,backend=None):
+def full_search_by_deg(ba,r,deg_bound=2,J=None,mode=('individual',100),test_squares=False,backend=None):
     tmss = [list(map(tuple,IntegerVectors(k,len(ba.dims)))) for k in range(1,deg_bound+1)]
-    return search_by_sequence(ba,r,tmss,Jxi,mode=mode,test_squares=test_squares,backend=backend)
+    return search_by_sequence(ba,r,tmss,J,mode=mode,test_squares=test_squares,backend=backend)
 
-def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=False,backend=None):
+def search_by_sequence(ba,r,tmss,J=None,mode=('individual',100),test_squares=False,backend=None):
     backend = ba._resolve_backend(backend)
     together = mode == 'together'
     individual = type(mode) is tuple and mode[0] == 'individual'
@@ -30,48 +30,45 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
                upper.hilbert_series() == ba.target_hilbert_series_td(r) and \
                ba.multigraded_hilbert_series(lower) == ba.target_hilbert_series(r) and \
                ba.multigraded_hilbert_series(upper) == ba.target_hilbert_series(r)
-    def dfs(Jxi,tmsi):
+    def dfs(J,tmsi):
         try:
             tms = tmss[tmsi]
         except IndexError:
-            yield Jxi
+            yield J
             return
         d = sum(tms[0])
-        bounds, ltIlb, ltIub = ba.codimension_bounds(Jxi,d)
+        bounds, ltIlb, ltIub = ba.codimension_bounds(J,d)
         if has_target_series(ltIlb,ltIub):
             # A bounded basis can have the target series while an omitted
             # higher-degree S-polynomial supplies another leading monomial.
             # Only a genuine full basis can certify completion in all degrees.
             preliminary_lower = ltIlb
-            J,xi = Jxi
-            flat,back = JxiDat(ba,Jxi).forget_xs()
+            flat,back = IdealFamily(ba,J).forget_xs()
             basis = flat.groebner_basis(algorithm='libsingular:std')
             J = J.ring().ideal([p(back) for p in basis])
-            Jxi = (J,xi)
             if any(p.is_one() for p in J.gens()):
                 return
-            ltIlb = ba.contained_leading_term_ideal(Jxi)
-            ltIub = ba.containing_leading_term_ideal(Jxi)
+            ltIlb = ba.contained_leading_term_ideal(J)
+            ltIub = ba.containing_leading_term_ideal(J)
             # The preliminary lower ideal already has the target function.
             # Any further universally present monomial makes that function
             # too small, including at degrees absent from the search schedule.
             if any(m not in preliminary_lower for m in ltIlb.gens()):
                 return
             if has_target_series(ltIlb,ltIub):
-                yield Jxi
+                yield J
                 return
             bounds = {tuple(tm): [0,0] for tm in IntegerVectors(d,len(ba.dims))}
             for m in ltIub.normal_basis(d):
                 bounds[ba.polynomial_tm(m)][0] += 1
             for m in ltIlb.normal_basis(d):
                 bounds[ba.polynomial_tm(m)][1] += 1
-        J,xi = Jxi
         core = ba.ideal_constant_generators(J)
         mod = ba.zero if core.is_zero() else JDat(ba,core)
         tms = tuple(sorted([tm for tm in tms if
             not all(bound == min(ba.tm_dim(tm),r) for bound in bounds.get(tm, (0, 0))) ]))
         if len(tms) == 0:
-            for res in dfs(Jxi, tmsi+1):
+            for res in dfs(J, tmsi+1):
                 yield res
             return
         maxdincrease = max(0,min(max(d-1, ba.T.degree()-d),r-d))
@@ -86,8 +83,8 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
                                      if sum(tm1) + sum(tm2) <= d + mindegree ]))
         square_tests = get_square_tests(tms)
         if together:
-            for Jxiup in ba.get_ideals_for_tm(r, tms, tmcs, Jxi, mod=mod, square_tests=square_tests,backend=backend):
-                for res in dfs(Jxiup,tmsi+1):
+            for extension in ba.get_ideals_for_tm(r, tms, tmcs, J, mod=mod, square_tests=square_tests,backend=backend):
+                for res in dfs(extension,tmsi+1):
                     yield res
         elif individual:
             ibatch = mode[1]
@@ -101,13 +98,13 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
                           if len([tm for tm in tms if all(e <= f for e,f in zip(tm,tmc))]) > 1 ])
             square_tests_last_check = tuple([tm for tm in square_tests if
                                        [tm in square_tests_cur for square_tests_cur in square_testss ].count(True) != 1 ])
-            gens = [ba.get_ideals_for_tm(r,(tm,),tmcscur,Jxi,mod=mod,simplify_existing=False,square_tests=square_tests_cur,backend=backend)
+            gens = [ba.get_ideals_for_tm(r,(tm,),tmcscur,J,mod=mod,simplify_existing=False,square_tests=square_tests_cur,backend=backend)
                     for tm,tmcscur,square_tests_cur in zip(tms,tmcss,square_testss)]
             def constrs(tm,sols):
                 from sage.libs.singular.groebner_strategy import GroebnerStrategy
                 xs = [x.lm() for x in mod.get_vs(tm)]
                 pts = [ tuple(sorted([ x for x in xs if Jn.normal_form( liftR(x,J.ring()) ) == liftR(x,J.ring()) ]))
-                        for J,_ in sols for Jn in [GroebnerStrategy(J)] ]
+                        for J in sols for Jn in [GroebnerStrategy(J)] ]
                 return (pts,get_positive_constraints(pts,xs))
 
             batched_gen = lambda tm,gen: ((sols,)+ constrs(tm,sols) for sols in batched(gen,ibatch))
@@ -141,14 +138,14 @@ def search_by_sequence(ba,r,tmss,Jxi=None,mode=('individual',100),test_squares=F
                             if tm in tms:
                                 tmpt.setdefault(tm,[]).append(x)
                     for solscur in product(*[pttosol[(tm,tuple(sorted(tmpt[tm])))] for tm in tms]):
-                        Ixi = ba.sum_ideals(solscur,xi)
-                        for Jxiup in ba.get_ideals_for_tm(r, (), tms+tmcs_last_check, Ixi,
+                        joined = ba.sum_ideals(solscur,common_params=ba.num_params(J))
+                        for extension in ba.get_ideals_for_tm(r, (), tms+tmcs_last_check, joined,
                                                           mod=mod, square_tests=square_tests_last_check,backend=backend):
-                            for res in dfs(Jxiup,tmsi+1):
+                            for res in dfs(extension,tmsi+1):
                                 yield res
         else:
             raise ValueError('mode invalid')
-    return dfs((ba.R0.ideal(),0) if Jxi is None else Jxi,0)
+    return dfs(ba.R0.ideal() if J is None else J,0)
 
 
 class BorderApolarity:
@@ -222,8 +219,9 @@ class BorderApolarity:
 
 
     def get_ring(self, params=0):
-        if params > 0:
-            params = next(1<<k for k in range(32) if 1<<k >= params)
+        if int(params) != params or params < 0:
+            raise ValueError('params must be a nonnegative integer')
+        params = int(params)
         lets = 'abcdefghijklmnopqrsuvwyz'
         names = ['%s%d' % (lets[i],j) for i,d in enumerate(self.dims) for j in range(d)]
         names += ['t%d' % j for j in range(params)]
@@ -231,6 +229,13 @@ class BorderApolarity:
         if params:
             order += TermOrder('degrevlex',params)
         return PolynomialRing(self.F,names,order=order)
+
+    def num_params(self, J):
+        """Parameter coordinates follow the fixed block of tensor variables."""
+        count = J.ring().ngens()-self.nvars
+        if count < 0:
+            raise ValueError('ideal ring has fewer variables than the tensor')
+        return count
 
     def get_ring_order(self):
         # Total degree first ensures a well-order even for negative weights.
@@ -267,8 +272,7 @@ class BorderApolarity:
                 p.lm().exponents()[0][:self.nvars].sparse_iter())
 
 
-    def leading_term_coefficients(self,Jxi):
-        J,xi = Jxi
+    def leading_term_coefficients(self,J):
         tss = SetSystem()
         for p in J.gens():
             m = self.lm(p)
@@ -276,22 +280,18 @@ class BorderApolarity:
                 tss.add_set(emultiset(m),p.coefficient(m))
         return tss
 
-    def get_param_ideal(self,J,xi=None):
-        if xi is None:
-            xi = J.ring().ngens() - self.nvarsx
-        if J.ring().ngens() == self.nvarsx:
-            assert xi == 0
+    def get_param_ideal(self,J):
+        if self.num_params(J) == 0:
             return None,None
-        R = PolynomialRing(self.F,J.ring().gens()[self.nvarsx:self.nvarsx+xi],implementation='singular')
-        substitution = J.ring().hom((R.zero(),)*self.nvarsx+R.gens()+
-                                   (R.zero(),)*(J.ring().ngens()-self.nvarsx-xi),R)
+        R = PolynomialRing(self.F,J.ring().gens()[self.nvarsx:],implementation='singular')
+        substitution = J.ring().hom((R.zero(),)*self.nvarsx+R.gens(),R)
         def coerce(t):
             return substitution(t)
         I = R.ideal([coerce(p) for p in J.gens() if self.lm(p).is_constant()])
         return I,coerce
 
-    def family_dimension(self,J,xi):
-        I,_ = self.get_param_ideal(J,xi)
+    def family_dimension(self,J):
+        I,_ = self.get_param_ideal(J)
         if I is None:
             return 0
         return I.dimension()
@@ -302,20 +302,20 @@ class BorderApolarity:
         assert Rg >= tg or all(next(tt.exponents()[0].sparse_iter())[0] < Rg for tt in t.variables())
         return t.parent().hom(R.gens()[self.nvarsx:self.nvarsx+tg]+(R.zero(),)*(tg-Rg),R)(t)
 
-    def get_ideals_for_tm(self, r, tms=[], tmcs=[], Jxi = None, lp_interval_length_bound=oo,
+    def get_ideals_for_tm(self, r, tms=[], tmcs=[], J = None, lp_interval_length_bound=oo,
                           preset_choices = {}, mod=None, simplify_existing=True, modify_lp = lambda lp: None,
                           square_tests=[], cut_statistics=None,
                           cut_node_limit=64, subspace_budget=0, backend=None):
         """Enumerate ideal families using z3, scip_eager, or scip_lazy."""
         backend = self._resolve_backend(backend)
         return self._get_ideals_for_tm(
-            r,tms,tmcs,Jxi,lp_interval_length_bound=lp_interval_length_bound,
+            r,tms,tmcs,J,lp_interval_length_bound=lp_interval_length_bound,
             preset_choices=preset_choices,mod=mod,simplify_existing=simplify_existing,
             modify_lp=modify_lp,square_tests=square_tests,cut_statistics=cut_statistics,
             cut_node_limit=cut_node_limit,subspace_budget=subspace_budget,backend=backend,
             cut_strategy='lazy' if backend == 'scip_lazy' else 'eager')
 
-    def _get_ideals_for_tm(self, r, tms=[], tmcs=[], Jxi = None, lp_interval_length_bound=oo,
+    def _get_ideals_for_tm(self, r, tms=[], tmcs=[], J = None, lp_interval_length_bound=oo,
                           preset_choices = {}, mod=None, simplify_existing=True, modify_lp = lambda lp: None,
                           square_tests=[], cut_strategy='eager', cut_statistics=None,
                           cut_node_limit=64, subspace_budget=0, backend=None):
@@ -330,13 +330,12 @@ class BorderApolarity:
         if mod.ba is not self:
             raise ValueError('mod must belong to this BorderApolarity instance')
         has_core = not mod.J.is_zero()
-        starts_from_core = Jxi is None
-        if Jxi is None:
-            Jxi = (self.R0.ideal([liftR(p,self.R0) for p in mod.J.gens()]), 0)
+        starts_from_core = J is None
+        if J is None:
+            J = self.R0.ideal([liftR(p,self.R0) for p in mod.J.gens()])
         elif has_core:
             # Quotient coordinates are valid only for extensions containing K.
-            J,xi = Jxi
-            Jxi = (J+J.ring().ideal([liftR(p,J.ring()) for p in mod.J.gens()]),xi)
+            J += J.ring().ideal([liftR(p,J.ring()) for p in mod.J.gens()])
         tms = tuple(tms)
         tmcs = tuple(tmcs)
         square_tests = tuple(square_tests)
@@ -354,10 +353,10 @@ class BorderApolarity:
         # JDat already certified the default core's Borel invariance.
         # Re-closing its generators can produce thousands of redundant
         # products, especially when no ordinary degree is being searched.
-        initial = Jxi[0] if starts_from_core else self.borel_closure(Jxi[0])
-        Jxi = (gb(initial), Jxi[1])
-        core_start_generators = tuple(Jxi[0].gens()) if starts_from_core else None
-        xiorig = Jxi[1]
+        initial = J if starts_from_core else self.borel_closure(J)
+        J = gb(initial)
+        core_start_generators = tuple(J.gens()) if starts_from_core else None
+        original_params = self.num_params(J)
 
 
         def vktolm(vk):
@@ -392,14 +391,13 @@ class BorderApolarity:
             m = vktolm(vk)
             return bp.get_min(m) == 0 and bp.get_max(m) == 1
 
-        tss = self.leading_term_coefficients(Jxi)
+        tss = self.leading_term_coefficients(J)
         for tm in tms+tmcs:
             for m in monomials_by_tm[tm]:
                 if any(t.is_constant() for _,t in tss.iter_sets(Shi=emultiset(m))):
                     bp.set_min(m,1)
 
-        def fixed_point(Jxi,gb_needed=True,do_square_tests=False):
-            J,yi = Jxi
+        def fixed_point(J,gb_needed=True,do_square_tests=False):
             bp_restore = []
             try:
                 newrel = True
@@ -443,7 +441,7 @@ class BorderApolarity:
                                 tuple(J.gens()) == core_start_generators):
                             II = mod.get_core_square(square_tests)
                         else:
-                            II = square(self,(J,yi),square_tests)
+                            II = square(self,J,square_tests)
                         leading_coefficient_by_monomial = {}
                         for m,t in self.leading_terms_in_degrees(II,square_tests):
                             if m.is_one():
@@ -466,8 +464,8 @@ class BorderApolarity:
                                 newrel = True
                                 gb_needed = True
 
-                J,_,yi = self.quick_simplify((J,[J.ring().one()],yi),0 if simplify_existing else xiorig)
-                yield (J,yi)
+                J,_ = self.quick_simplify((J,[J.ring().one()]),0 if simplify_existing else original_params)
+                yield J
             finally:
                 for m,hi in bp_restore:
                     if hi == 1:
@@ -484,7 +482,7 @@ class BorderApolarity:
         vstr_width = [0]
         chosen_vks = []
         pr_st = []
-        def dfs(Jxi):
+        def dfs(J):
             def vkremove(vk,added=None):
                 vkstart.remove(vk)
                 for wk in wkabove[vk]:
@@ -531,7 +529,7 @@ class BorderApolarity:
                 while len(set_stack) > 0:
                     vk = set_stack.pop()
                     vkadd(vk)
-                yield Jxi
+                yield J
                 return
 
             set_stack.append(vk)
@@ -543,10 +541,10 @@ class BorderApolarity:
                 v = vs[vi]
 
                 if len(chosen_vks) == 1 or chosen_vks[-2][0] != tm:
-                    sqtest = list(fixed_point(Jxi,gb_needed=False,do_square_tests=True))
+                    sqtest = list(fixed_point(J,gb_needed=False,do_square_tests=True))
                     if len(sqtest) == 0:
                         return
-                    Jxi = sqtest[0]
+                    J = sqtest[0]
 
                 assert is_unset(vk)
 
@@ -555,31 +553,30 @@ class BorderApolarity:
                     remlo = self.tm_target_out(r,tm) - num_out[tm]
                     vstr = str(v.lm())
                     vstr_width[0] = max(vstr_width[0],len(vstr))
-                    print ('%s %s xi=%d %s%d %d %s' % (str(tm),vstr.rjust(vstr_width[0]),
-                                                Jxi[1],''.join(pr_st),remhi,remlo,extra))
+                    print ('%s %s params=%d %s%d %d %s' % (str(tm),vstr.rjust(vstr_width[0]),
+                                                self.num_params(J),''.join(pr_st),remhi,remlo,extra))
                 printstep()
 
-                def plus_cur(Jxi):
-                    J,xi = Jxi
-                    cur_params = J.ring().ngens() - self.nvarsx
-                    yi = xi + len([w for w in vs[:vi] if bp.get_min(w.lm()) == 0])
-                    if yi > cur_params:
-                        R = self.get_ring(yi)
+                def plus_cur(J):
+                    count = self.num_params(J)
+                    tail = [w for w in vs[:vi] if bp.get_min(w.lm()) == 0]
+                    if tail:
+                        R = self.get_ring(count+len(tail))
                         J = R.ideal([liftR(p,R) for p in J.gens()])
                     R = J.ring()
-                    p = liftR(v,R) + R.sum([liftR(w,R)*R.gen(self.nvarsx+xi+wi)
-                                for wi,w in enumerate(w for w in vs[:vi] if bp.get_min(w.lm()) == 0)])
+                    p = liftR(v,R) + R.sum([liftR(w,R)*R.gen(self.nvarsx+count+wi)
+                                for wi,w in enumerate(tail)])
                     # J is already B-fixed. Close the new generator under the
                     # finite-dimensional Lie action before the commutative GB.
                     # This avoids a costly two-sided GB with parameter variables.
-                    return (R.ideal(list(J.gens())+self.lie_orbit(p)),yi)
+                    return R.ideal(list(J.gens())+self.lie_orbit(p))
 
 
                 if preset_choices.get(v.lm(),False) == False:
                     bp.set_max(v.lm(),0)
                     pr_st.append(' ')
-                    for Jxip in fixed_point(Jxi,False):
-                        for res in dfs(Jxip):
+                    for simplified in fixed_point(J,False):
+                        for res in dfs(simplified):
                             yield res
                     pr_st.pop()
                     bp.set_max(v.lm(),1)
@@ -587,8 +584,8 @@ class BorderApolarity:
                 if preset_choices.get(v.lm(),True):
                     bp.set_min(v.lm(),1)
                     pr_st.append('.')
-                    for Jxip in fixed_point(plus_cur(Jxi)):
-                        for res in dfs(Jxip):
+                    for simplified in fixed_point(plus_cur(J)):
+                        for res in dfs(simplified):
                             yield res
                     pr_st.pop()
                     bp.set_min(v.lm(),0)
@@ -599,10 +596,10 @@ class BorderApolarity:
                     vk = set_stack.pop()
                     vkadd(vk)
 
-        for Jxif in fixed_point(Jxi):
-            for Jxi in dfs(Jxif):
-                for Jxis in fixed_point(Jxi,gb_needed=False,do_square_tests=True):
-                    yield Jxis
+        for initial in fixed_point(J):
+            for candidate in dfs(initial):
+                for simplified in fixed_point(candidate,gb_needed=False,do_square_tests=True):
+                    yield simplified
 
     def lie_orbit(self,p):
         """A basis over the ground field of the raising orbit of p.
@@ -683,27 +680,33 @@ class BorderApolarity:
             yield R.prod(x**k for k,x in
                     zip((k for e in y for k in e),R.gens()) if k>0)
 
-    def sum_ideals(self,Jxis,xi_common=0):
-        assert xi_common == 0 or all(xi >= xi_common for J,xi in Jxis)
-        sxis = xi_common + sum(xi-xi_common for J,xi in Jxis)
-        R = self.get_ring(sxis)
+    def sum_ideals(self,Js,common_params=0):
+        """Join families over shared parameters, renaming every fresh tail."""
+        Js = tuple(Js)
+        counts = [self.num_params(J) for J in Js]
+        if (int(common_params) != common_params or common_params < 0 or
+                any(count < common_params for count in counts)):
+            raise ValueError('invalid shared parameter prefix')
+        common_params = int(common_params)
+        total = common_params + sum(count-common_params for count in counts)
+        R = self.get_ring(total)
         gens = []
-        xcum = xi_common
-        for J,xi in Jxis:
-            xi_new = xi - xi_common
-            gens.extend([p(R.gens()[:self.nvarsx+xi_common] +
-                R.gens()[self.nvarsx+xcum:self.nvarsx+xcum+xi_new] +
-                (R.zero(),) * (J.ring().ngens()-self.nvarsx-xi))
+        offset = common_params
+        for J,count in zip(Js,counts):
+            fresh = count-common_params
+            gens.extend([p(R.gens()[:self.nvarsx+common_params] +
+                R.gens()[self.nvarsx+offset:self.nvarsx+offset+fresh])
                 for p in J.gens()])
-            xcum += xi_new
-        assert xcum == sxis
-        return (R.ideal(gens),xcum)
+            offset += fresh
+        assert offset == total
+        return R.ideal(gens)
 
-    def quick_simplify(self,Jxi,starti=0):
-        J,S,xi = Jxi
-        assert xi >= starti
-        if xi == 0:
-            return (J,[J.ring().one()],0)
+    def quick_simplify(self,JS,starti=0):
+        J,S = JS
+        count = self.num_params(J)
+        assert count >= starti
+        if count == 0:
+            return (J,[J.ring().one()])
 
         # Parameters absent from every generator do not change the family of
         # ideals; specialize them to zero before compacting the parameter ring.
@@ -712,11 +715,11 @@ class BorderApolarity:
             for e in p.exponents():
                 for ti,_ in e[self.nvarsx:].sparse_iter():
                     tis.add(ti)
-        J += [J.ring().gen(self.nvarsx+ti) for ti in set(range(starti,xi)).difference(tis)]
+        J += [J.ring().gen(self.nvarsx+ti) for ti in set(range(starti,count)).difference(tis)]
 
         I,coerce = self.get_param_ideal(J)
-        subs = list(I.ring().gens()[:xi]) + [I.ring().zero()]*(I.ring().ngens()-xi)
-        for ti,t in enumerate(I.ring().gens()[:xi]):
+        subs = list(I.ring().gens())
+        for ti,t in enumerate(I.ring().gens()):
             if ti >= starti:
                 subs[ti] = I.reduce(t)
         tis = set()
@@ -732,7 +735,7 @@ class BorderApolarity:
         subs = [t(*ssubs) for t in subs]
 
         R = self.get_ring(len(tis))
-        S = [self.lift_param(R,I.reduce(coerce(s)(subs))) for s in S]
+        S = [self.lift_param(R,I.reduce(coerce(s))(subs)) for s in S]
         S = [R.one()] + [s for s in S if not s.is_constant()]
 
         subs = list(R.gens()[:self.nvarsx]) + [self.lift_param(R,t) for t in subs]
@@ -740,10 +743,9 @@ class BorderApolarity:
         Jg = [substitution(p) for p in J.gens()]
         Jg = [p for p in Jg if not p.is_zero()]
         J = R.ideal(Jg)
-        return (J,S,len(tis))
+        return (J,S)
 
-    def containing_leading_term_ideal(self,Jxi):
-        J,xi = Jxi
+    def containing_leading_term_ideal(self,J):
         R = PolynomialRing(self.F,self.R0.gens()[:self.nvars])
         ltIub = []
         for p in J.gens():
@@ -752,10 +754,9 @@ class BorderApolarity:
                 ltIub.append(m)
         return R.ideal(ltIub)
 
-    def contained_leading_term_ideal(self,Jxi):
-        J,xi = Jxi
-        if xi == 0:
-            return self.containing_leading_term_ideal(Jxi)
+    def contained_leading_term_ideal(self,J):
+        if self.num_params(J) == 0:
+            return self.containing_leading_term_ideal(J)
         I,coerce = self.get_param_ideal(J)
         R = PolynomialRing(self.F,self.R0.gens()[:self.nvars])
         ltIlb = []
@@ -767,8 +768,7 @@ class BorderApolarity:
                     ltIlb.append(m(R.gens()+(R.zero(),)*(p.parent().ngens()-R.ngens())))
         return R.ideal(ltIlb)
 
-    def trivially_contained_leading_term_ideal(self,Jxi):
-        J,xi = Jxi
+    def trivially_contained_leading_term_ideal(self,J):
         R = PolynomialRing(self.F,self.R0.gens()[:self.nvars])
         ltIlb = []
         for p in J.gens():
@@ -779,12 +779,11 @@ class BorderApolarity:
                     ltIlb.append(m(R.gens()+(R.zero(),)*(p.parent().ngens()-R.ngens())))
         return R.ideal(ltIlb)
 
-    def codimension_bounds(self,Jxi,total_degree):
-        J,xi = Jxi
+    def codimension_bounds(self,J,total_degree):
         degrees = tuple(map(tuple,IntegerVectors(total_degree,len(self.dims))))
         J = J.ring().ideal(multigraded_groebner_basis(J,self.dims,degrees))
-        ltIlb = self.contained_leading_term_ideal((J,xi))
-        ltIub = self.containing_leading_term_ideal((J,xi))
+        ltIlb = self.contained_leading_term_ideal(J)
+        ltIub = self.containing_leading_term_ideal(J)
         res = {tuple(tm): [0,0] for tm in IntegerVectors(total_degree,len(self.dims))}
         for m in ltIub.normal_basis(total_degree):
             res.setdefault(self.polynomial_tm(m),[0,0])[0] += 1
@@ -792,9 +791,8 @@ class BorderApolarity:
             res.setdefault(self.polynomial_tm(m),[0,0])[1] += 1
         return res,ltIlb,ltIub
 
-    def apolar_to(self,Jxi,tm,action = 'partial_derivative'):
-        J,xi = Jxi
-        R = PolynomialRing(self.F,self.T.parent().gens()+tuple('t%d' % i for i in range(xi)))
+    def apolar_to(self,J,tm,action = 'partial_derivative'):
+        R = PolynomialRing(self.F,self.T.parent().gens()+tuple('t%d' % i for i in range(self.num_params(J))))
         def liftR(p):
             return p(R.gens()[:self.nvars] + (R.zero(),)*(self.nvarsx - self.nvars) + R.gens()[self.nvars:])
         ps = {}
@@ -903,15 +901,15 @@ class BorderApolarity:
                           self.zero.get_vss(tm).values() for v in vs])
         return self.R0.ideal(J.groebner_basis(algorithm='libsingular:std'))
 
-    def bounded_tangent_space_equations(self, Jxi, tms):
+    def bounded_tangent_space_equations(self, J, tms):
         """Experimental graded tangent matrix, with tangent in its right kernel.
 
         Parameter bases and scalar degree truncation need further work before
         using this as a family obstruction. See audit/DORMANT_CODE.txt.
         """
-        J,xi = Jxi
+        count = self.num_params(J)
         J = J.ring().ideal([p for p in J.gens() if self.polynomial_tm(p) in tms])
-        Jxi = JxiDat(self,(J,xi))
+        family = IdealFamily(self,J)
         deg = max(sum(tm) for tm in tms)
         from sage.libs.singular.option import opt,opt_ctx
         with opt_ctx:
@@ -924,18 +922,17 @@ class BorderApolarity:
         syz = [(degsyz(s),s) for s in syz if degsyz(s) in tms]
         # Rows index syzygy coefficients; columns index generator images.
         vari = {(gi,m) : i for i,(gi,m) in enumerate((gi,m) for gi,g in enumerate(J.gens())
-                                                     for m in Jxi.normal_basis_tm(self.polynomial_tm(g)) ) }
+                                                     for m in family.normal_basis_tm(self.polynomial_tm(g)) ) }
         eqsi = {(si, m) : i for (i,(si,m)) in enumerate((si,m) for si,(tm,_) in enumerate(syz)
-                                                             for m in Jxi.normal_basis_tm(tm)) }
-        R = self.F if xi == 0 else PolynomialRing(self.F,'t',xi,implementation='singular')
-        Rsubs = (R.zero(),)*self.nvarsx+(R.gens() if R is not self.F else ())+\
-                (R.zero(),)*(J.ring().ngens()-self.nvarsx-xi)
+                                                             for m in family.normal_basis_tm(tm)) }
+        R = self.F if count == 0 else PolynomialRing(self.F,'t',count,implementation='singular')
+        Rsubs = (R.zero(),)*self.nvarsx+(R.gens() if R is not self.F else ())
         eqs = {}
         from sage.libs.singular.groebner_strategy import GroebnerStrategy
         Jn = GroebnerStrategy(J)
         for si,(tm,s) in enumerate(syz):
             for gi, e in s.dict().items():
-                for m in Jxi.normal_basis_tm(self.polynomial_tm(J.gen(gi))):
+                for m in family.normal_basis_tm(self.polynomial_tm(J.gen(gi))):
                     me = Jn.normal_form(liftR(m,J.ring())*e)
                     while not me.is_zero():
                         lm = self.lm(me)
@@ -944,21 +941,21 @@ class BorderApolarity:
                         me -= t*lm
         return matrix(R,len(eqsi),len(vari),eqs)
 
-    def bounded_Hom_complex0(self, Jxi, tms=None, Ixi=None, k=0):
+    def bounded_Hom_complex0(self, J, tms=None, I=None, k=0):
         """Experimental degree-zero Hom complex of (J+B)/I into S/(J+B).
 
         B kills degrees outside the downset of tms; tms=None means B=0.
-        Ixi=None means I=0. For k=0 the left kernel is Hom; k=1 also gives
+        I=None means I=0. For k=0 the left kernel is Hom; k=1 also gives
         Ext^1 as the next left kernel modulo the first row image.
         Parameter specialization and truncated syzygies remain experimental;
         this is not called by the certified search. See audit/DORMANT_CODE.txt.
         """
-        J,xi = Jxi
+        count = self.num_params(J)
         tm_in = (lambda tm: True) if tms is None else (lambda tm: any( all(e<=f for e,f in zip(tm, tmh)) for tmh in tms))
         J = J.ring().ideal([p for p in J.gens() if tm_in(self.polynomial_tm(p))])
-        Jxi = JxiDat(self,(J,xi))
+        family = IdealFamily(self,J)
         deg = None if tms is None else max(sum(tm) for tm in tms)
-        Jflat,subs = Jxi.forget_xs()
+        Jflat,subs = family.forget_xs()
         from sage.libs.singular.option import opt,opt_ctx
         with opt_ctx:
             opt['deg_bound'] = 0 if tms is None else self.nonparam_weight*(deg+1)-1
@@ -979,10 +976,10 @@ class BorderApolarity:
         with opt_ctx:
             opt['deg_bound'] = 0 if tms is None else self.nonparam_weight*(deg+1)-1
             opt['returnSB'] = False
-            if Ixi is None:
+            if I is None:
                 rels = ff.syz(matrix(Jgens))
             else:
-                rels = ff.modulo(Jgens, JxiDat(self, Ixi).forget_xs()[0] )
+                rels = ff.modulo(Jgens, IdealFamily(self, I).forget_xs()[0] )
         rels = [c for c in rels if not c.is_zero() and tm_in(syz_deg(c,Jgendegs))]
         ms = [matrix(rels).T]
         degs.append([ syz_deg(c,Jgendegs) for c in rels ])
@@ -999,15 +996,14 @@ class BorderApolarity:
 
         @cache
         def canonical_index(m,tm):
-            return Jxi.normal_basis_tm(tm).index(m)
+            return family.normal_basis_tm(tm).index(m)
 
-        R = self.F if xi == 0 else PolynomialRing(self.F,'t',xi,implementation='singular')
-        Rsubs = (R.zero(),)*self.nvarsx+(R.gens() if R is not self.F else ())+\
-                (R.zero(),)*(J.ring().ngens()-self.nvarsx-xi)
+        R = self.F if count == 0 else PolynomialRing(self.F,'t',count,implementation='singular')
+        Rsubs = (R.zero(),)*self.nvarsx+(R.gens() if R is not self.F else ())
         from sage.libs.singular.groebner_strategy import GroebnerStrategy
         Jn = GroebnerStrategy(J)
         def mult_mapT(e, tm_to, tm_from, row_offset, cur_col_offset, M):
-            for mi,m in enumerate(Jxi.normal_basis_tm(tm_from)):
+            for mi,m in enumerate(family.normal_basis_tm(tm_from)):
                 me = Jn.normal_form(liftR(m,J.ring())*e)
                 while not me.is_zero():
                     lm = self.lm(me)
@@ -1018,7 +1014,7 @@ class BorderApolarity:
         out = []
         for m,dsr,dsc in zip(ms,degs,degs[1:]):
             if len(dsc) == 0:
-                out.append(matrix(R, sum(len(Jxi.normal_basis_tm(dr)) for dr in dsr), 0, sparse=True))
+                out.append(matrix(R, sum(len(family.normal_basis_tm(dr)) for dr in dsr), 0, sparse=True))
                 continue
             M = {}
             row_offset = 0
@@ -1027,12 +1023,12 @@ class BorderApolarity:
                 cur_col_offset = 0
                 for dc,e in zip(dsc, r):
                     mult_mapT(e,dc,dr,row_offset,cur_col_offset,M)
-                    cur_col_offset += len(Jxi.normal_basis_tm(dc))
+                    cur_col_offset += len(family.normal_basis_tm(dc))
                 if col_offset is None:
                     col_offset = cur_col_offset
                 else:
                     assert col_offset == cur_col_offset
-                row_offset += len(Jxi.normal_basis_tm(dr))
+                row_offset += len(family.normal_basis_tm(dr))
             out.append(matrix(R,row_offset,col_offset,M))
         return out
 
@@ -1243,7 +1239,7 @@ class JDat:
         """The fixed K^2, cached only for a requested degree downset."""
         if self.J.is_zero():
             return self.J
-        return square(self.ba,(self.J,0),square_tests)
+        return square(self.ba,self.J,square_tests)
 
     def add_square_constraints(self,lp,tms,tmcs,square_tests,
                                relation_size_bound=oo,search_bound=500):
@@ -1381,16 +1377,17 @@ class JDat:
 
         return lp
 
-class JxiDat:
-    def __init__(self, ba, Jxi):
-        self.J, self.xi = Jxi
+class IdealFamily:
+    """Cached quotient-basis helpers for an ideal over its parameter ring."""
+    def __init__(self, ba, J):
+        self.J = J
         self.ba = ba
         self.ltI = cache(self.ltI)
         self.normal_basis = cache(self.normal_basis)
         self.normal_basis_tm = cache(self.normal_basis_tm)
 
     def ltI(self):
-        return self.ba.trivially_contained_leading_term_ideal((self.J,self.xi))
+        return self.ba.trivially_contained_leading_term_ideal(self.J)
 
     def normal_basis(self, deg):
         return [liftR(m,self.ba.R0) for m in self.ltI().normal_basis(deg)]
@@ -1402,7 +1399,7 @@ class JxiDat:
         """Compatibility view: all computation rings are now commutative."""
         if not simple_weights:
             return self.J,self.J.ring().gens()
-        assert self.xi == 0
+        assert self.ba.num_params(self.J) == 0
         R = PolynomialRing(self.ba.F,self.J.ring().variable_names()[:self.ba.nvars],
                            order='degrevlex')
         substitutions = R.gens()+(R.zero(),)*(self.J.ring().ngens()-self.ba.nvars)
@@ -1471,23 +1468,41 @@ def irrelevant_tm_generators(tms):
     return [tuple(m.exponents()[0]) for m in I.gens()]
 
 def write_JS(J,S,f):
+    import json
     print ('writing %s' %f)
-    f = open(f,'w')
-    for s in S:
-        f.write(str(s)+'\n')
-    f.write('\n')
-    for p in J.gens():
-        f.write(str(p)+'\n')
-    f.close()
+    with open(f,'w') as stream:
+        # The ambient ring is part of the family, even when some shared
+        # parameters do not occur in any equation or generator.
+        stream.write('# bapolar-ring: '+json.dumps(J.ring().variable_names())+'\n')
+        for s in S:
+            stream.write(str(s)+'\n')
+        stream.write('\n')
+        for p in J.gens():
+            stream.write(str(p)+'\n')
 
 def read_JS(ba,f):
-    f = open(f).read()
+    import json
     import re
-    ti = re.findall('t([0-9]+)',f)
-    tmax = 0 if len(ti) == 0 else max(map(eval,ti))+1
-    R = ba.get_ring(tmax)
-    locals = {str(x):x for x in R.gens()}
-    f = f.split('\n')
+    with open(f) as stream:
+        text = stream.read()
+    header = '# bapolar-ring: '
+    if text.startswith(header):
+        line,_,text = text.partition('\n')
+        names = json.loads(line[len(header):])
+        if (not isinstance(names,list) or len(names) < ba.nvars or
+                not all(isinstance(name,str) for name in names) or
+                len(set(names)) != len(names)):
+            raise ValueError('invalid saved family ring')
+        R = ba.get_ring(len(names)-ba.nvars)
+        locals = dict(zip(names,R.gens()))
+    else:
+        # Historical files had no ring metadata. Their only available
+        # parameter count is the largest occurring t-index, as before.
+        indices = re.findall(r'\bt([0-9]+)\b',text)
+        count = 0 if not indices else max(map(int,indices))+1
+        R = ba.get_ring(count)
+        locals = {str(x):x for x in R.gens()}
+    f = text.split('\n')
     S = []
     J = []
     inS = True
@@ -1499,10 +1514,9 @@ def read_JS(ba,f):
             S.append(R(sage_eval(l,locals=locals)))
         else:
             J.append(R(sage_eval(l,locals=locals)))
-    return R.ideal(J),S,tmax
+    return R.ideal(J),S
 
-def square(ba,Jxi,tms=None):
-    J,xi = Jxi
+def square(ba,J,tms=None):
     if J.is_zero():
         return J
     gs = {}
